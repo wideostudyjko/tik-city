@@ -2217,11 +2217,14 @@ function phoneSettings() {
 function phoneLive() {
   $('phBody').innerHTML = `${back}<h2>TikTok Live</h2><p class="muted">Adres twojego serwera z Render, np. wss://miasto-live.onrender.com</p>
   <div class="row"><input id="srv" class="inp" value="${esc(S.server)}" placeholder="wss://…onrender.com"><button class="btn y" id="srvGo">${ws ? 'Rozłącz' : 'Połącz'}</button></div><p id="liveSt" class="muted">${esc(liveStatus)}</p>
+  <h3>Serwer nie widzi live?</h3><p class="muted">W TikToku na swoim live: Udostępnij → Kopiuj link. Wklej tutaj i stuknij Wyślij.</p>
+  <div class="row"><input id="roomL" class="inp" placeholder="https://vt.tiktok.com/…"><button class="btn b" id="roomGo">Wyślij</button></div><p id="roomSt" class="muted"></p>
   <div class="row"><span>Róż do pościgu:</span>${[5, 10, 20, 50].map(n => `<button class="btn ${S.roseGoal === n ? 'y' : ''}" data-r="${n}">${n}</button>`).join('')}</div>
   ${IN_CLAUDE ? '<p class="muted" style="color:#ffd0d4">W podglądzie Claude połączenie z live jest zablokowane – otwórz grę z GitHub Pages.</p>' : ''}
   <h3>Test bez live</h3><div class="row"><button class="btn" id="tC">Komentarz</button><button class="btn" id="tR">10 róż</button><button class="btn" id="tJ">Widz wchodzi</button><button class="btn" id="tG">Prezent</button><button class="btn" id="tL">100 lajków</button><button class="btn" id="tE">Rzadki event</button><button class="btn" id="tV">Widzowie</button></div>
   <p class="muted">Widzowie mogą pisać: !klakson, !taniec, !noc, !dzien, !deszcz, !pump KEBAB, !dump JANUSZ – gra zareaguje.</p>`;
   bindBack();
+  $('roomGo').onclick = async () => { const base = (S.server || $('srv').value || '').trim().replace(/^ws/, 'http').replace(/\/$/, ''), v = $('roomL').value.trim(); if (!base) return $('roomSt').textContent = 'Najpierw wpisz adres serwera wyżej.'; if (!v) return $('roomSt').textContent = 'Wklej link do live.'; $('roomSt').textContent = 'Wysyłam…'; try { const r = await fetch(base + '/room?json=1&v=' + encodeURIComponent(v)); const d = await r.json(); $('roomSt').textContent = d.msg; } catch (e) { $('roomSt').textContent = 'Serwer nie odpowiada. Otwórz jego adres w Safari, żeby go obudzić, i spróbuj znowu.'; } };
   $('srvGo').onclick = () => { if (ws) { wantLive = false; ws.close(); ws = null; liveStatus = 'Rozłączono'; S.autoConnect = false; phoneLive(); return; } S.server = $('srv').value.trim(); S.autoConnect = true; wantLive = true; save(); liveConnect(); phoneLive(); };
   $('phBody').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { S.roseGoal = +b.dataset.r; phoneLive(); });
   $('tC').onclick = () => handleEvt({ type: 'chat', user: pick(NAMES), text: pick(['Siema! Gdzie jedziesz?', 'Jedź na plażę!', 'Ale furka', '!klakson', 'Kup V8!', '!taniec', 'Wjedź na most']) });
