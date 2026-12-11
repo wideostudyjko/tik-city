@@ -79,16 +79,17 @@ async function connectTikTok() {
   try {
     try { tt?.removeAllListeners?.(); } catch (e) { }
     tt = new TikTokLiveConnection(TIKTOK_USER, { enableExtendedGiftInfo: true, fetchRoomInfoOnConnect: false, ...(process.env.SIGN_API_KEY ? { signApiKey: process.env.SIGN_API_KEY } : {}) });
-    tt.on(WebcastEvent.CHAT, d => send({ type: 'chat', user: d.user?.nickname || d.user?.uniqueId || '?', text: d.comment || '' }));
-    tt.on(WebcastEvent.MEMBER, d => send({ type: 'join', user: d.user?.nickname || d.user?.uniqueId || '?' }));
-    tt.on(WebcastEvent.ROOM_USER, d => { const n = Number(d.viewerCount ?? d.totalUser); if (Number.isFinite(n)) { viewers = n; send({ type: 'viewers', count: n }); } });
-    tt.on(WebcastEvent.LIKE, d => send({ type: 'like', user: d.user?.nickname || d.user?.uniqueId || '?', count: d.likeCount || 1 }));
+    const who = d => { const u = d?.user || {}; return String(u.nickname || u.uniqueId || u.displayId || '?'); };
+    tt.on(WebcastEvent.CHAT, d => { const text = String(d.content ?? d.comment ?? '').trim() || (d.emotes?.length ? '[naklejka]' : ''); if (text) send({ type: 'chat', user: who(d), text }); });
+    tt.on(WebcastEvent.MEMBER, d => send({ type: 'join', user: who(d) }));
+    tt.on(WebcastEvent.ROOM_USER, d => { const n = Number(d.viewerCount ?? d.totalUser ?? d.total); if (Number.isFinite(n)) { viewers = n; send({ type: 'viewers', count: n }); } });
+    tt.on(WebcastEvent.LIKE, d => send({ type: 'like', user: who(d), count: Number(d.count ?? d.likeCount) || 1 }));
     tt.on(WebcastEvent.GIFT, d => {
-      const giftType = d.giftDetails?.giftType ?? d.giftType;
-      if (giftType === 1 && !d.repeatEnd) return; // seria w trakcie – liczymy na końcu
-      const name = d.giftDetails?.giftName || d.extendedGiftInfo?.name || d.giftName || ('gift ' + d.giftId);
-      const rose = d.giftId === ROSE_ID || /rose|róż/i.test(name);
-      send({ type: 'gift', user: d.user?.nickname || d.user?.uniqueId || '?', gift: rose ? 'Rose' : name, count: d.repeatCount || 1 });
+      const g = d.gift || d.giftDetails || {}, giftType = Number(g.type ?? g.giftType ?? d.giftType);
+      if (giftType === 1 && !Number(d.repeatEnd)) return; // seria w trakcie – liczymy na końcu
+      const name = g.name || g.giftName || d.extendedGiftInfo?.name || d.giftName || ('gift ' + d.giftId);
+      const rose = Number(d.giftId) === ROSE_ID || /rose|róż/i.test(name);
+      send({ type: 'gift', user: who(d), gift: rose ? 'Rose' : name, count: Number(d.repeatCount) || Number(d.comboCount) || 1 });
     });
     tt.on(WebcastEvent.STREAM_END, () => { connected = false; roomId = (process.env.TIKTOK_ROOM_ID || '').trim(); viewers = null; send({ type: 'viewers', count: null }); send({ type: 'status', connected }); later(30000); });
     tt.on('disconnected', () => { connected = false; send({ type: 'status', connected }); later(15000); });
