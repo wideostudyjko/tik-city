@@ -2249,7 +2249,7 @@ function handleEvt(o) {
   const t = String(o.type || o.event || '').toLowerCase(), d = o.data || o;
   if (t === 'viewers' || t === 'roomuser' || t === 'viewercount') { setViewers(d.count ?? d.viewerCount ?? null); return; }
   const user = String(d.user?.nickname || d.nickname || d.user?.uniqueId || d.uniqueId || (typeof d.user === 'string' ? d.user : '') || 'widz').slice(0, 24);
-  if (t === 'status') { if (!d.connected) setViewers(null); liveStatus = d.connected ? 'Połączono z TikTok Live' + (d.user ? ' (@' + d.user + ')' : '') : 'Serwer działa, czekam na live…'; return; }
+  if (t === 'status') { if (!d.connected) setViewers(null); liveStatus = d.connected ? 'Połączono z TikTok Live' + (d.user ? ' (@' + d.user + ')' : '') : 'Serwer działa, czekam na live' + (d.user ? ' @' + d.user : '') + '…' + (d.err ? ' (' + d.err + ')' : ''); if ($('liveSt')) $('liveSt').textContent = liveStatus; return; }
   if (t.includes('chat') || t.includes('comment')) {
     const text = String(d.text || d.comment || d.message || '').slice(0, 140); addChat(user, text); rememberViewer(user);
     const c = text.toLowerCase().trim();
