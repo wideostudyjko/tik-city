@@ -11,13 +11,37 @@ if (!process.env.SIGN_API_KEY && TL.RoomIdRouteConfig) TL.RoomIdRouteConfig.skip
 const PORT = process.env.PORT || 3000;
 const TIKTOK_USER = (process.env.TIKTOK_USER || '').replace('@', '');
 const ROSE_ID = 5655;
-const ROOM_ID = (process.env.TIKTOK_ROOM_ID || '').trim();
+let roomId = (process.env.TIKTOK_ROOM_ID || '').trim(), retryT = null, busy = false, wantNow = false;
+const later = ms => { clearTimeout(retryT); retryT = setTimeout(connectTikTok, ms); };
+// link do live (np. https://vt.tiktok.com/…) albo sam numer -> room_id
+const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+async function resolveRoom(v) {
+  v = String(v || '').trim(); if (/^\d{12,22}$/.test(v)) return v;
+  let m = v.match(/room_id=(\d{12,})/); if (m) return m[1];
+  const u0 = v.match(/https?:\/\/\S+/); if (!u0) return null; let url = u0[0];
+  for (let i = 0; i < 8; i++) {
+    const r = await fetch(url, { redirect: 'manual', headers: { 'User-Agent': UA } });
+    const loc = r.headers.get('location');
+    if (!loc) { const txt = await r.text(); m = txt.match(/room_id[=\\"':]+(\d{12,})/) || txt.match(/"roomId"\s*:\s*"(\d{12,})"/); return m ? m[1] : null; }
+    m = loc.match(/room_id=(\d{12,})/); if (m) return m[1];
+    url = new URL(loc, url).href;
+  }
+  return null;
+}
 let lastErr = '', lastTry = null, tries = 0;
-const plErr = m => /isn't online|offline/i.test(m) ? 'TikTok mówi, że konto nie nadaje teraz live' : /403|blocked|SIGI_STATE/i.test(m) ? 'TikTok zablokował zapytanie z serwera (403) – próbuję dalej' : /not found|doesn't exist|user_not_found/i.test(m) ? 'Nie ma takiego konta – sprawdź TIKTOK_USER' : m.slice(0, 160);
+const plErr = m => /Sign Error|sign server/i.test(m) ? 'Serwer podpisów Euler Stream odmówił (' + ((m.match(/status (\d+)/) || [])[1] || '?') + ')' : /isn't online|offline/i.test(m) ? 'TikTok mówi, że konto nie nadaje teraz live' : /403|blocked|SIGI_STATE/i.test(m) ? 'TikTok zablokował zapytanie z serwera (403) – próbuję dalej' : /not found|doesn't exist|user_not_found/i.test(m) ? 'Nie ma takiego konta – sprawdź TIKTOK_USER' : m.slice(0, 160);
 
 const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/room') {
+    const v = url.searchParams.get('v') || '', json = url.searchParams.get('json');
+    let id = null, msg; try { id = await resolveRoom(v); } catch (e) { }
+    if (id) { roomId = id; lastErr = 'Mam numer live ' + id + ' – łączę…'; try { tt?.removeAllListeners?.(); tt?.disconnect?.(); } catch (e) { } connected = false; wantNow = true; later(300); msg = 'OK! Numer live: ' + id + '. Łączę – sprawdź za 10 sekund.'; }
+    else msg = 'Nie udało się odczytać numeru live z tego linku. Skopiuj link z live jeszcze raz (Udostępnij → Kopiuj link).';
+    if (json) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: !!id, id, msg })); }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<meta name="viewport" content="width=device-width"><body style="font:18px sans-serif;padding:20px">' + msg + '<p><a href="/">Wróć</a></p>');
+  }
   if (url.pathname === '/yt') {
     const q = (url.searchParams.get('q') || '').slice(0, 120);
     try {
@@ -34,9 +58,12 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(500); return res.end('{}');
     }
   }
-  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end('TIK CITY serwer działa.\nKonto TikTok: @' + TIKTOK_USER + '\nPołączony z TikTok: ' + (connected ? 'TAK' : 'NIE') +
-    (connected ? '' : '\nOstatni problem: ' + (lastErr || 'brak') + '\nPróby: ' + tries + (lastTry ? ' (ostatnia ' + Math.round((Date.now() - lastTry) / 1000) + ' s temu)' : '')));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end('<meta name="viewport" content="width=device-width"><body style="font:17px sans-serif;padding:18px;line-height:1.5"><h2>TIK CITY serwer działa</h2>' +
+    'Konto TikTok: <b>@' + esc(TIKTOK_USER) + '</b><br>Połączony z TikTok: <b style="color:' + (connected ? 'green">TAK' : 'red">NIE') + '</b>' +
+    (connected ? '' : '<br>Ostatni problem: ' + esc(lastErr || 'brak') + '<br>Próby: ' + tries + (lastTry ? ' (ostatnia ' + Math.round((Date.now() - lastTry) / 1000) + ' s temu)' : '') +
+    '<h3>Nie łączy się?</h3>W TikToku na swoim live: Udostępnij → Kopiuj link. Wklej go tutaj:<form action="/room"><input name="v" style="width:100%;font-size:17px;padding:8px" placeholder="https://vt.tiktok.com/…"><button style="margin-top:8px;font-size:17px;padding:8px 16px">Połącz z tym live</button></form>') + '</body>');
 });
 
 const wss = new WebSocketServer({ server });
@@ -47,6 +74,7 @@ wss.on('connection', ws => { ws.send(JSON.stringify({ type: 'status', connected,
 let connected = false, tt = null;
 async function connectTikTok() {
   if (!TIKTOK_USER) return console.log('Brak TIKTOK_USER');
+  if (busy) return later(3000); busy = true; wantNow = false; clearTimeout(retryT);
   tries++; lastTry = Date.now();
   try {
     try { tt?.removeAllListeners?.(); } catch (e) { }
@@ -62,17 +90,17 @@ async function connectTikTok() {
       const rose = d.giftId === ROSE_ID || /rose|róż/i.test(name);
       send({ type: 'gift', user: d.user?.nickname || d.user?.uniqueId || '?', gift: rose ? 'Rose' : name, count: d.repeatCount || 1 });
     });
-    tt.on(WebcastEvent.STREAM_END, () => { connected = false; viewers = null; send({ type: 'viewers', count: null }); send({ type: 'status', connected }); setTimeout(connectTikTok, 30000); });
-    tt.on('disconnected', () => { connected = false; send({ type: 'status', connected }); setTimeout(connectTikTok, 15000); });
-    await tt.connect(ROOM_ID || undefined);
+    tt.on(WebcastEvent.STREAM_END, () => { connected = false; roomId = (process.env.TIKTOK_ROOM_ID || '').trim(); viewers = null; send({ type: 'viewers', count: null }); send({ type: 'status', connected }); later(30000); });
+    tt.on('disconnected', () => { connected = false; send({ type: 'status', connected }); later(15000); });
+    await tt.connect(roomId || undefined);
     connected = true; lastErr = ''; send({ type: 'status', connected, user: TIKTOK_USER });
     console.log('Połączono z live', TIKTOK_USER);
   } catch (e) {
     connected = false; lastErr = plErr(String(e && e.message || e));
     send({ type: 'status', connected, user: TIKTOK_USER, err: lastErr });
     console.log('Brak live / błąd:', lastErr, '|', String(e && e.message || e).slice(0, 300), '– ponawiam za 20 s');
-    setTimeout(connectTikTok, 20000);
-  }
+    later(20000);
+  } finally { busy = false; if (wantNow) { wantNow = false; later(300); } }
 }
 
 server.listen(PORT, () => { console.log('Serwer na porcie', PORT); connectTikTok(); });
