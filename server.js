@@ -82,7 +82,7 @@ async function connectTikTok() {
     const who = d => { const u = d?.user || {}; return String(u.nickname || u.uniqueId || u.displayId || '?'); };
     tt.on(WebcastEvent.CHAT, d => { const text = String(d.content ?? d.comment ?? '').trim() || (d.emotes?.length ? '[naklejka]' : ''); if (text) send({ type: 'chat', user: who(d), text }); });
     tt.on(WebcastEvent.MEMBER, d => send({ type: 'join', user: who(d) }));
-    tt.on(WebcastEvent.ROOM_USER, d => { const n = Number(d.viewerCount ?? d.totalUser ?? d.total); if (Number.isFinite(n)) { viewers = n; send({ type: 'viewers', count: n }); } });
+    tt.on(WebcastEvent.ROOM_USER, d => { const n = Number(d.viewerCount ?? d.total ?? d.totalUser); if (Number.isFinite(n)) { viewers = n; send({ type: 'viewers', count: n }); } });
     tt.on(WebcastEvent.LIKE, d => send({ type: 'like', user: who(d), count: Number(d.count ?? d.likeCount) || 1 }));
     tt.on(WebcastEvent.GIFT, d => {
       const g = d.gift || d.giftDetails || {}, giftType = Number(g.type ?? g.giftType ?? d.giftType);
