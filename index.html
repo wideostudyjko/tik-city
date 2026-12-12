@@ -200,6 +200,13 @@ input{font:16px Barlow,sans-serif;-webkit-user-select:text;user-select:text}
 .tabs button{padding:8px 12px;border-radius:20px;background:#ffffff12;font-weight:700;white-space:nowrap;flex:none}
 .tabs button.on{background:var(--acc);color:#111}
 .chip{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:10px;background:#ffffff14;color:var(--dim);margin-left:4px}
+/* teksty nigdy nie wychodzą poza ramki */
+.it{flex-wrap:wrap;min-width:0}.it>div:first-child,.it>span:first-child{flex:1 1 150px;min-width:0}.it .n,.it .d{overflow-wrap:anywhere}
+.it>.btn,.it>button{flex:0 1 auto;max-width:100%}
+.btn{white-space:normal;overflow-wrap:anywhere;line-height:1.15;max-width:100%;text-align:center}
+.panel h2,.panel h3,.panel p{overflow-wrap:anywhere}
+.tabs{flex-wrap:wrap}.tabs button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#phBody canvas,#phBody svg,#phBody img{max-width:100%}
 
 /* ======== TELEFON v11 ======== */
 #phDim{position:fixed;inset:0;z-index:19;background:radial-gradient(ellipse at 50% 100%,#0009,#0003 70%);display:none;opacity:0;transition:opacity .25s}
@@ -278,7 +285,7 @@ body.jail #prison{display:block}body.jail #ctl,body.jail #hud{display:none}
 </div>
 <div id="phDim"></div><div id="phone" class="panel"><div class="ph-isl"></div><div class="ph-sb"><b id="phClk">12:00</b><span class="ph-sig"><i></i><i></i><i></i><i></i></span><span class="ph-net">5G</span><span class="ph-bat"><i></i></span></div><div id="phBody"></div><div id="phFo"></div><button class="ph-hb" id="phHB" aria-label="Ekran główny"></button></div>
 <div id="shop" class="panel"><button class="x" data-close>×</button><div id="shBody"></div></div>
-<div id="mapPanel" class="panel"><button class="x" data-close>×</button><h2>Mapa</h2><p class="muted" style="margin:-4px 0 8px">Stuknij w miejsce, żeby ustawić GPS. Żółte paski to tereny w budowie – będą nowe lokacje.</p><canvas id="bigmap" width="1000" height="1000"></canvas></div>
+<div id="mapPanel" class="panel"><button class="x" data-close>×</button><h2>Mapa</h2><p class="muted" style="margin:-4px 0 8px">Stuknij w miejsce, żeby ustawić GPS. Przesuwaj palcem, przybliżaj dwoma palcami albo przyciskami ＋ i －.</p><canvas id="bigmap" width="1000" height="1000"></canvas></div>
 <div id="choice" class="gl"></div>
 <div id="hold" class="gl"><span id="holdT"></span><div class="bar"><i></i></div></div>
 <div id="prison"><canvas id="prCv"></canvas><div id="prHud"></div><div id="prBtns"><button id="bail" class="btn y"></button><button id="dig">KOP</button></div></div>
@@ -1830,10 +1837,14 @@ function personSegs(cl) {
     add('head', new THREE.SphereGeometry(0.03, 8, 6).scale(0.5, 1, 0.8).translate(s * 0.122, 0.18, 0), skin);
   }
   add('head', B(0.028, 0.05, 0.04, 0, 0.165, 0.13), skin);
-  add('head', B(0.055, 0.014, 0.012, 0, 0.115, 0.122), '#8a3b34');
+  add('head', B(0.055, 0.014, 0.012, 0, 0.115, 0.122), cl.lips ? '#c2185b' : '#8a3b34');
   if (cl.beard) add('head', new THREE.SphereGeometry(0.11, 12, 8, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.35).scale(1, 1.2, 1.1).translate(0, 0.15, 0.01), cl.hair || '#2b1d14');
   const hat = itemOf(cl.hat);
   if (!hat || hat.t === 'phones') { add('head', new THREE.SphereGeometry(0.128, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1, 1.05, 1.1).rotateX(-0.45).translate(0, 0.222, -0.012), cl.hair || '#2b1d14'); add('head', B(0.22, 0.12, 0.06, 0, 0.17, -0.1), cl.hair || '#2b1d14'); }
+  if (cl.longHair) { const hc = cl.hair || '#7a5a35'; // długie włosy do piersi
+    add('head', new THREE.SphereGeometry(0.135, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(1.02, 1.08, 1.12).translate(0, 0.205, -0.01), hc);
+    add('head', new THREE.CylinderGeometry(0.125, 0.105, 0.38, 14, 1, true, Math.PI * 0.55, Math.PI * 0.9).translate(0, 0.02, -0.01), hc);
+    for (const s of [-1, 1]) { add('head', B(0.045, 0.32, 0.05, s * 0.112, 0.0, 0.045), hc); add('head', new THREE.SphereGeometry(0.03, 8, 6).scale(1, 1.4, 1).translate(s * 0.11, -0.16, 0.05), hc); } }
   if (hat) {
     if (hat.t === 'cap') { add('head', new THREE.SphereGeometry(0.132, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5).translate(0, 0.21, 0), hat.c); add('head', B(0.2, 0.015, 0.12, 0, 0.215, 0.16), hat.c); }
     if (hat.t === 'beanie') { add('head', new THREE.SphereGeometry(0.135, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(1, 1.3, 1).translate(0, 0.2, 0), hat.c); add('head', new THREE.TorusGeometry(0.128, 0.025, 6, 20).rotateX(Math.PI / 2).translate(0, 0.21, 0), hat.c); }
@@ -2157,26 +2168,44 @@ function drawMapBase() {
   for (const D of DISTRICTS) g.fillText(D.name.toUpperCase(), w2m(D.cx), w2m(D.cz - D.nz * D.bh / 2 - 22));
   g.fillText('PRZEDMIEŚCIA', w2m(-470), w2m(200)); g.fillText('JEZIORO', w2m(LAKE.x), w2m(LAKE.z)); g.fillText('RZEKA', w2m(-820), w2m(riverZ(-820) + 6));
 }
+// widok dużej mapy: przybliżanie (przyciski, kółko myszy, dwa palce) i przesuwanie palcem
+const BMV = { z: 1, cx: MAPPX / 2, cy: MAPPX / 2, follow: false };
+function bmClamp() { BMV.z = clamp(BMV.z, 1, 6); const h = MAPPX / 2 / BMV.z; BMV.cx = clamp(BMV.cx, h, MAPPX - h); BMV.cy = clamp(BMV.cy, h, MAPPX - h); }
 function drawBigMap() {
-  const c = $('bigmap'), g = c.getContext('2d'); g.drawImage(mapBase, 0, 0);
-  g.font = '700 14px Barlow, sans-serif'; g.textAlign = 'center';
-  for (const p of POIS) { const x = w2m(p.x), z = w2m(p.z); drawIconAt(g, poiIcon(p), x, z, 44); if (p.type !== 'place' || p.interior) { g.fillStyle = '#fff'; g.strokeStyle = '#000b'; g.lineWidth = 3; g.strokeText(p.name, x, z - 24); g.fillText(p.name, x, z - 24); } }
-  g.fillStyle = '#f2b705'; g.font = '800 20px "Barlow Condensed", Arial, sans-serif'; g.fillText('TEREN W BUDOWIE – WKRÓTCE NOWE LOKACJE', MAPPX / 2, 30);
-  if (gps) { drawRoute(g, 1, 7); g.fillStyle = '#ffc531'; g.beginPath(); g.arc(w2m(gps.x), w2m(gps.z), 9, 0, 7); g.fill(); }
-  for (const m of mapMarks) drawIconAt(g, iconCanvas(m.ev && Math.hypot(m.x - px(), m.z - pz()) > 90 ? '❓' : (m.i || '❓'), m.ev ? '#7c3aed' : (m.c || '#7c3aed')), w2m(m.x), w2m(m.z), 44);
-  for (const p of police) drawIconAt(g, iconCanvas(p.heli ? '🚁' : '🚓', '#1d3d8f', '#ff3b47'), w2m(p.c.x), w2m(p.c.z), 38);
-  const h = mode === 'car' ? car.h : foot.h; g.save(); g.translate(w2m(px()), w2m(pz())); g.rotate(-h + Math.PI); g.fillStyle = '#ffc531'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -14); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fill(); g.stroke(); g.restore();
+  const c = $('bigmap'), g = c.getContext('2d'), Z = BMV.z; if (BMV.follow) { BMV.cx = w2m(px()); BMV.cy = w2m(pz()); } bmClamp();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2c3a2a'; g.fillRect(0, 0, MAPPX, MAPPX);
+  g.setTransform(Z, 0, 0, Z, MAPPX / 2 - BMV.cx * Z, MAPPX / 2 - BMV.cy * Z); g.drawImage(mapBase, 0, 0);
+  const IS = 44 / Math.sqrt(Z), FS = Math.round(15 / Math.sqrt(Z));
+  if (gps) drawRoute(g, 1, 7 / Math.sqrt(Z));
+  g.font = `700 ${FS}px Barlow, sans-serif`; g.textAlign = 'center';
+  for (const p of POIS) { const x = w2m(p.x), z = w2m(p.z); drawIconAt(g, poiIcon(p), x, z, IS); if ((p.type !== 'place' || p.interior) && (Z >= 1.8 || p.type !== 'house')) { g.fillStyle = '#fff'; g.strokeStyle = '#000b'; g.lineWidth = 3 / Math.sqrt(Z); g.strokeText(p.name, x, z - IS * 0.6); g.fillText(p.name, x, z - IS * 0.6); } }
+  for (const m of mapMarks) drawIconAt(g, iconCanvas(m.ev && !m.th && Math.hypot(m.x - px(), m.z - pz()) > 90 ? '❓' : (m.i || '📍'), m.ev ? '#7c3aed' : (m.c || '#7c3aed')), w2m(m.x), w2m(m.z), IS);
+  for (const m of (typeof H !== 'undefined' && H.vm) || []) if (m._p) drawIconAt(g, iconCanvas(VM_T[m.t].e, '#6d28d9'), w2m(m._p[0]), w2m(m._p[1]), IS * 0.8);
+  if (gps) drawIconAt(g, iconCanvas('🏁', '#ffc531', '#000'), w2m(gps.x), w2m(gps.z), IS * 1.1);
+  for (const p of police) drawIconAt(g, iconCanvas(p.heli ? '🚁' : '🚓', '#1d3d8f', '#ff3b47'), w2m(p.c.x), w2m(p.c.z), IS * 0.9);
+  if (mode === 'foot' && !interior) drawIconAt(g, iconCanvas('🚘', '#2b3340'), w2m(car.x), w2m(car.z), IS * 0.8);
+  const h = mode === 'car' ? car.h : foot.h, s = 1.4 / Math.sqrt(Z); g.save(); g.translate(w2m(px()), w2m(pz())); g.scale(s, s); g.rotate(-h + Math.PI); g.fillStyle = '#ffc531'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -14); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fill(); g.stroke(); g.restore();
+  g.setTransform(1, 0, 0, 1, 0, 0); if (Z === 1) { g.fillStyle = '#f2b705'; g.font = '800 20px "Barlow Condensed", Arial, sans-serif'; g.fillText('TEREN W BUDOWIE – WKRÓTCE NOWE LOKACJE', MAPPX / 2, 30); }
 }
 function drawRoute(g, sc, lw) {
   if (!gps?.route?.length) return; const R = gps.route; let k0 = 0, bd = 1e9; for (let i = 0; i < Math.min(R.length, 40); i++) { const d = (R[i][0] - px()) ** 2 + (R[i][1] - pz()) ** 2; if (d < bd) { bd = d; k0 = i; } }
   const path = () => { g.beginPath(); g.moveTo(w2m(px()), w2m(pz())); for (let i = k0; i < R.length; i++) g.lineTo(w2m(R[i][0]), w2m(R[i][1])); g.lineTo(w2m(gps.x), w2m(gps.z)); };
   g.lineJoin = 'round'; g.lineCap = 'round'; path(); g.strokeStyle = '#05070dcc'; g.lineWidth = lw * 2.1; g.stroke(); path(); g.strokeStyle = '#7b5cff'; g.lineWidth = lw * 1.35; g.stroke(); path(); g.strokeStyle = '#3ee7ff'; g.lineWidth = lw * 0.75; g.stroke();
   g.setLineDash([lw * 1.2, lw * 2.6]); g.lineDashOffset = -performance.now() / 40; path(); g.strokeStyle = '#ffffffcc'; g.lineWidth = lw * 0.3; g.stroke(); g.setLineDash([]); }
-$('bigmap').addEventListener('pointerdown', e => {
-  const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * MAPPX / MS - BOUND, z = (e.clientY - r.top) / r.height * MAPPX / MS - BOUND;
-  let best = null, bd = 35; for (const p of POIS) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } }
-  setGPS(best ? { x: best.x, z: best.z, name: best.name } : { x, z, name: 'Punkt na mapie' }); drawBigMap();
-});
+{ const cvs = $('bigmap'), pts = new Map(); let moved = false, pinch0 = 0, z0 = 1;
+  const toMap = (cx, cy) => { const r = cvs.getBoundingClientRect(), sx = (cx - r.left) / r.width * MAPPX, sy = (cy - r.top) / r.height * MAPPX; return [BMV.cx + (sx - MAPPX / 2) / BMV.z, BMV.cy + (sy - MAPPX / 2) / BMV.z]; };
+  cvs.addEventListener('pointerdown', e => { cvs.setPointerCapture?.(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = BMV.z; } });
+  cvs.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const pr = pts.get(e.pointerId), r = cvs.getBoundingClientRect(), k = MAPPX / r.width; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) BMV.z = z0 * d / pinch0; moved = true; BMV.follow = false; bmClamp(); drawBigMap(); return; }
+    const dx = e.clientX - pr[0], dy = e.clientY - pr[1]; if (Math.abs(dx) + Math.abs(dy) > 2) moved = true; BMV.cx -= dx * k / BMV.z; BMV.cy -= dy * k / BMV.z; BMV.follow = false; bmClamp(); drawBigMap(); });
+  const up = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; if (moved || pts.size) return;
+    const [mx, my] = toMap(e.clientX, e.clientY), x = mx / MS - BOUND, z = my / MS - BOUND; let best = null, bd = 35 / Math.sqrt(BMV.z); for (const p of POIS) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } }
+    setGPS(best ? { x: best.x, z: best.z, name: best.name } : { x, z, name: 'Punkt na mapie' }); toast('🧭 GPS: ' + (best ? best.name : 'punkt na mapie')); drawBigMap(); };
+  cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch0 = 0; });
+  cvs.addEventListener('wheel', e => { e.preventDefault(); BMV.z *= e.deltaY < 0 ? 1.2 : 1 / 1.2; BMV.follow = false; bmClamp(); drawBigMap(); }, { passive: false });
+  const ctl = document.createElement('div'); ctl.className = 'bmctl'; ctl.innerHTML = '<button data-z="in">＋</button><button data-z="out">－</button><button data-z="me">◎</button>'; cvs.parentElement.style.position = 'relative'; cvs.insertAdjacentElement('afterend', ctl);
+  ctl.onclick = e => { const k = e.target.dataset.z; if (!k) return; if (k === 'in') BMV.z *= 1.5; else if (k === 'out') BMV.z /= 1.5; else { BMV.z = Math.max(BMV.z, 3); BMV.cx = w2m(px()); BMV.cy = w2m(pz()); } bmClamp(); drawBigMap(); };
+  const st = document.createElement('style'); st.textContent = '.bmctl{position:absolute;right:26px;bottom:26px;display:flex;flex-direction:column;gap:6px}.bmctl button{width:44px;height:44px;border-radius:12px;background:#0c0f15e6;border:1px solid #ffffff40;color:#fff;font:800 22px Barlow,sans-serif;box-shadow:0 4px 12px #0008}'; document.head.appendChild(st); }
 function drawMinimap() {
   const c = $('minimap'), g = c.getContext('2d'), W = c.width, sp = mode === 'car' ? Math.abs(car.sp) : 0, Z = clamp(3.2 - sp * 0.04, 1.6, 3.2);
   const h = mode === 'car' ? car.h + (camMode === 'tp' ? camCtl.yaw : 0) : foot.yaw;
@@ -2196,7 +2225,13 @@ function drawMinimap() {
 const mapMarks = [];
 const beacon = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 300, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc531, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
 beacon.visible = false; scene.add(beacon);
-function setGPS(t) { gps = t; beacon.visible = !!t; if (t) { const ap = typeof accessPoint === 'function' ? accessPoint(t.x, t.z, false) : t; beacon.position.set(ap.x, 150, ap.z); if (!interior) t.route = routeBetween(px(), pz(), t.x, t.z); t.rt = 3; } }
+// znacznik celu na ziemi: pulsujące koło + strzałka dokładnie tam, gdzie trzeba podejść
+const gpsMark = new THREE.Group(); { const ringM = new THREE.MeshBasicMaterial({ color: 0xffc531, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.35, 40), ringM); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.16; gpsMark.add(ring); gpsMark.ring = ring;
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.05, 40), new THREE.MeshBasicMaterial({ color: 0xffc531, transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.15; gpsMark.add(disc);
+  const ar = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 4), new THREE.MeshBasicMaterial({ color: 0xffc531, toneMapped: false })); ar.rotation.x = Math.PI; ar.position.y = 2.6; gpsMark.add(ar); gpsMark.arrow = ar; }
+gpsMark.visible = false; scene.add(gpsMark);
+function setGPS(t) { gps = t; beacon.visible = !!t; gpsMark.visible = !!t; if (t) { const ap = t.raw || typeof accessPoint !== 'function' ? t : accessPoint(t.x, t.z, false); beacon.position.set(ap.x, 150, ap.z); gpsMark.position.set(t.x, 0, t.z); if (!interior) t.route = routeBetween(px(), pz(), t.x, t.z); t.rt = 3; } }
 
 // =================== PRZYCISKI AKCJI ===================
 let prompts = [], holdS = null;
@@ -2404,8 +2439,9 @@ function phoneSettings() {
   <h3>Pora dnia</h3><div class="row">${[['auto', 'Cykl dnia'], ['day', 'Zawsze dzień'], ['night', 'Zawsze noc']].map(([k, n]) => `<button class="btn ${S.dayMode === k ? 'y' : ''}" data-d="${k}">${n}</button>`).join('')}</div>
   <h3>Pogoda</h3><div class="row">${[['auto', 'Zmienna'], ['sun', 'Słońce'], ['cloud', 'Pochmurno'], ['fog', 'Mgła']].map(([k, n]) => `<button class="btn ${S.weatherMode === k ? 'y' : ''}" data-w="${k}">${n}</button>`).join('')}</div>
   <h3>Dźwięk</h3><div class="row"><span class="muted" style="width:110px">Otoczenie</span><input id="sAmb" type="range" min="0" max="100" value="${S.ambVol ?? 60}" style="flex:1"></div><div class="row"><span class="muted" style="width:110px">Silnik i auta</span><input id="sCar" type="range" min="0" max="100" value="${S.carVol ?? 100}" style="flex:1"></div><p class="muted">Otoczenie: ptaki, psy, mewy, świerszcze, dzwon, kroki, deszcz. Auta: silnik, klaksony innych aut, syreny. Muzykę ściszasz w tablecie.</p>
+  <h3>Nawigacja</h3><div class="row"><button class="btn ${!S.navOff ? 'y' : ''}" id="sNav">Strzałki na drodze: ${S.navOff ? 'WYŁ' : 'WŁ'}</button></div><p class="muted">Kolorowe strzałki przed autem pokazują drogę do celu z GPS.</p>
   <h3>Zapis</h3><p class="muted">Gra zapisuje się sama co 10 sekund.</p><button class="btn r" id="reset">Zacznij od nowa</button>`;
-  bindBack(); $('sAmb').oninput = e => { S.ambVol = +e.target.value; ambSetVol(); }; $('sCar').oninput = e => { S.carVol = +e.target.value; }; $('sAmb').onchange = $('sCar').onchange = () => save();
+  bindBack(); $('sNav').onclick = () => { S.navOff = !S.navOff; save(); phoneSettings(); }; $('sAmb').oninput = e => { S.ambVol = +e.target.value; ambSetVol(); }; $('sCar').oninput = e => { S.carVol = +e.target.value; }; $('sAmb').onchange = $('sCar').onchange = () => save();
   $('phBody').querySelectorAll('[data-q]').forEach(b => b.onclick = () => { try { localStorage.setItem('miastoLive.q', b.dataset.q); } catch (e) { } savePos(); save(); location.reload(); });
   $('phBody').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { S.dayMode = b.dataset.d; phoneSettings(); });
   $('phBody').querySelectorAll('[data-w]').forEach(b => b.onclick = () => { S.weatherMode = b.dataset.w; if (b.dataset.w !== 'auto') setWeather(b.dataset.w); phoneSettings(); });
@@ -2710,11 +2746,11 @@ function buildRoom(key, w, d, style) {
   if (ROOMS[key]) return ROOMS[key];
   const x0 = 3200 + (roomN % 5) * 120, z0 = 3200 + Math.floor(roomN / 5) * 120; roomN++;
   const g = new THREE.Group(); g.position.set(x0, 0, z0); scene.add(g); g.visible = false;
-  const H = style === 'magazyn' ? 7 : style === 'ratusz' ? 6 : style === 'casino' ? 4.5 : 3;
-  const floorM = style === 'magazyn' ? std({ color: 0x8d8a84, roughness: 0.95 }) : style === 'jubiler' || style === 'ratusz' ? std({ color: 0xe8e4dc, roughness: 0.15, metalness: 0.05 }) : std({ map: T.wood.t, normalMap: T.wood.n, roughness: 0.55 });
+  const H = style === 'magazyn' ? 7 : style === 'ratusz' ? 6 : style === 'casino' ? 4.5 : style === 'cellar' ? 2.8 : 3;
+  const floorM = style === 'magazyn' || style === 'cellar' ? std({ color: style === 'cellar' ? 0x5f5d58 : 0x8d8a84, roughness: 0.95 }) : style === 'jubiler' || style === 'ratusz' ? std({ color: 0xe8e4dc, roughness: 0.15, metalness: 0.05 }) : std({ map: T.wood.t, normalMap: T.wood.n, roughness: 0.55 });
   if (floorM.map) { floorM.map = floorM.map.clone(); floorM.map.repeat.set(w / 4, d / 4); floorM.map.needsUpdate = true; }
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorM); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.01; fl.receiveShadow = true; g.add(fl);
-  const wc = { casino: 0x3a0a12, house: 0xf1ece2, magazyn: 0xa7a8a3, jubiler: 0x1f2a3a, ratusz: 0xf2e6c9, mieszkanie: 0xd9e4d2 }[style] || 0xf1ece2;
+  const wc = { cellar: 0x8a8781, casino: 0x3a0a12, house: 0xf1ece2, magazyn: 0xa7a8a3, jubiler: 0x1f2a3a, ratusz: 0xf2e6c9, mieszkanie: 0xd9e4d2 }[style] || 0xf1ece2;
   for (const [ww, x, z, ry] of [[w, 0, -d / 2, 0], [w, 0, d / 2, Math.PI], [d, -w / 2, 0, Math.PI / 2], [d, w / 2, 0, -Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(ww, H), wallMat(wc)); m.position.set(x, H / 2, z); m.rotation.y = ry; g.add(m); const sk = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.12, 0.03), std({ color: 0xffffff })); sk.position.set(x, 0.06, z); sk.rotation.y = ry; sk.translateZ(0.015); g.add(sk); }
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), wallMat(0xf8f8f6)); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; g.add(ceil);
   for (let k = -1; k <= 1; k += 2) { const lp = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.4), std({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.9 })); lp.position.set(k * w / 4, H - 0.03, 0); g.add(lp); }
@@ -2722,7 +2758,7 @@ function buildRoom(key, w, d, style) {
   // okna z widokiem na miasto
   const [vc, vg] = cv(512, 256); const grd = vg.createLinearGradient(0, 0, 0, 256); grd.addColorStop(0, '#7fb3e0'); grd.addColorStop(0.7, '#d9ecf7'); grd.addColorStop(1, '#9aa58f'); vg.fillStyle = grd; vg.fillRect(0, 0, 512, 256); for (let i = 0; i < 26; i++) { vg.fillStyle = `rgb(${90 + Math.random() * 60},${100 + Math.random() * 60},${120 + Math.random() * 50})`; const bw = rand(18, 40), bh = rand(40, 160); vg.fillRect(i * 20 - 10, 256 - bh, bw, bh); }
   const viewT = new THREE.CanvasTexture(vc); viewT.colorSpace = THREE.SRGBColorSpace;
-  if (style !== 'magazyn' && style !== 'casino') for (let k = -1; k <= 1; k += 2) { const win = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.3), new THREE.MeshBasicMaterial({ map: viewT, toneMapped: false })); win.position.set(k * w / 4, 1.6, -d / 2 + 0.02); g.add(win); const fr = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.45, 0.03), std({ color: 0xffffff })); fr.position.set(k * w / 4, 1.6, -d / 2 + 0.005); g.add(fr); }
+  if (style !== 'magazyn' && style !== 'casino' && style !== 'cellar') for (let k = -1; k <= 1; k += 2) { const win = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.3), new THREE.MeshBasicMaterial({ map: viewT, toneMapped: false })); win.position.set(k * w / 4, 1.6, -d / 2 + 0.02); g.add(win); const fr = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.45, 0.03), std({ color: 0xffffff })); fr.position.set(k * w / 4, 1.6, -d / 2 + 0.005); g.add(fr); }
   // drzwi
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.15, 0.06), std({ color: 0x6b4a2f, roughness: 0.6 })); door.position.set(0, 1.07, d / 2 - 0.03); g.add(door);
   const cols = []; const W2 = (cx, cz, hx, hz) => cols.push(addOBB(x0 + cx, z0 + cz, hx, hz, 0, 'iw'));
@@ -2869,7 +2905,7 @@ function courierPrompts(list) {
   } }); }
   if (courier.stage === 'return' && Math.hypot(px() - s.x, pz() - s.z) < 14) list.push({ t: 'Odbierz premię', fn: () => { const bonus = 100 * courier.list.length; addMoney(bonus, 'premia kurierska'); addXP(150, 'zmiana'); courier = null; boxMesh.visible = false; setGPS(null); showAlert('KONIEC ZMIANY', 'Premia ' + fmtMoney(bonus)); } });
 }
-function courierGPS() { const b = courier.list[courier.i].b; setGPS({ x: b.door[0], z: b.door[1], name: b.addr + ' (' + (courier.i + 1) + '/' + courier.list.length + ')' }); }
+function courierGPS() { const b = courier.list[courier.i].b; setGPS({ x: b.door[0], z: b.door[1], raw: true, name: b.addr + ' (' + (courier.i + 1) + '/' + courier.list.length + ')' }); }
 function updCourier() { if (!courier || courier.stage !== 'deliver') { boxMesh.visible = false; return; } const b = courier.list[courier.i].b; foot.carry = mode === 'foot' && Math.hypot(foot.x - b.door[0], foot.z - b.door[1]) < 40 ? 'box' : null; }
 
 // =================== POLICJA ===================
@@ -2884,9 +2920,9 @@ function onRoses(n, user) {
 const POL_FAST = { id: 'polf', name: 'Nieoznakowany', kmh: 260, acc: 9.5, grip: 1, mass: 1.4, type: 'sedan', L: 4.8, W: 1.9, color: '#1b1d22' };
 const HIDE_SPOTS = ['garaze', 'biz_myjnia', 'tune', 'dziupla', 'srv1', 'srv2'];
 const starsTxt = n => '★'.repeat(n) + '☆'.repeat(5 - n);
-function polTop(P) { const base = car.st.top; return P.fast ? Math.max(55, base * 1.05) : Math.min(66, Math.max(42, base * 0.96)); }
+function polTop(P) { const base = car.st.top, st = chase?.stars || 1; return P.fast ? Math.max(46, base * 1.04) : Math.min(64, Math.max(28, base * (st >= 4 ? 0.97 : st >= 3 ? 0.94 : 0.9))); }
 function addPolice(n, o = {}) {
-  for (let k = 0; k < n; k++) { const fast = !!o.fast, c = makeCar(fast ? POL_FAST : POL_DEF, {}, { police: !fast }); c.st.acc = Math.max(fast ? 9.5 : 7, car.st.acc * (fast ? 1.15 : 1.02)); placePolice(c, o.ahead); scene.add(c.g); const P = { c, stuck: 0, rev: 0, fast, path: null, pt: 0, role: k % 2 ? 'flank' : 'chase' }; c.st.top = polTop(P); police.push(P); }
+  for (let k = 0; k < n; k++) { const fast = !!o.fast, c = makeCar(fast ? POL_FAST : POL_DEF, {}, { police: !fast }); c.st.acc = fast ? Math.max(8, car.st.acc * 1.1) : Math.max(4, car.st.acc * 0.95); placePolice(c, o.ahead); scene.add(c.g); const P = { c, stuck: 0, rev: 0, fast, path: null, pt: 0, role: k % 2 ? 'flank' : 'chase', hp: 100 }; c.st.top = polTop(P); police.push(P); }
 }
 function placePolice(c, ahead) {
   const fx = mode === 'car' ? Math.sin(car.h) : 0, fz = mode === 'car' ? Math.cos(car.h) : 0; let best = null;
@@ -2896,11 +2932,11 @@ function placePolice(c, ahead) {
 function polCount(st) { return [0, 1, 2, 3, 3, 4][st]; }
 function startChase(o = {}) {
   if (interior) return; if (chase) { const st = clamp(o.stars || o.n || 1, 1, 5); if (st > chase.stars) chaseStar(st - chase.stars); if (o.mission) chase.mission = true; return; } if (npcChase) endNpcChase(); const st = clamp(o.stars || o.n || 1, 1, 5);
-  chase = { stars: st, phase: 'pursuit', t: 0, bust: 0, mission: !!o.mission, lastSeen: { x: px(), z: pz() }, unseen: 0, search: null, rbT: 18, pitCd: 4, ramCd: 0, starT: 40, blocks: [], spikes: [], hidden: null };
+  chase = { stars: st, phase: 'pursuit', t: 0, bust: 0, mission: !!o.mission, lastSeen: { x: px(), z: pz() }, unseen: 0, search: null, rbT: 24, pitCd: 6, ramCd: 0, starT: 60, blocks: [], spikes: [], hidden: null };
   chaseFill(); showAlert('POŚCIG POLICJI! ' + starsTxt(st), st >= 3 ? 'Uważaj na blokady i kolczatki!' : 'Zgub radiowozy i schowaj się', 4000); if (taxi?.stage === 'search') taxi.t = 999;
 }
 function chaseFill() { const C = chase, ground = police.filter(p => !p.heli && !p.block).length, need = polCount(C.stars) - ground; if (need > 0) { addPolice(need); if (C.stars >= 5 && !police.some(p => p.fast)) addPolice(2, { fast: true, ahead: true }); } if (C.stars >= 4 && !police.some(p => p.heli)) addHeli(); }
-function chaseStar(n = 1, why = '') { const C = chase; if (!C || C.stars >= 5) return; C.stars = Math.min(5, C.stars + n); C.starT = 45; chaseFill(); showAlert(starsTxt(C.stars), why || 'Policja wzywa posiłki!', 2500); sfxTone(520, 0.25, 'square', 0.08); }
+function chaseStar(n = 1, why = '') { const C = chase; if (!C || C.stars >= 5) return; C.stars = Math.min(5, C.stars + n); C.starT = 60; chaseFill(); showAlert(starsTxt(C.stars), why || 'Policja wzywa posiłki!', 2500); sfxTone(520, 0.25, 'square', 0.08); }
 function addHeli() {
   const g = new THREE.Group(), body = new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 2.6, 4, 10).rotateX(Math.PI / 2), std({ color: 0x1d3d8f, metalness: 0.5, roughness: 0.4 })); g.add(body);
   const tail = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.4, 4.5), std({ color: 0x1d3d8f })); tail.position.set(0, 0.3, -3.6); g.add(tail);
@@ -2936,6 +2972,8 @@ function pedHitConseq(P, sp) {
 }
 function chasePrompts(L) {
   const C = chase; if (!C || mode !== 'car' || Math.abs(car.sp) > 3 || C.hidden) return;
+  { const near = police.filter(p => !p.heli && !p.block && !p.wreck).some(p => Math.hypot(p.c.x - px(), p.c.z - pz()) < 60), heliSee = police.some(p => p.heli) && C.heliSee;
+    for (const id of ['tune', 'srv1', 'srv2']) { const d = D(id); if (Math.hypot(d[0] - px(), d[1] - pz()) < 13) { const cost = 600 + C.stars * 300; L.push({ t: near || heliSee ? '🎨 Lakiernia: policja patrzy – zgub ich najpierw' : `🎨 Przemaluj auto i zmień tablice (${fmtMoney(cost)})`, fn: () => { if (near || heliSee) return; if (S.money < cost) return toast('Za mało kasy'); S.money -= cost; sfxNoise(1.2, 3000, 0.15); showAlert('NOWY KOLOR, NOWE TABLICE 🎨', 'Policja szuka zupełnie innego auta'); endChase(true); } }); break; } } }
   const near = police.filter(p => !p.heli && !p.block).some(p => Math.hypot(p.c.x - px(), p.c.z - pz()) < 70);
   for (const id of HIDE_SPOTS) { const d = D(id); if (Math.hypot(d[0] - px(), d[1] - pz()) < 12) { L.push({ t: near ? 'Za blisko policji, żeby się schować' : 'Schowaj auto w ' + P(id).name, fn: () => { if (near) return; C.hidden = { x: car.x, z: car.z, id }; showAlert('SCHOWANY', 'Nie ruszaj się, aż przestaną szukać'); } }); break; }
   }
@@ -2955,9 +2993,10 @@ function updPolice(dt) {
     if (P.block) { carVisual(c, dt); const on = (performance.now() / 180 | 0) % 2; if (c.bar) { c.bar.r.material.emissiveIntensity = on ? 5 : 0.2; c.bar.b.material.emissiveIntensity = on ? 0.2 : 5; }
       if (mode === 'car') { const r = carPairs(car, c); if (r) { car.x += r.nx * r.pen; car.z += r.nz * r.pen; const rv = car.vx * r.nx + car.vz * r.nz; if (rv < 0) { car.vx -= r.nx * rv * 1.4; car.vz -= r.nz * rv * 1.4; if (-rv > 6) carDamage((-rv - 6) * 0.5, r.x, r.z); } } }
       if (d < 70 && !C.hidden) seen = true; continue; }
-    if (d < 85 && !C.hidden) seen = true;
+    if (d < 85 && !C.hidden && !P.wreck) seen = true;
     if (d > 380 && C.phase === 'pursuit' && C.heliSee) { placePolice(c, true); P.path = null; }
-    c.st.top = polTop(P) * (d > 130 ? 1.15 : 1) * (C.phase === 'search' ? 0.8 : 1);
+    if (P.wreck) { carVisual(c, dt); continue; }
+    c.st.top = polTop(P) * (d > 170 && C.phase === 'pursuit' ? 1.06 : 1) * (C.phase === 'search' ? 0.8 : 1);
     // cel: w pościgu – przewidywana pozycja gracza (flankujący celuje przed auto); w poszukiwaniach – losowe punkty w kręgu
     let gx, gz; const lead = P.role === 'flank' ? 1.6 : 0.6;
     if (C.phase === 'search') { if (!P.st || Math.hypot(P.st.x - c.x, P.st.z - c.z) < 15 || (P.stT -= dt) < 0) { const a = Math.random() * 6.28, rr = Math.random() * C.search.r; P.st = { x: C.search.x + Math.sin(a) * rr, z: C.search.z + Math.cos(a) * rr }; P.stT = 12; P.path = null; } gx = P.st.x; gz = P.st.z; }
@@ -2973,14 +3012,14 @@ function updPolice(dt) {
     if (d < 12 && pv < 3) inp = { steer: inp.steer, thr: 0, brk: 1, hb: 0 };
     if (Math.abs(c.sp) < 1.2 && inp.thr) P.stuck += dt; else P.stuck = 0; if (P.stuck > 1.3) { P.rev = 1.3; P.stuck = 0; P.path = null; }
     if (P.rev > 0) { P.rev -= dt; inp = { steer: -inp.steer, thr: 0, brk: 1, hb: 0 }; }
-    stepCar(c, inp, dt);
-    if (mode === 'car') { const r = carPairs(car, c); if (r) { car.x += r.nx * r.pen * 0.6; car.z += r.nz * r.pen * 0.6; c.x -= r.nx * r.pen * 0.4; c.z -= r.nz * r.pen * 0.4; const rv = (car.vx - c.vx) * r.nx + (car.vz - c.vz) * r.nz;
+    const hitW = stepCar(c, inp, dt); if (hitW && hitW.impact > 5) polDamage(P, hitW.impact * 5);
+    if (mode === 'car') { const r = carPairs(car, c); if (r) { if (-((car.vx - c.vx) * r.nx + (car.vz - c.vz) * r.nz) > 6) polDamage(P, Math.abs((car.vx - c.vx) * r.nx + (car.vz - c.vz) * r.nz) * 3); car.x += r.nx * r.pen * 0.6; car.z += r.nz * r.pen * 0.6; c.x -= r.nx * r.pen * 0.4; c.z -= r.nz * r.pen * 0.4; const rv = (car.vx - c.vx) * r.nx + (car.vz - c.vz) * r.nz;
       if (rv < 0) { car.vx -= r.nx * rv * 0.7; car.vz -= r.nz * rv * 0.7; c.vx += r.nx * rv * 0.5; c.vz += r.nz * rv * 0.5; if (-rv > 7) carDamage((-rv - 7) * 0.4, r.x, r.z);
         const fx = Math.sin(car.h), fz = Math.cos(car.h), along = (r.x - car.x) * fx + (r.z - car.z) * fz;
         if (P.pit && along < -0.6 && C.pitCd <= 0 && -rv > 1.5) { C.pitCd = 7; car.pitT = 0.9; const side = ((c.x - car.x) * -fz + (c.z - car.z) * fx) >= 0 ? -1 : 1; car.h += side * 0.22; showAlert('MANEWR PIT!', 'Policja próbuje cię obrócić', 1600); }
         else if (along > 0.8 && Math.abs(car.sp) > 8 && -rv > 6 && C.ramCd <= 0) { C.ramCd = 15; chaseStar(1, 'Staranowałeś radiowóz!'); } } } }
     carVisual(c, dt); const on = (performance.now() / 180 | 0) % 2; if (c.bar) { c.bar.r.material.emissiveIntensity = on ? 5 : 0.2; c.bar.b.material.emissiveIntensity = on ? 0.2 : 5; }
-    if (d < 9 && pv < 4) close = true;
+    if (d < 9 && pv < 4 && !P.wreck) close = true;
   }
   // kolczatki i blokady
   for (const sp of C.spikes) { if (sp.done || mode !== 'car') continue; const ex = car.x - sp.x, ez = car.z - sp.z, c = Math.cos(sp.h), s = Math.sin(sp.h), u = ex * s + ez * c, v = ex * c - ez * s; if (Math.abs(u) < sp.hx + 0.6 && Math.abs(v) < 0.9) { sp.done = true; puncture(); } }
@@ -2992,8 +3031,11 @@ function updPolice(dt) {
   else { const out = Math.hypot(tx - C.search.x, tz - C.search.z) > C.search.r; C.search.t -= dt * (C.hidden ? 2.5 : out ? 1.6 : 0.8); if (C.search.t <= 0) return endChase(true); }
   C.bust = clamp(C.bust + (close ? dt * (mode === 'foot' ? 1.6 : 1) : -dt * 0.6), 0, 3);
   if (AU.siren) { const t = performance.now() / 1000; AU.siren.o.frequency.value = 900 + Math.sin(t * 5) * 350; AU.siren.g.gain.value = clamp(0.12 * (1 - minD / 220), 0, 0.12) * carVol(); }
-  if (C.bust >= 3) endChase(false);
+  if (C.bust >= 3) { if (!C.bribed && C.stars <= 3 && mode === 'car') { C.bribed = true; C.bust = 0; const cost = 800 * C.stars + 200 * curLvl(); running = false;
+      showChoice('👮 Zatrzymanie', `„No to mamy problem, kolego…” Policjant patrzy na ciebie wymownie.`, [{ t: `Wręcz łapówkę ${fmtMoney(cost)}`, c: 'g', fn: () => { running = true; last = performance.now(); if (S.money < cost) { toast('Nie masz tyle…'); return endChase(false); } S.money -= cost; if (Math.random() < 0.65) { showAlert('DOGADANE 🤝', '„Nic nie widziałem. Jedź już.”'); endChase(true); } else { showAlert('ŁAPÓWKA ODRZUCONA!', 'Trafiłeś na uczciwego – dodatkowa gwiazdka', 3000); chaseStar(1, 'Próba przekupstwa!'); } } }, { t: 'Poddaj się', c: 'r', fn: () => { running = true; last = performance.now(); endChase(false); } }]); }
+    else endChase(false); }
 }
+function polDamage(P, v) { if (P.wreck || P.heli || P.block) return; P.hp -= v; if (P.hp <= 0) { P.wreck = true; P.c.vx *= 0.3; P.c.vz *= 0.3; if (P.c.bar) { P.c.bar.r.material.emissiveIntensity = 0; P.c.bar.b.material.emissiveIntensity = 0; } toast('💥 Radiowóz rozbity – jeden mniej!'); addXP(40, 'rozbity radiowóz'); sfxCrash(8); } }
 
 // =================== WIĘZIENIE: KOPANIE TUNELU ===================
 function startPrison() {
@@ -3174,7 +3216,7 @@ const STEP = {
     end: s => { if (interior?.mission) leaveInterior(); },
   },
   collect: {
-    start: s => { s.got = 0; for (let k = 0; k < s.n; k++) { const c = randomCurb(s.around[0], s.around[1], 5, s.rad); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 12), std({ color: 0xc0c6cc, metalness: 1, roughness: 0.3, emissive: 0x335577, emissiveIntensity: 0.5 })); m.position.set(c.x, 0.5, c.z); scene.add(m); pickups.push({ m, x: c.x, z: c.z }); mapMarks.push({ x: c.x, z: c.z, c: '#e0e6ee' }); } },
+    start: s => { s.got = 0; for (let k = 0; k < s.n; k++) { const c = randomCurb(s.around[0], s.around[1], 5, s.rad); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 12), std({ color: 0xc0c6cc, metalness: 1, roughness: 0.3, emissive: 0x335577, emissiveIntensity: 0.5 })); m.position.set(c.x, 0.5, c.z); scene.add(m); pickups.push({ m, x: c.x, z: c.z }); mapMarks.push({ x: c.x, z: c.z, c: '#3a4a5a', i: '🥫' }); } },
     upd: (s, dt) => { for (const p of [...pickups]) { p.m.rotation.y += dt * 3; p.m.position.y = 0.5 + Math.sin(performance.now() / 300 + p.x) * 0.1; if (Math.hypot(px() - p.x, pz() - p.z) < (mode === 'foot' ? 1.6 : 3) && (!s.foot || mode === 'foot')) { scene.remove(p.m); pickups.splice(pickups.indexOf(p), 1); mapMarks.splice(mapMarks.findIndex(m => m.x === p.x), 1); s.got++; sfxDing(1200); xpFx('+1'); } } s.info = `Zebrane ${s.got}/${s.n}` + (s.foot && mode !== 'foot' ? ' · wysiądź z auta!' : ''); if (s.got >= s.n) nextStep(); },
   },
   cps: {
@@ -3246,6 +3288,7 @@ function updMissionHUD() {
   if (mission?.cur) { const s = mission.cur; el.style.display = 'block'; $('msT').textContent = mission.def.title; $('msS').textContent = s.text || ''; $('msM').textContent = [s.time ? 'Czas: ' + Math.max(0, Math.ceil(s.t)) + ' s' : '', s.info || '', `Krok ${mission.i + 1}/${mission.steps.length}`].filter(Boolean).join(' · '); }
   else if (courier) { el.style.display = 'block'; $('msT').textContent = 'Kurier'; $('msS').textContent = courier.stage === 'load' ? 'Jedź do Sortowni po paczki' : courier.stage === 'deliver' ? 'Doręcz: ' + courier.list[courier.i].b.addr : 'Wróć po premię do Sortowni'; $('msM').textContent = courier.list ? `Paczka ${Math.min(courier.i + 1, courier.list.length)}/${courier.list.length} · wysiądź przy drzwiach` : ''; }
   else if (taxi && taxi.stage !== 'search') { el.style.display = 'block'; $('msT').textContent = 'Taxi'; $('msS').textContent = taxi.stage === 'pickup' ? 'Odbierz klienta: ' + taxi.name : 'Zawieź do: ' + taxi.dest.name; $('msM').textContent = ''; }
+  else if (ev && ev.goal) { const tg = ev.th && !ev.caught ? ev.th : ev.goal.startsWith('Zanieś') ? ev.vic : ev, dd = Math.round(Math.hypot(px() - tg.x, pz() - tg.z)); el.style.display = 'block'; $('msT').textContent = (EV_ICON[ev.E.id] || '❓') + ' ' + ev.E.name; $('msS').textContent = ev.goal; $('msM').textContent = `${dd} m · zostało ${Math.max(0, Math.ceil(ev.t))} s`; }
   else el.style.display = 'none';
 }
 
@@ -3255,6 +3298,14 @@ const EVENTS = [
   { id: 'wallet', w: 3, name: 'Zgubiony portfel' }, { id: 'musician', w: 3, name: 'Uliczny grajek' }, { id: 'hitch', w: 2, name: 'Autostopowicz' }, { id: 'thief', w: 2, name: 'Złodziej!' },
   { id: 'dance', w: 2, name: 'Flash mob' }, { id: 'celebrity', w: 1, name: 'Gwiazda na ulicy' }, { id: 'breakdown', w: 2, name: 'Awaria na drodze' }, { id: 'proposal', w: 1, name: 'Oświadczyny' }, { id: 'ufo', w: 0.4, name: 'UFO nad miastem!' }, { id: 'zul', w: 3, name: 'Pan Rysiu spod sklepu' },
 ];
+const EV_INFO = {
+  wallet: ['Ktoś zgubił portfel na chodniku.', 'Podejdź pieszo i podnieś portfel'], musician: ['Uliczny grajek gra na rogu ulicy.', 'Podejdź i wrzuć mu napiwek'], hitch: ['Autostopowicz macha na poboczu.', 'Zatrzymaj się autem obok niego i go zabierz'],
+  thief: ['Złodziej wyrwał kobiecie torebkę i ucieka!', 'Dogoń złodzieja (pieszo albo autem) zanim zniknie'], dance: ['Na ulicy trwa flash mob – ludzie tańczą!', 'Podejdź pieszo i dołącz do tańca'], celebrity: ['Na ulicy pojawiła się gwiazda!', 'Podejdź pieszo i zrób sobie selfie'],
+  breakdown: ['Komuś zepsuło się auto na poboczu.', 'Wysiądź przy aucie i pomóż kierowcy'], proposal: ['Ktoś klęka na jedno kolano – oświadczyny!', 'Podejdź bliżej i klaśnij dla pary'], ufo: ['Nad miastem wisi UFO!', 'Wjedź albo wejdź pod zielony promień'], zul: ['Pan Rysiu spod sklepu chce pogadać.', 'Podejdź pieszo i pogadaj'] };
+(() => { const st = document.createElement('style'); st.textContent = `#evCard{position:fixed;z-index:30;left:50%;top:calc(var(--st) + 66px);transform:translate(-50%,-20px);opacity:0;width:min(92vw,380px);display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:18px;background:linear-gradient(135deg,#3b1d6ef2,#1a0f3af2);border:1px solid #c4b5fd66;box-shadow:0 12px 30px #000a;color:#fff;transition:transform .35s cubic-bezier(.2,1.3,.3,1),opacity .3s;pointer-events:none}#evCard.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}#evCard .ic{font-size:34px;line-height:1}#evCard .t{font:900 17px var(--cond);letter-spacing:.03em}#evCard .d{font:13px/1.35 Barlow,sans-serif;opacity:.9;margin-top:2px}#evCard .g{font:700 13px Barlow,sans-serif;color:#ffd166;margin-top:5px}#evCard .r{display:flex;gap:6px;margin-top:8px}#evCard button{padding:7px 10px;border-radius:10px;background:#ffffff22;color:#fff;font:700 12px Barlow}#evCard button.y{background:#ffd166;color:#222}`; document.head.appendChild(st); const c = document.createElement('div'); c.id = 'evCard'; document.body.appendChild(c); })();
+let evCardT = 0;
+function evCardShow(E) { const c = $('evCard'), [d, g] = EV_INFO[E.id] || ['', '']; c.innerHTML = `<span class="ic">${EV_ICON[E.id] || '❓'}</span><div style="flex:1"><div class="t">${esc(E.name)}</div><div class="d">${esc(d)}</div><div class="g">🎯 ${esc(g)}</div><div class="r"><button class="y" data-eg>📍 Prowadź mnie</button><button data-ex>OK</button></div></div>`; c.classList.add('on'); clearTimeout(evCardT); evCardT = setTimeout(() => c.classList.remove('on'), 9000);
+  c.querySelector('[data-eg]').onclick = () => { if (ev) { const t = ev.th || ev; setGPS({ x: t.x, z: t.z, name: E.name, ev: true }); toast('🧭 GPS: ' + E.name); } c.classList.remove('on'); }; c.querySelector('[data-ex]').onclick = () => c.classList.remove('on'); }
 const EV_ICON = { wallet: '👛', musician: '🎸', hitch: '👍', thief: '🦹', dance: '💃', celebrity: '⭐', breakdown: '🚙', proposal: '💍', ufo: '🛸', zul: '🧔' };
 function triggerEvent(force) {
   if (ev || interior || jail) return;
@@ -3263,17 +3314,20 @@ function triggerEvent(force) {
   ev = { E, x: c.x, z: c.z, t: 90, peds: [], meshes: [], face: c.face || 0 };
   const grab = n => { const ps = peds.filter(P => !P.event).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z)).slice(0, n); ps.forEach(P => { P.event = ev; P.x = c.x + rand(-1, 1); P.z = c.z + rand(-1, 1); P.p.g.position.set(P.x, 0.09, P.z); }); ev.peds.push(...ps); return ps; };
   const mark = (txt, col = '#ff8ad8') => { const l = labelSprite(txt, col, 'rgba(0,0,0,.75)', 0.8); l.position.set(c.x, 3, c.z); scene.add(l); ev.meshes.push(l); mapMarks.push({ x: c.x, z: c.z, c: col, ev: true, i: EV_ICON[E.id] || '❓' }); };
-  showAlert('RZADKIE WYDARZENIE', E.name, 3000); sfxTone(880, 0.2); sfxTone(1320, 0.3, 'sine', 0.12, 0.15);
+  ev.goal = (EV_INFO[E.id] || [])[1]; evCardShow(E); sfxTone(880, 0.2); sfxTone(1320, 0.3, 'sine', 0.12, 0.15);
   if (E.id === 'wallet') { const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.12), std({ color: 0x5a3a20, emissive: 0x332200, emissiveIntensity: 0.6 })); m.position.set(c.x, 0.15, c.z); scene.add(m); ev.meshes.push(m); mark('Portfel'); }
   if (E.id === 'zul') { const [P2] = grab(1); if (P2) { P2.eventUpd = (P, dt) => { animPerson(P.p, 0, dt); P.p.g.rotation.y = Math.atan2(px() - P.x, pz() - P.z); }; ev.zul = P2; } mark('Pan Rysiu', '#c9a26b'); }
   if (E.id === 'musician') { const [P2] = grab(1); if (P2) { const gt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, 0.3), std({ color: 0x8b4513 })); gt.position.set(0.05, 0.25, 0.18); gt.rotation.z = 0.8; P2.p.hips.add(gt); ev.gt = gt; P2.eventUpd = (P, dt) => { animPerson(P.p, 0, dt, 'wave'); }; } mark('Grajek'); ev.noteT = 0; }
   if (E.id === 'hitch') { const [P2] = grab(1); if (P2) P2.eventUpd = (P, dt) => { P.p.g.lookAt(px(), 0.09, pz()); animPerson(P.p, 0, dt, 'wave'); }; ev.dest = pick(POIS); mark('Autostop → ' + ev.dest.name); }
-  if (E.id === 'thief') { const [vic, th] = grab(2); if (th) { th.p.g.position.x += 2; th.x += 2; ev.th = th; th.eventUpd = (P, dt) => { const ax = P.x - px(), az = P.z - pz(), d = Math.hypot(ax, az) || 1; const sp = d < 25 ? 6.2 : 3; const nx = P.x + ax / d * sp * dt, nz = P.z + az / d * sp * dt; const h = collideCircle(nx, nz, 0.4); P.x = nx + (h ? h.x : 0); P.z = nz + (h ? h.z : 0); P.p.g.position.set(P.x, 0.09, P.z); P.p.g.rotation.y = Math.atan2(ax, az); animPerson(P.p, sp, dt); }; } if (vic) vic.eventUpd = (P, dt) => animPerson(P.p, 0, dt, 'wave'); addChat('Przechodzień', ' ZŁODZIEJ! Ukradł mi torebkę! Łap go!', 'n'); ev.t = 45; }
+  if (E.id === 'thief') { const [vic, th] = grab(2); if (th && vic) { th.x += 2; th.p.g.position.set(th.x, 0.09, th.z); ev.th = th; ev.vic = vic; const flee = randomCurb(c.x, c.z, 160, 260) || { x: c.x + 200, z: c.z }; ev.flee = flee; ev.t = 75;
+      const tl = labelSprite('🦹 ZŁODZIEJ', '#ff4d4d', 'rgba(0,0,0,.8)', 0.6); tl.position.y = 2.3; th.p.g.add(tl); ev.meshes.push(tl); const vl = labelSprite('😱 Ukradli mi torebkę!', '#fff', 'rgba(0,0,0,.75)', 0.5); vl.position.y = 2.3; vic.p.g.add(vl); ev.meshes.push(vl);
+      th.eventUpd = (P, dt) => { if (ev.caught) { animPerson(P.p, 0, dt); return; } const ax = ev.flee.x - P.x, az = ev.flee.z - P.z, d = Math.hypot(ax, az) || 1, dp = Math.hypot(P.x - px(), P.z - pz()), sp = dp < 30 ? 5.3 : 3.4; let nx = P.x + ax / d * sp * dt, nz = P.z + az / d * sp * dt; const h = collideCircle(nx, nz, 0.4); if (h) { nx += h.x; nz += h.z; } P.x = nx; P.z = nz; P.p.g.position.set(P.x, 0.09, P.z); P.p.g.rotation.y = Math.atan2(ax, az); animPerson(P.p, sp, dt); if (d < 4) { ev.escaped = true; } };
+      vic.eventUpd = (P, dt) => animPerson(P.p, 0, dt, 'wave'); mapMarks.push({ x: th.x, z: th.z, c: '#ff4d4d', ev: true, i: '🦹', th: true }); } }
   if (E.id === 'dance') { const ps = grab(6); ps.forEach((P, i) => { const a = i / ps.length * 6.28; P.x = c.x + Math.cos(a) * 2.5; P.z = c.z + Math.sin(a) * 2.5; P.p.g.position.set(P.x, 0.09, P.z); P.eventUpd = (Q, dt) => animPerson(Q.p, 0, dt, 'dance'); }); mark('Flash mob!'); ev.t = 45; }
-  if (E.id === 'celebrity') { const [P2] = grab(1); if (P2) { const l = labelSprite('GWIAZDA: ' + pick(['Doda Turbo', 'Kuba Wojtas', 'Mistrz Grilla', 'Influencerka Ola']), '#ffd700', 'rgba(0,0,0,.8)', 0.7); l.position.y = 2.4; P2.p.g.add(l); ev.meshes.push(l); ev.star = P2; P2.eventUpd = (P, dt) => animPerson(P.p, 0, dt, 'wave'); } mapMarks.push({ x: c.x, z: c.z, c: '#ffd700' }); }
+  if (E.id === 'celebrity') { const [P2] = grab(1); if (P2) { const l = labelSprite('GWIAZDA: ' + pick(['Doda Turbo', 'Kuba Wojtas', 'Mistrz Grilla', 'Influencerka Ola']), '#ffd700', 'rgba(0,0,0,.8)', 0.7); l.position.y = 2.4; P2.p.g.add(l); ev.meshes.push(l); ev.star = P2; P2.eventUpd = (P, dt) => animPerson(P.p, 0, dt, 'wave'); } mapMarks.push({ x: c.x, z: c.z, c: '#ffd700', ev: true, i: '⭐' }); }
   if (E.id === 'breakdown') { const bc = makeLiteCar(carOf('kanciak'), '#7a5230'); const r2 = roadNear(c.x, c.z); bc.x = c.x; bc.z = c.z; if (r2) { const p = edgeAt(r2.e, r2.s); const side = Math.sign(-(p.tz) * (c.x - p.x) + p.tx * (c.z - p.z)) || 1; bc.x = p.x - p.tz * side * (r2.e.w / 2 - 1.2); bc.z = p.z + p.tx * side * (r2.e.w / 2 - 1.2); bc.h = Math.atan2(p.tx, p.tz); } bc.g.position.set(bc.x, 0.03, bc.z); bc.g.rotation.y = bc.h; bc.g.rotation.z = 0.04; scene.add(bc.g); ev.meshes.push(bc.g); ev.bc = bc; ev.x = bc.x; ev.z = bc.z; const [P2] = grab(1); if (P2) { P2.x = bc.x + 2; P2.z = bc.z; P2.eventUpd = (P, dt) => { P.p.g.position.set(P.x, 0.09, P.z); animPerson(P.p, 0, dt, 'wave'); }; } mark('Awaria – pomóż'); }
   if (E.id === 'proposal') { const [a, b] = grab(2); if (a && b) { b.x = a.x + 1.2; b.z = a.z; b.p.g.position.set(b.x, 0.09, b.z); a.p.g.lookAt(b.x, 0.09, b.z); b.p.g.lookAt(a.x, 0.09, a.z); a.eventUpd = (P, dt) => { P.p.hips.position.y = 0.6; P.p.legs[0].rotation.x = -1.4; P.p.knees[0].rotation.x = 1.5; P.p.arms[0].rotation.x = -1.3; }; b.eventUpd = (P, dt) => { animPerson(P.p, 0, dt, 'wave'); }; } mark('Oświadczyny ♥'); ev.t = 50; }
-  if (E.id === 'ufo') { const g = new THREE.Group(); const disc = new THREE.Mesh(new THREE.CylinderGeometry(12, 16, 3, 32), std({ color: 0x9aa4b2, metalness: 1, roughness: 0.2 })); const dome = new THREE.Mesh(new THREE.SphereGeometry(6, 20, 12, 0, 6.3, 0, 1.6), std({ color: 0x66ffcc, emissive: 0x33ffaa, emissiveIntensity: 1.5, transparent: true, opacity: 0.7 })); dome.position.y = 1.5; g.add(disc, dome); for (let k = 0; k < 10; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), std({ color: 0, emissive: [0xff3355, 0x33ff99, 0x3399ff][k % 3], emissiveIntensity: 4, toneMapped: false })); l.position.set(Math.cos(k * 0.63) * 14, -0.5, Math.sin(k * 0.63) * 14); g.add(l); } const beam = new THREE.Mesh(new THREE.CylinderGeometry(4, 9, 45, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x88ffcc, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); beam.position.y = -23; g.add(beam); g.position.set(c.x, 48, c.z); scene.add(g); ev.meshes.push(g); ev.ufo = g; mapMarks.push({ x: c.x, z: c.z, c: '#66ffcc' }); ev.t = 70; showAlert('UFO NAD MIASTEM!', 'Wjedź w promień, jeśli się odważysz…', 4000); }
+  if (E.id === 'ufo') { const g = new THREE.Group(); const disc = new THREE.Mesh(new THREE.CylinderGeometry(12, 16, 3, 32), std({ color: 0x9aa4b2, metalness: 1, roughness: 0.2 })); const dome = new THREE.Mesh(new THREE.SphereGeometry(6, 20, 12, 0, 6.3, 0, 1.6), std({ color: 0x66ffcc, emissive: 0x33ffaa, emissiveIntensity: 1.5, transparent: true, opacity: 0.7 })); dome.position.y = 1.5; g.add(disc, dome); for (let k = 0; k < 10; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), std({ color: 0, emissive: [0xff3355, 0x33ff99, 0x3399ff][k % 3], emissiveIntensity: 4, toneMapped: false })); l.position.set(Math.cos(k * 0.63) * 14, -0.5, Math.sin(k * 0.63) * 14); g.add(l); } const beam = new THREE.Mesh(new THREE.CylinderGeometry(4, 9, 45, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x88ffcc, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); beam.position.y = -23; g.add(beam); g.position.set(c.x, 48, c.z); scene.add(g); ev.meshes.push(g); ev.ufo = g; mapMarks.push({ x: c.x, z: c.z, c: '#66ffcc', ev: true, i: '🛸' }); ev.t = 70; showAlert('UFO NAD MIASTEM!', 'Wjedź w promień, jeśli się odważysz…', 4000); }
 }
 function eventPrompts(L) {
   if (!ev) return; const E = ev.E.id, d = Math.hypot(px() - ev.x, pz() - ev.z);
@@ -3283,20 +3337,25 @@ function eventPrompts(L) {
   if (E === 'hitch' && mode === 'car' && d < 10 && Math.abs(car.sp) < 2 && !ev.ride) L.push({ t: 'Zabierz autostopowicza', fn: () => { ev.ride = true; ev.peds.forEach(P => { P.p.g.visible = false; P.eventUpd = () => { P.p.g.visible = false; }; }); setGPS({ x: ev.dest.x, z: ev.dest.z, name: 'Autostop: ' + ev.dest.name }); ev.t = 200; } });
   if (E === 'celebrity' && mode === 'foot' && ev.star && Math.hypot(foot.x - ev.star.x, foot.z - ev.star.z) < 3) L.push({ t: 'Zrób selfie z gwiazdą', hold: 1.5, ht: 'Uśmiech!', fn: () => { addXP(300, 'selfie'); showAlert('SELFIE!', 'Fani będą zazdrościć'); endEvent(); } });
   if (E === 'proposal' && d < 14 && !ev.clap) L.push({ t: 'Klaskaj dla pary 👏', fn: () => { ev.clap = true; const yes = Math.random() < 0.8; sfxNoise(0.6, 2500, 0.2, 'bandpass'); if (yes) { addChat('Para', ' Powiedziała TAK! Dziękujemy za brawa!', 'n'); showAlert('POWIEDZIAŁA TAK! ❤️', '+150 XP · +100 zł prezentu od pary'); addXP(150, 'romantycznie'); addMoney(100, 'ślubny prezent'); ev.hearts = true; } else { addChat('Para', ' …powiedziała nie. Niezręcznie.', 'n'); showAlert('POWIEDZIAŁA NIE…', '+40 XP za wsparcie'); addXP(40, 'wsparcie'); } ev.t = 10; } });
+  if (E === 'dance' && mode === 'foot' && d < 5 && !ev.danced) L.push({ t: '💃 Zatańcz z nimi', hold: 3, ht: 'Tańczę…', fn: () => { ev.danced = true; const tip = Math.round(rand(40, 160)); addMoney(tip, 'napiwki za taniec'); addXP(120, 'flash mob'); showAlert('BRAWO! 💃', 'Ludzie rzucili ci ' + fmtMoney(tip)); ev.t = Math.min(ev.t, 8); } });
   if (E === 'breakdown' && mode === 'foot' && d < 4) L.push({ t: 'Pomóż kierowcy', hold: 3, ht: 'Naprawiam…', fn: () => { addMoney(250, 'pomoc drogowa'); addXP(150, 'pomoc'); endEvent(); } });
 }
 function updEvent(dt) {
   evT -= dt; if (!ev && evT <= 0) { evT = rand(45, 80); if (Math.random() < 0.5) triggerEvent(); }
   if (!ev) return; ev.t -= dt; const E = ev.E.id, d = Math.hypot(px() - ev.x, pz() - ev.z);
   if (E === 'musician' && d < 25 && AU.ctx) { ev.noteT -= dt; if (ev.noteT <= 0) { ev.noteT = 0.3; sfxTone(mtof(pick([60, 62, 64, 67, 69, 72])), 0.35, 'triangle', 0.05 * (1 - d / 25)); } }
-  if (E === 'thief' && ev.th) { if (Math.hypot(px() - ev.th.x, pz() - ev.th.z) < (mode === 'car' ? 5 : 2.2)) { addMoney(400, 'złapany złodziej'); addXP(150, 'bohater'); showAlert('ZŁODZIEJ ZŁAPANY!', 'Torebka wróciła do właścicielki'); endEvent(); return; } }
+  if (E === 'thief' && ev.th) { const th = ev.th, m = mapMarks.find(m => m.th); if (m) { m.x = th.x; m.z = th.z; } if (gps?.ev && !ev.caught) { gps.x = th.x; gps.z = th.z; }
+    if (!ev.caught) { const dd = Math.hypot(px() - th.x, pz() - th.z); if (dd < (mode === 'car' ? 3.6 : 1.9) && (mode === 'foot' || Math.abs(car.sp) > 2)) { ev.caught = true; ev.t = 90; sfxNoise(0.25, 500, 0.3); ev.goal = 'Oddaj torebkę kobiecie albo ją zatrzymaj';
+        showChoice('🦹 Złodziej złapany!', mode === 'car' ? 'Zajechałeś mu drogę – leży na chodniku, torebka w twoich rękach.' : 'Powaliłeś go na chodnik! Torebka jest twoja. Co robisz?', [{ t: 'Oddam ją właścicielce', c: 'g', fn: () => { ev.goal = 'Zanieś torebkę kobiecie (pieszo)'; setGPS({ x: ev.vic.x, z: ev.vic.z, name: 'Właścicielka torebki', raw: true }); toast('👜 Zanieś torebkę właścicielce'); } }, { t: 'Zatrzymam kasę (500 zł)', c: 'r', fn: () => { addMoney(500, 'torebka'); toast('Ktoś to widział…'); if (Math.random() < 0.4 && !chase) startChase({ stars: 1 }); setGPS(null); endEvent(); } }]); } }
+    else if (ev.goal?.startsWith('Zanieś') && mode === 'foot' && Math.hypot(px() - ev.vic.x, pz() - ev.vic.z) < 2.5) { addMoney(350, 'nagroda za torebkę'); addXP(200, 'bohater'); showAlert('BOHATER! 🦸', 'Torebka wróciła do właścicielki · +350 zł'); setGPS(null); endEvent(); return; }
+    if (ev.th.escaped && !ev.caught) { showAlert('ZŁODZIEJ UCIEKŁ…', 'Następnym razem szybciej', 2500); setGPS(null); endEvent(); return; } }
   if (E === 'dance' && d < 15 && !ev.seen) { ev.seen = true; addXP(50, 'flash mob'); }
   if (E === 'proposal' && d < 25 && !ev.seen) { ev.seen = true; toast('Ktoś się oświadcza! Podejdź i klaśnij'); }
   if (E === 'hitch' && ev.ride && mode === 'car' && Math.hypot(car.x - ev.dest.x, car.z - ev.dest.z) < 14) { addMoney(150, 'autostop'); addXP(120, 'autostop'); setGPS(null); endEvent(); return; }
   if (E === 'ufo' && ev.ufo) { ev.ufo.rotation.y += dt * 0.8; ev.ufo.position.y = 48 + Math.sin(performance.now() / 600) * 2; if (d < 7) { if (gradePass) gradePass.uniforms.flash.value = 1; setTimeout(() => { if (gradePass) gradePass.uniforms.flash.value = 0; }, 400); const p = randomCurb(0, 0, 200, 800); if (mode === 'car') { car.x = p.x; car.z = p.z; car.vx = car.vz = 0; } else { foot.x = p.x; foot.z = p.z; } addXP(500, 'porwanie przez UFO'); addMoney(1000, 'rekompensata od kosmitów'); showAlert('PORWANY PRZEZ UFO!', 'Wylądowałeś w innej części miasta'); endEvent(); return; } }
   if (ev.t <= 0 || d > 400) endEvent();
 }
-function endEvent() { if (!ev) return; for (const m of ev.meshes) m.parent?.remove(m); if (ev.gt) ev.gt.parent?.remove(ev.gt); for (const P of ev.peds) { P.event = null; P.eventUpd = null; P.p.g.visible = true; P.p.hips.position.y = 0.95; P.p.legs[0].rotation.x = 0; P.p.knees[0].rotation.x = 0; } mapMarks.length = 0; ev = null; }
+function endEvent() { if (!ev) return; if (gps?.ev) setGPS(null); $('evCard')?.classList.remove('on'); for (const m of ev.meshes) m.parent?.remove(m); if (ev.gt) ev.gt.parent?.remove(ev.gt); for (const P of ev.peds) { P.event = null; P.eventUpd = null; P.p.g.visible = true; P.p.hips.position.y = 0.95; P.p.legs[0].rotation.x = 0; P.p.knees[0].rotation.x = 0; } mapMarks.length = 0; ev = null; }
 
 async function zulTalk() {
   const R = 'Pan Rysiu', e = '🧔';
@@ -3326,6 +3385,9 @@ const COINS = [
   { s: 'JANUSZ', n: 'JanuszToken', p: 0.034, vol: 0.024, meme: true, c: '#7a5230', d: 'Wiecznie „prawie na Księżycu”.' },
   { s: 'KINU', n: 'Kanciak Inu', p: 0.0009, vol: 0.03, meme: true, c: '#c0262d', d: 'Pies na Kanciaku. Najbardziej szalona moneta w mieście.' },
 ];
+const HUGO_COIN = { s: 'HUGO', n: 'HUGO Coin', p: 0.5, vol: 0.026, meme: true, c: '#e0457b', d: 'Kryptowaluta Hugo, właścicielki Kasyna Royal. „Na Księżyc, kochani!”' };
+if (S.hugo?.ipo) COINS.push(HUGO_COIN);
+function hugoCoinAdd() { if (COINS.includes(HUGO_COIN)) return; COINS.push(HUGO_COIN); const c = HUGO_COIN; CX.px[c.s] = c.p; CX.hist[c.s] = [c.p]; CX.open[c.s] = c.p; c.mom = 0.004; c.press = 0; }
 const NEWS = [
   ['Elon Mustafa tweetuje: „{n} to przyszłość”', 0.35, 1.0], ['Wieloryb kupuje ogromną paczkę {s}', 0.12, 0.35], ['Giełda Krakoin dodaje {s} do oferty', 0.15, 0.5],
   ['Influencer z Osiedla poleca {s}', 0.1, 0.4], ['Plotka: twórca {s} sprzedał wszystko', -0.45, -0.15], ['Hakerzy atakują portfele {s}', -0.35, -0.12],
@@ -4147,7 +4209,7 @@ function postVideo(niche, ai = false) {
 // ---------- aplikacja ----------
 let husTab = 'vm';
 function phoneHustle() {
-  const tabs = [['vm', '🥤 Automaty'], ['ch', '📱 Kanał'], ['ai', '🤖 AI'], ['web', '🌐 Strony'], ['ev', `🔔 ${H.ev.length || ''}`]];
+  const tabs = [['vm', '🥤', 'Automaty', H.vm.length], ['ch', '📱', 'Kanał', 0], ['ai', '🤖', 'AI', H.cl.filter(c => c.k === 'ai').length], ['web', '🌐', 'Strony', H.cl.filter(c => c.k === 'web').length], ['ev', '🔔', 'Alerty', H.ev.length]];
   const tot = Object.values(H.stat).reduce((a, v) => a + v, 0);
   let body = '';
   if (husTab === 'vm') {
@@ -4170,7 +4232,9 @@ function phoneHustle() {
     body = `<h3>Czeka na decyzję</h3><div class="list">${H.ev.map((e, i) => `<div class="it" style="display:block"><div class="n">${esc(HEV[e.type].title(e))}</div><div class="d" style="margin:4px 0 8px">${esc(HEV[e.type].text(e))}</div><div class="row" style="flex-wrap:wrap;gap:6px">${HEV[e.type].opts(e).map(([t], k) => `<button class="btn ${k ? '' : 'y'}" data-he="${i}:${k}">${esc(t)}</button>`).join('')}</div></div>`).join('') || '<p class="muted">Spokój. Na razie nic się nie pali.</p>'}</div>
     <h3>Historia</h3><div class="list">${H.log.map(l => `<div class="it"><div><div class="d" style="color:${l.g ? '#7ee2a8' : '#ffb4a8'}">D${l.d} ${String(l.h).padStart(2, '0')}:00 · ${esc(l.t)}</div></div></div>`).join('') || '<p class="muted">Pusto.</p>'}</div>`;
   }
-  $('phBody').innerHTML = `${back}<h2>Side Hustle</h2><p class="muted">Bilans wszystkich biznesów: <b style="color:${tot >= 0 ? '#7ee2a8' : '#ff8a80'}">${fmtMoney(tot)}</b></p><div class="tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin:8px 0">${tabs.map(([k, l]) => `<button class="btn ${husTab === k ? 'y' : ''}" data-ht="${k}" style="flex:1;padding:7px 4px;font-size:12px">${l}</button>`).join('')}</div>${body}`;
+  const st = H.stat, kp = (k, n, e) => `<div><small>${e} ${n}</small><b style="color:${(st[k] || 0) >= 0 ? '#9ff0c4' : '#ffb0a8'}">${fmtMoney(Math.round(st[k] || 0))}</b></div>`;
+  $('phBody').innerHTML = `${back}<div class="hs"><div class="hero"><div class="ttl">💡 Side Hustle</div><div class="sub">Bilans wszystkich biznesów</div><div class="big" style="color:${tot >= 0 ? '#9ff0c4' : '#ffb0a8'}">${fmtMoney(Math.round(tot))}</div><div class="kp">${kp('vm', 'Automaty', '🥤')}${kp('ch', 'Kanał', '📱')}${kp('ai', 'AI', '🤖')}${kp('web', 'Strony', '🌐')}</div></div>
+  <div class="tl">${tabs.map(([k, e, n, c]) => `<button class="${husTab === k ? 'on' : ''}" data-ht="${k}"><span class="e">${e}</span><span class="n">${n}</span>${c ? `<span class="c ${k === 'ev' ? 'red' : ''}">${c}</span>` : ''}</button>`).join('')}</div><div class="hb">${body}</div></div>`;
   bindBack(); const B = $('phBody');
   B.querySelectorAll('[data-ht]').forEach(b => b.onclick = () => { husTab = b.dataset.ht; phoneHustle(); });
   B.querySelectorAll('[data-vt]').forEach(b => b.onclick = () => vmBuy(b.dataset.vt));
@@ -4190,6 +4254,16 @@ function vmBuy(t) {
   bindBack(); $('phBack').onclick = () => phoneHustle();
   $('phBody').querySelectorAll('[data-vl]').forEach(b => b.onclick = () => { if (S.money < T.cost) return; S.money -= T.cost; H.stat.vm -= T.cost; H.vm.push({ id: 'm' + Math.random().toString(36).slice(2, 8), t, loc: b.dataset.vl, stock: T.cap, box: 0, rent: VM_L[b.dataset.vl].rent, fresh: S.day, broke: 0 }); vmMesh(); hLog(`${T.e} Postawiłeś automat: ${VM_L[b.dataset.vl].n}`, 1); save(); showAlert('AUTOMAT POSTAWIONY', 'Pamiętaj o dowożeniu towaru'); phoneHustle(); });
 }
+
+(() => { const st = document.createElement('style'); st.textContent = `
+.hs .hero{border-radius:20px;padding:14px;background:radial-gradient(120% 120% at 100% 0%,#a855f7aa,transparent 60%),linear-gradient(135deg,#3b1d6e,#1a0f3a);border:1px solid #ffffff22;box-shadow:0 10px 26px #0007;margin-bottom:10px}
+.hs .ttl{font:900 22px var(--cond);letter-spacing:.02em}.hs .sub{font:600 11px Barlow;opacity:.7;letter-spacing:.12em;text-transform:uppercase;margin-top:6px}.hs .big{font:900 32px var(--cond);margin:2px 0 8px}
+.hs .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.hs .kp div{background:#00000033;border-radius:10px;padding:6px 7px;min-width:0}.hs .kp small{display:block;font:600 10px Barlow;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hs .kp b{font:800 12.5px Barlow;white-space:nowrap}
+.hs .tl{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}.hs .tl button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 7px;border-radius:14px;background:#ffffff0c;border:1px solid #ffffff18;color:#fff;min-width:0}
+.hs .tl button.on{background:linear-gradient(160deg,#a855f7,#6d28d9);border-color:#c4b5fd;box-shadow:0 6px 16px #6d28d966}.hs .tl .e{font-size:22px;line-height:1}.hs .tl .n{font:700 10.5px Barlow;letter-spacing:.02em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.hs .tl .c{position:absolute;top:-5px;right:-2px;min-width:18px;height:18px;border-radius:9px;background:#ffffff;color:#3b1d6e;font:800 10px/18px Barlow;padding:0 4px}.hs .tl .c.red{background:#ff3b30;color:#fff}
+.hs .hb .it{background:#ffffff0a;border:1px solid #ffffff14;border-radius:14px;padding:10px;margin-bottom:7px}.hs .hb h3{font:800 12px Barlow;letter-spacing:.14em;text-transform:uppercase;opacity:.65;margin:14px 0 8px}
+.hs .hb .row .btn{border-radius:12px}`; document.head.appendChild(st); })();
 
 // =================== DREAMBET – BUKMACHER ===================
 S.bk ??= {}; const BK = S.bk;
@@ -4334,14 +4408,14 @@ function bkSettle() {
     if (hit === 5) { BK.bal += 5000; showAlert('TYPER DNIA: 5/5! 🏆', '5000 zł na koncie DreamBet', 4000); } else if (hit === 4) { BK.fb.push({ v: 250, why: 'Typer dnia 4/5' }); toast('🏆 Typer dnia 4/5 – freebet 250 zł'); } else toast(`🏆 Typer dnia: trafiłeś ${hit}/5`);
   }
 }
-let bkAcc = 0, bkLastDay = null, bkUiT = 0, bkRaceRaf = 0;
+let bkAcc = 0, bkLastDay = null, bkUiT = 0, bkRaceRaf = 0, bkTouch = 0;
 function updBet(dt) {
   if (!running) return; BK.clock += dt; bkAcc += dt; bkUiT += dt;
   if (bkLastDay !== S.day) { if (bkLastDay !== null) { // nowy dzień: cashback i ogłoszenie promocji
       if (BK.cb.day === S.day - 1 && BK.cb.lost > 0 && BK.promo.list.includes('cashback')) { const v = Math.min(200, Math.round(BK.cb.lost * 0.2)); if (v) { BK.fb.push({ v, why: 'Cashback 20%' }); toast('↩️ DreamBet: cashback ' + fmtMoney(v) + ' jako freebet'); } } }
     bkLastDay = S.day; bkFill(); const L = bkPromos(); if (BK.seq > 30) toast('📣 DreamBet: ' + PROMO_DEF[L.find(k => k !== 'konkurs') || 'konkurs'].t); }
   if (bkAcc > 1) { bkAcc = 0; bkFill(); bkSettle(); BK.ev = BK.ev.filter(e => BK.clock - e.t0 - e.dur < 120 || BK.bets.some(b => b.legs.some(l => l.id === e.id)) || BK.contest?.picks?.some(p => p.id === e.id) && !BK.contest.done); }
-  if (bkUiT > 1 && $('phBody')?.querySelector('.bk') && $('phone').classList.contains('open')) { bkUiT = 0; if (!document.activeElement || document.activeElement.tagName !== 'INPUT') phoneBet(true); }
+  if (bkUiT > 1 && $('phBody')?.querySelector('.bk') && $('phone').classList.contains('open')) { bkUiT = 0; if (performance.now() - bkTouch > 2500 && (!document.activeElement || document.activeElement.tagName !== 'INPUT')) phoneBet(true); }
 }
 // ---------- UI ----------
 (() => { const st = document.createElement('style'); st.textContent = `
@@ -4375,7 +4449,7 @@ function evCard(E) {
   return h + '</div>';
 }
 function phoneBet(soft) {
-  bkPromos(); const B = $('phBody'), sc = soft ? B.scrollTop : 0; B.dataset.app = 'bet';
+  bkPromos(); const B = $('phBody'), sc = soft ? B.scrollTop : 0, sl = soft ? [...B.querySelectorAll('.bk .tb')].map(e => e.scrollLeft) : []; B.dataset.app = 'bet';
   const P = BK.promo, tabs = [['oferta', 'Oferta'], ['live', '● Na żywo'], ['promo', '🎁 Promocje'], ['kupon', 'Kupon', slip.length], ['moje', 'Moje zakłady', BK.bets.length], ['konto', 'Konto']];
   let body = '';
   if (BK.lim.block > S.day) body = `<div class="bkp"><div class="t">⏸ Przerwa od zakładów</div><div class="d">Sam ją włączyłeś. Konto odblokuje się w dniu ${BK.lim.block}. Dobrze, że dbasz o siebie.</div></div>`;
@@ -4393,7 +4467,7 @@ function phoneBet(soft) {
   else if (bkTab === 'moje') body = (BK.bets.length ? BK.bets.map(b => betHTML(b, true)).join('') : '<p class="muted">Brak aktywnych kuponów.</p>') + (BK.hist.length ? `<div class="mkn" style="margin:12px 0 6px">Historia</div>` + BK.hist.slice(0, 15).map(b => betHTML(b)).join('') : '');
   else body = bkAccountHTML();
   B.innerHTML = `${back}<div class="bk"><div class="hd"><span class="logo">Dream<b>Bet</b></span><span class="bal"><small>SALDO</small>${fmtMoney(BK.bal)}${BK.fb.length ? `<small style="color:#ffd23f">🎁 ${BK.fb.length} freebet</small>` : ''}</span></div><div class="tb">${tabs.map(([k, n, c]) => `<button class="${bkTab === k ? 'on' : ''}" data-bt="${k}">${n}${c ? `<span class="cnt">${c}</span>` : ''}</button>`).join('')}</div>${body}${slip.length && bkTab !== 'kupon' ? `<div class="slipbar"><span>Kupon (${slip.length})<br><b>kurs ${slipOdds().toFixed(2)}</b></span><button data-bt="kupon">Przejdź do kuponu</button></div>` : ''}</div>`;
-  bindBack(); B.dataset.app = 'bet'; B.scrollTop = sc;
+  bindBack(); B.dataset.app = 'bet'; B.scrollTop = sc; [...B.querySelectorAll('.bk .tb')].forEach((e, i) => { if (sl[i]) e.scrollLeft = sl[i]; e.addEventListener('pointerdown', () => bkTouch = performance.now()); e.addEventListener('scroll', () => bkTouch = performance.now(), { passive: true }); }); B.onpointerdown = () => bkTouch = performance.now(); if (!soft) B.querySelectorAll('.bk .tb').forEach(r => { const on = r.querySelector('button.on'); if (on) r.scrollLeft = on.offsetLeft - r.clientWidth / 2 + on.offsetWidth / 2; });
   B.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { bkTab = b.dataset.bt; phoneBet(); });
   B.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { bkSport = b.dataset.sp; phoneBet(); });
   B.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { const [id, mk, i] = b.dataset.sel.split(':'); slipToggle(id, mk, +i); phoneBet(true); });
@@ -4457,7 +4531,7 @@ function drawRace(cv, E) {
 }
 
 // =================== DREAM RADIO – nowy odtwarzacz ===================
-S.radio ??= {}; const RS = S.radio; RS.fav ??= []; RS.likes ??= []; RS.eq ??= 'flat'; RS.dj ??= true; RS.auto ??= true; RS.last ??= 0;
+S.radio ??= {}; const RS = S.radio; RS.fav ??= []; RS.likes ??= []; RS.eq ??= 'flat'; RS.dj = false; RS.auto ??= true; RS.last ??= 0;
 const ST_META = {
   disco: { c: ['#ff4fa3', '#7b2ff7'], i: '🪩', slogan: 'Najgorętsze hity miasta' }, dpolo: { c: ['#ffd23f', '#ff4f6d'], i: '🎤', slogan: 'Bawimy całą Polskę' }, rap: { c: ['#f2c94c', '#1f1f1f'], i: '🎧', slogan: 'Prosto z bloku' },
   trap: { c: ['#9b5de5', '#0f0f23'], i: '💎', slogan: '808 i nocne miasto' }, techno: { c: ['#5c6370', '#0b0b0f'], i: '🔊', slogan: 'Bunkier nie śpi' }, house: { c: ['#00d4ff', '#0066ff'], i: '🏙️', slogan: 'Groove do rana' },
@@ -4548,7 +4622,7 @@ function radioUI() {
       <div class="vol"><span>🔈</span><input id="rdVol" type="range" min="0" max="100" value="${S.musVol ?? 55}"><span>🔊</span></div></div>
     <h4>Stacje</h4><div class="grid">${order.map(i => { const r = RADIO[i], mm = ST_META[r.style], cur = on && R.st === i; return `<button class="sc ${cur ? 'on' : ''}" data-s="${i}" style="--c1:${mm.c[0]};--c2:${mm.c[1]}"><div class="ic">${mm.i}</div><div class="nm">${esc(r.name)}</div><div class="gn">${esc(r.g)}</div>${cur ? '<span class="eqi"><i></i><i></i><i></i></span>' : ''}<span class="fv" data-fv="${i}">${RS.fav.includes(i) ? '★' : '☆'}</span></button>`; }).join('')}</div>
     <h4>Korektor</h4><div class="chips">${Object.entries(EQ).map(([k, e]) => `<button data-eq="${k}" class="${RS.eq === k ? 'on' : ''}">${e.n}</button>`).join('')}</div>
-    <h4>Opcje</h4><div class="chips"><button data-o="dj" class="${RS.dj ? 'on' : ''}">🎙️ Zapowiedzi DJ</button><button data-o="auto" class="${RS.auto ? 'on' : ''}">🚗 Graj po wejściu do auta</button></div>
+    <h4>Opcje</h4><div class="chips"><button data-o="auto" class="${RS.auto ? 'on' : ''}">🚗 Graj po wejściu do auta</button></div>
     <h4>Polubione utwory (${RS.likes.length})</h4>${RS.likes.length ? RS.likes.slice(0, 8).map((l, k) => `<div class="lk2"><span>${ST_META[RADIO[l.st].style].i} <b>${esc(l.song)}</b> · ${esc(l.artist)}</span><button data-pl="${k}">▶ Zagraj</button></div>`).join('') : '<p class="muted" style="font-size:12px">Stuknij ❤ przy utworze, żeby zapisać go i puścić później.</p>'}
   </div>`;
   const q = s => box.querySelectorAll(s);
@@ -4739,41 +4813,7 @@ const STRAINS = [
   { id: 'mgla', n: 'Bałtycka Mgła', seed: 140, grow: 8, yield: 14, q: 2, price: 45, lvl: 4 },
   { id: 'kebab', n: 'Kosmiczny Kebab', seed: 320, grow: 10, yield: 16, q: 3, price: 65, lvl: 8 },
 ];
-const growSlots = () => (S.houses.length || S.grow.cellar ? 2 : 0) + S.grow.lamps * 2;
 const nowS = () => Date.now() / 1000;
-function plantState(p) {
-  const S0 = STRAINS.find(s => s.id === p.s), needW = 150; // co 150 s trzeba podlać
-  const t = nowS(), dry = t - p.w > needW; let prog = p.prog + (dry ? Math.max(0, needW - (p.last - p.w)) : (t - p.last)) / (S0.grow * 60);
-  return { prog: Math.min(1, prog), dry, S0 };
-}
-function plantTick() { const t = nowS(); for (const p of S.grow.plants) { const s = plantState(p); p.prog = s.prog; p.last = t; if (s.dry) p.w = Math.min(p.w, t - 150); } }
-function phoneGrow(tab = 'grow') {
-  plantTick(); const G = S.grow, slots = growSlots(), l = curLvl();
-  const tabs = `<div class="tabs">${[['grow', '🌱 Uprawa'], ['crew', '👥 Ludzie'], ['sell', '💬 Klienci'], ['shop', '🛒 Sklep']].map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-tb="${k}">${n}</button>`).join('')}</div>`;
-  let body = '';
-  if (tab === 'grow') {
-    body = `<p class="muted">Towar: <b>${G.g} g</b>${G.g ? ' · jakość ' + '★'.repeat(Math.round(G.q)) : ''} · Miejsca: ${G.plants.length}/${slots} · Gorąco w mieście: ${'🔥'.repeat(Math.ceil(G.heat / 25)) || 'spokój'}</p>
-    ${slots ? '' : '<p class="muted" style="color:#ffd0d4">Potrzebujesz miejsca: kup dom albo wynajmij piwnicę w zakładce Sklep.</p>'}
-    <div class="list">${G.plants.map((p, i) => { const s = plantState(p); return `<div class="it"><div><div class="n">🌿 ${s.S0.n}</div><div class="bar" style="height:7px;margin:5px 0;width:170px"><i style="width:${Math.round(s.prog * 100)}%;background:${s.dry ? '#ff9f43' : '#2fd27a'}"></i></div><div class="d">${s.prog >= 1 ? 'Gotowe do zbioru!' : s.dry ? 'Usycha – podlej!' : Math.round(s.prog * 100) + '% · rośnie'}</div></div><div class="row">${s.prog >= 1 ? `<button class="btn g" data-hv="${i}">Zbierz</button>` : `<button class="btn b" data-wt="${i}">💧 Podlej</button>`}</div></div>`; }).join('')}</div>
-    ${G.plants.length < slots ? `<h3>Posadź</h3><div class="list">${STRAINS.map(s => `<div class="it ${s.lvl > l ? 'lock' : ''}"><div><div class="n">${s.n} ${'★'.repeat(s.q)}</div><div class="d">Rośnie ${s.grow} min · ok. ${s.yield} g · ulica płaci ~${s.price} zł/g${s.lvl > l ? ' · od poziomu ' + s.lvl : ''}</div></div><button class="btn y" data-pl="${s.id}" ${s.lvl > l ? 'disabled' : ''}>${fmtMoney(s.seed)}</button></div>`).join('')}</div>` : ''}
-    <p class="muted">Rośliny rosną też, gdy grasz w coś innego. Podlewaj co ok. 2,5 minuty, bo inaczej stoją w miejscu. Sprzedajesz na ulicy: podejdź do przechodnia i stuknij „Zaproponuj towar”.</p>`;
-  } else if (tab === 'crew') { body = growCrewHTML();
-  } else if (tab === 'sell') {
-    body = `<p class="muted">Klienci piszą, gdy masz towar. Dowieź na miejsce i sprzedaj. Uwaga na tajniaków – przy dużym „gorącu” jest ich więcej.</p><div class="list">${G.orders?.length ? G.orders.map((o, i) => `<div class="it"><div><div class="n">${esc(o.who)} · ${o.g} g</div><div class="d">${esc(o.place)} · płaci ${fmtMoney(o.pay)} · ważne ${Math.max(0, Math.ceil((o.until - nowS()) / 60))} min</div></div><button class="btn y" data-or="${i}">Jadę</button></div>`).join('') : '<p class="muted">Na razie cisza. Wróć za chwilę.</p>'}</div>`;
-  } else {
-    body = `<div class="list"><div class="it"><div><div class="n">🏚️ Wynajem piwnicy</div><div class="d">2 miejsca na uprawę bez domu</div></div>${G.cellar ? '<span class="chip">masz</span>' : `<button class="btn y" data-cel>${fmtMoney(5000)}</button>`}</div>
-    <div class="it"><div><div class="n">💡 Lampa i namiot</div><div class="d">+2 miejsca na rośliny (masz ${G.lamps}/4)</div></div><button class="btn y" data-lamp ${G.lamps >= 4 ? 'disabled' : ''}>${fmtMoney(2500 + G.lamps * 1500)}</button></div></div>`;
-  }
-  $('phBody').innerHTML = `${back}<h2>Plantacja</h2>${tabs}${body}`; bindBack();
-  const R = () => phoneGrow(tab); if (tab === 'crew') bindGrowCrew(R);
-  $('phBody').querySelectorAll('[data-tb]').forEach(b => b.onclick = () => phoneGrow(b.dataset.tb));
-  $('phBody').querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { const s = STRAINS.find(x => x.id === b.dataset.pl); if (S.money < s.seed) return toast('Za mało kasy'); S.money -= s.seed; const t = nowS(); G.plants.push({ s: s.id, prog: 0, last: t, w: t }); toast('🌱 Posadzone: ' + s.n); save(); R(); });
-  $('phBody').querySelectorAll('[data-wt]').forEach(b => b.onclick = () => { plantTick(); G.plants[+b.dataset.wt].w = nowS(); sfxNoise(0.4, 1500, 0.05); save(); R(); });
-  $('phBody').querySelectorAll('[data-hv]').forEach(b => b.onclick = () => { const p = G.plants[+b.dataset.hv], s = STRAINS.find(x => x.id === p.s), y = Math.round(s.yield * rand(0.85, 1.2)); G.q = (G.q * G.g + s.q * y) / (G.g + y); G.g += y; G.plants.splice(+b.dataset.hv, 1); addXP(30, 'zbiór', true); toast(`🌿 Zebrano ${y} g`); save(); R(); });
-  $('phBody').querySelectorAll('[data-or]').forEach(b => b.onclick = () => { const o = G.orders[+b.dataset.or]; setGPS({ x: o.x, z: o.z, name: o.who }); closePanels(); toast('Klient czeka: ' + o.place); });
-  if ($('phBody').querySelector('[data-cel]')) $('phBody').querySelector('[data-cel]').onclick = () => { if (S.money < 5000) return toast('Za mało kasy'); S.money -= 5000; G.cellar = true; save(); R(); };
-  if ($('phBody').querySelector('[data-lamp]')) $('phBody').querySelector('[data-lamp]').onclick = () => { const c = 2500 + G.lamps * 1500; if (S.money < c) return toast('Za mało kasy'); S.money -= c; G.lamps++; save(); R(); };
-}
 // zamówienia od klientów
 const BUYERS = ['Student Michał', 'Raper Kacper', 'Pani z księgowości', 'DJ Bartek', 'Ziomek z osiedla', 'Turysta Hans', 'Pan Zdzisio'];
 let growT = 0;
@@ -5563,8 +5603,58 @@ function buildCasino() {
   for (const z of [2.5, 4.5]) { npc(9.6, z, Math.PI / 2, true, null, true); }
   R2.light.intensity = 6; R2.light.color.setHex(0xffd9b0); for (const [x, z] of [[-9, -4.5], [9, -4.5], [2, 3]]) { const l = new THREE.PointLight(0xffe2b0, 6, 13, 1.4); l.position.set(x, R2.H - 1.4, z); g.add(l); }
   { const l = new THREE.PointLight(0xb06cff, 4, 9, 1.6); l.position.set(-12, 2.6, 3); g.add(l); }
+  // właścicielka kasyna: Hugo
+  { const p = makePerson({ shirt: '#0b0b0f', pants: '#0b0b0f', shoeC: '#7a0f1a', skin: '#f1c9ab', hair: '#7a5a35', longHair: true, lips: true, chain: 'ch_g', _t: 'long' }, true); p.g.position.set(0, 0.05, 6); g.add(p.g);
+    const nm = labelSprite('👑 Hugo · właścicielka', '#ffd166', 'rgba(20,10,0,.8)', 0.42); nm.position.y = 2.2; p.g.add(nm);
+    HUGO.p = p; HUGO.path = [[0, 6], [-6, 2], [-11.5, 1.5], [-11, 7.5], [-6, 8.5], [2, 7.5], [7, 6.5], [9.5, 0.5], [6, -2], [0, -3], [-4, -1.5], [0, 3]]; HUGO.i = 0; HUGO.wait = 2; HUGO.sayT = 4; }
   CAS = { R2, spots }; return CAS;
 }
+// ---------- HUGO – właścicielka Kasyna Royal ----------
+const HUGO = { p: null, path: [], i: 0, wait: 0, sayT: 0, bub: null, talk: false };
+S.hugo ??= { day: -1, ipo: false, talks: 0 };
+const HUGO_LINES = ['Ahhh… kiedyś to był flagman…', 'Zjadłabym ciastka. Ktoś ma ciastka?', 'Umie tu ktoś skręcić mi jointa?', 'Ile dzisiaj wygraliście? Mam nadzieję, że nie dużo, hehe.', 'Wpłacajcie… wpłacajcie…', 'Krupier, uśmiechnij się, to nie pogrzeb.', 'Kto wygra jackpota, temu postawię drinka. Żartuję.', 'Ten automat dziś płaci. Albo nie. Kto wie, hehe.', 'Kasyno zawsze wygrywa, kochani. Ale wy też próbujcie!', 'Mój HUGO coin poleci na Księżyc, zobaczycie.', 'Ochrona! Ten pan za dużo wygrywa. Żartuję… chyba.', 'Za stary jest ten dywan… a, nie, nowy. Dobra.', 'Kto mi przyniesie kawę, dostanie żetony.', 'Pamiętajcie: grajcie odpowiedzialnie. I często.', 'Dziś jestem w dobrym humorze. Korzystajcie, póki trwa.'];
+function hugoSay(txt, dur = 4.5) { const p = HUGO.p; if (!p) return; if (HUGO.bub) p.g.remove(HUGO.bub); const s = labelSprite(txt, '#fff', 'rgba(60,10,25,.88)', 0.5); s.position.y = 2.55; p.g.add(s); HUGO.bub = s; clearTimeout(HUGO.bt); HUGO.bt = setTimeout(() => { if (HUGO.bub === s) { p.g.remove(s); HUGO.bub = null; } }, dur * 1000); }
+function updHugo(dt) {
+  if (!interior?.casino || !HUGO.p || !CAS) return; const p = HUGO.p, R2 = CAS.R2, fx = foot.x - R2.x0, fz = foot.z - R2.z0, dp = Math.hypot(fx - p.g.position.x, fz - p.g.position.z);
+  if (!S.hugo.ipo && dp < 7 && !HUGO.talk) { HUGO.talk = true; hugoIPO(); }
+  if (HUGO.talk || dp < 2.2) { p.g.rotation.y = Math.atan2(fx - p.g.position.x, fz - p.g.position.z); animPerson(p, 0, dt, dp < 2.2 ? 'wave' : 'walk'); }
+  else if (HUGO.wait > 0) { HUGO.wait -= dt; animPerson(p, 0, dt); }
+  else { const [tx, tz] = HUGO.path[HUGO.i], dx = tx - p.g.position.x, dz = tz - p.g.position.z, d = Math.hypot(dx, dz); if (d < 0.3) { HUGO.i = (HUGO.i + 1) % HUGO.path.length; HUGO.wait = rand(1.5, 5); } else { const sp = 1.15; p.g.position.x += dx / d * sp * dt; p.g.position.z += dz / d * sp * dt; p.g.rotation.y = Math.atan2(dx, dz); animPerson(p, sp, dt); } }
+  HUGO.sayT -= dt; if (HUGO.sayT <= 0) { HUGO.sayT = rand(9, 16); if (dp < 22) hugoSay(pick(HUGO_LINES)); }
+}
+function hugoPrompts(L) { if (!interior?.casino || !HUGO.p || HUGO.talk) return; const R2 = CAS.R2, d = Math.hypot(foot.x - R2.x0 - HUGO.p.g.position.x, foot.z - R2.z0 - HUGO.p.g.position.z); if (d < 2.4) L.push({ t: '💬 Pogadaj z Hugo', fn: hugoTalk }); }
+const hugoGift = (v, why) => { if (S.hugo.day === S.day) return false; S.hugo.day = S.day; S.chips += v; casM?.(); showAlert('🎁 ŻETONY OD HUGO', `+${fmtChips(v)} · ${why}`, 3000); sfxCash(); save(); return true; };
+async function hugoTalk() {
+  HUGO.talk = true; const H2 = 'Hugo', e = '💋', done = () => { HUGO.talk = false; }, gave = S.hugo.day === S.day; S.hugo.talks++;
+  const topic = pick(['win', 'joint', 'flag', 'cookies', 'coin']);
+  if (gave && Math.random() < 0.6) { await dialog([[H2, pick(['Dziś już dostałeś ode mnie prezent, kochanie. Nie przesadzaj.', 'Znowu ty? Graj, graj, a nie gadasz.', 'Jutro pogadamy, dziś mam spotkanie z inwestorami.']), e]]); return done(); }
+  if (topic === 'win') await dialog([[H2, 'O, nowa twarz… Ile dzisiaj wygrałeś? Tylko szczerze.', e]], { choices: [
+    ['Rozbiłem bank, kasyno płacze 😎', async () => { await dialog([[H2, 'Hmm… ochrona, sprawdźcie go. Żartuję. Chyba.', e]]); done(); }],
+    ['Przegrałem prawie wszystko…', async () => { await dialog([[H2, 'Ojej, biedactwo. Masz, na pocieszenie. Tylko nie mów nikomu.', e]]); hugoGift(Math.round(rand(300, 800)), 'na pocieszenie'); done(); }],
+    ['Gram dla zabawy, nie dla kasy', async () => { await dialog([[H2, 'Mądry chłopak. Takich lubię. Masz, baw się dalej.', e]]); hugoGift(300, 'za podejście'); done(); }]] });
+  else if (topic === 'joint') await dialog([[H2, 'Słuchaj… umiesz może skręcić jointa? Pytam dla koleżanki.', e]], { choices: [
+    ['Jasne, dla szefowej wszystko', async () => { if (S.grow?.g >= 1) { S.grow.g -= 1; await dialog([[H2, 'Oho, i jeszcze z własnego towaru! Ty to masz klasę.', e]]); hugoGift(1200, 'za… przysługę'); } else { await dialog([[H2, 'No to skręć… a, nie masz z czego. Dobra, następnym razem.', e]]); hugoGift(200, 'za chęci'); } done(); }],
+    ['Nie palę, sorry', async () => { await dialog([[H2, 'Nudziarz. Ale uczciwy nudziarz.', e]]); done(); }],
+    ['Mogę ci za to przynieść ciastka', async () => { await dialog([[H2, 'CIASTKA?! Masz u mnie plusa. Duży plus.', e]]); hugoGift(500, 'za obietnicę ciastek'); done(); }]] });
+  else if (topic === 'flag') await dialog([[H2, 'Ahhh… kiedyś to był flagman. Ludzie przyjeżdżali z całego kraju. A teraz?', e]], { choices: [
+    ['Dalej jest najlepsze w mieście', async () => { await dialog([[H2, 'Wiedziałam, że masz gust. Proszę, to dla ciebie.', e]]); hugoGift(Math.round(rand(400, 900)), 'za komplement'); done(); }],
+    ['Automaty mogłyby więcej płacić', async () => { await dialog([[H2, 'Mogłyby. Ale nie będą. Hehe.', e]]); done(); }],
+    ['Potrzebny remont i dobra muzyka', async () => { await dialog([[H2, 'Remont właśnie był! Kryształowe żyrandole, widziałeś? No dobra, masz coś za pomysł.', e]]); hugoGift(250, 'za pomysł'); done(); }]] });
+  else if (topic === 'cookies') await dialog([[H2, 'Zjadłabym ciastka… Masz może coś słodkiego?', e]], { choices: [
+    ['Mam batona, częstuj się', async () => { const k = Object.keys(S.bag || {}).find(k => S.bag[k] > 0 && ['baton', 'lody'].includes(k)); if (k) { S.bag[k]--; await dialog([[H2, 'Ratujesz mi życie! Trzymaj żetony.', e]]); hugoGift(700, 'za słodycze'); } else { await dialog([[H2, '…Nie masz żadnego batona. Kłamczuch.', e]]); } done(); }],
+    ['Nie, ale kupię ci w Biedronexie', async () => { await dialog([[H2, 'Trzymam za słowo. Na razie masz zaliczkę.', e]]); hugoGift(200, 'zaliczka za ciastka'); done(); }],
+    ['Dieta, szefowo', async () => { await dialog([[H2, 'Dieta w kasynie? Ty to masz poczucie humoru.', e]]); done(); }]] });
+  else await dialog([[H2, `Słyszałeś o moim HUGO coin? Teraz kosztuje ${fmtMoney(CX.px.HUGO || 0.5)}. Kupujesz?`, e]], { choices: [
+    ['Już mam w portfelu!', async () => { const has = (CX.hold.HUGO || 0) > 0; await dialog([[H2, has ? 'Mądry inwestor! Proszę, bonus dla akcjonariusza.' : 'Kłamiesz, sprawdziłam blockchain. Hehe.', e]]); if (has) hugoGift(800, 'dla posiadacza HUGO coina'); done(); }],
+    ['Kupię dziś wieczorem', async () => { await dialog([[H2, 'Trzymam kciuki. Za siebie, oczywiście.', e]]); done(); }],
+    ['To brzmi jak piramida…', async () => { await dialog([[H2, 'Piramida? To jest… innowacyjny model dystrybucji. Ochrona!', e]]); done(); }]] });
+}
+async function hugoIPO() {
+  hugoSay('Uwaga, uwaga, kochani!', 3); await dialog([['Hugo', 'Uwaga wszyscy! Mam ogłoszenie. Kasyno Royal wchodzi na giełdę!', '💋'], ['Hugo', 'A dokładniej… startuje HUGO coin – moja własna kryptowaluta. Już jest na giełdzie w telefonie!', '💋'], ['Hugo', 'Kto kupi teraz, ten za rok będzie tu właścicielem. Albo nie. Hehe. Wpłacajcie… wpłacajcie…', '💋']]);
+  if (!S.hugo.ipo) { S.hugo.ipo = true; hugoCoinAdd(); cryNews?.('HUGO coin debiutuje na giełdzie! Właścicielka Kasyna Royal obiecuje „lot na Księżyc”'); mail('💋 Hugo · Kasyno Royal', 'HUGO coin na giełdzie!', 'Kochani, mój HUGO coin jest już dostępny w aplikacji Krypto. Wczesni inwestorzy zawsze wygrywają. Prawie zawsze. Hugo 💋'); save(); }
+  HUGO.talk = false;
+}
+
 function enterCasino(p) { const C = buildCasino(); enterRoom(C.R2, { x: p.door[0] + Math.sin(p.face) * 1.8, z: p.door[1] + Math.cos(p.face) * 1.8, h: p.face }, { casino: true }); closePanels(); const t = tourNow(); toast(t ? `🏆 ${TOURN[t.type].n} o ${hh(t.h)} · ${TOURN[t.type].room}` : '🎰 Kasyno Royal – żetony kupisz w kasie'); }
 function casinoPrompts(L) {
   if (!interior?.casino || !CAS) return; const R2 = CAS.R2; if (tourResume) L.push({ t: '🏆 Wróć do stołu turniejowego', fn: tourResume });
@@ -5787,24 +5877,221 @@ function phoneExport(tab = 'buy') {
   q('[data-es]').forEach(b => b.onclick = () => { const y = S.exp.yard.splice(+b.dataset.es, 1)[0], v = expMarket(y); addMoney(v, 'sprzedaż auta'); S.exp.flips++; S.exp.profit += v - y.paid; if (v > y.paid) F.inc += v - y.paid; addXP(60, 'handel autami', true); save(); R(); });
   q('[data-eg]').forEach(b => b.onclick = () => { const y = S.exp.yard[+b.dataset.eg]; if (S.cars[y.id]) return toast('Masz już ten model w garażu – sprzedaj go'); if (carCount() >= garageCap()) return toast('Brak miejsca w garażu'); S.exp.yard.splice(+b.dataset.eg, 1); S.cars[y.id] = newTune(carOf(y.id).color); toast('🚗 ' + carOf(y.id).name + ' w garażu'); save(); R(); });
 }
-// ---------- LUDZIE NA PLANTACJI ----------
-const GARD = [['Ogrodnik Zdzisiek', 2, 350], ['Pani Basia od kwiatków', 3, 500], ['Botanik Rafał', 5, 800]];
-function growCrewHTML() { const C = S.grow.crew;
-  return `<h3>🧑‍🌾 Ogrodnik</h3><p class="muted">Sam podlewa, zbiera i sadzi od nowa tę samą odmianę (nasiona z twojej kasy). Lepszy ogrodnik = większe zbiory.</p>${C.gardener ? `<div class="it"><div><div class="n">${esc(C.gardener.n)} ${'★'.repeat(C.gardener.sk)}</div><div class="d">${fmtMoney(C.gardener.w)}/dzień</div></div><button class="btn" data-gf>Zwolnij</button></div>` : `<div class="list">${GARD.map(([n, sk, w], i) => `<div class="it"><div><div class="n">${n} ${'★'.repeat(sk)}</div><div class="d">${fmtMoney(w)}/dzień · zbiory +${sk * 4}%</div></div><button class="btn y" data-gh="${i}">Zatrudnij</button></div>`).join('')}</div>`}
-  <h3>🧢 Dilerzy (${C.dealers.length}/3)</h3><p class="muted">Co godzinę gry sprzedają po kilka gramów na mieście i biorą 20% działki + dniówkę. Kasa jest brudna. Mogą wpaść w ręce policji – wtedy tracisz dilera i towar, a w mieście robi się gorąco.</p><div class="list">${C.dealers.map((d, i) => `<div class="it"><div><div class="n">${esc(d.n)} ${'★'.repeat(d.sk)}</div><div class="d">${fmtMoney(d.w)}/dzień · sprzedał ${d.sold} g · zarobił dla ciebie ${fmtMoney(d.earned)}</div></div><button class="btn" data-df="${i}">Zwolnij</button></div>`).join('')}${C.dealers.length < 3 ? `<div class="it"><div><div class="n">Zatrudnij dilera</div><div class="d">losowy chłopak z osiedla · 300–500 zł/dzień</div></div><button class="btn y" data-dh>Zatrudnij</button></div>` : ''}</div>`; }
-function bindGrowCrew(R) { const C = S.grow.crew, q = s => $('phBody').querySelectorAll(s);
-  q('[data-gh]').forEach(b => b.onclick = () => { const [n, sk, w] = GARD[+b.dataset.gh]; C.gardener = { n, sk, w }; dialog([[n, 'Dzień dobry! Roślinki będą zadbane jak u mamy.', '🧑‍🌾']], { block: false }); save(); R(); });
-  q('[data-gf]').forEach(b => b.onclick = () => { C.gardener = null; save(); R(); });
-  q('[data-dh]').forEach(b => b.onclick = () => { const sk = 1 + (Math.random() * 3 | 0); C.dealers.push({ n: pick(['Seba', 'Dawidek', 'Mały Kamil', 'Łysy', 'Patryk z bloku', 'Kuzyn Marcin']) + ' ' + pick(['„Szybki”', '„Cichy”', '„Tygrys”', '']), sk, w: 300 + sk * 70, sold: 0, earned: 0 }); save(); R(); });
-  q('[data-df]').forEach(b => b.onclick = () => { C.dealers.splice(+b.dataset.df, 1); save(); R(); });
-}
 function growCrewHourly(H) {
-  const G = S.grow, C = G.crew;
-  if (C.gardener) { plantTick(); const t = nowS(); for (let i = G.plants.length - 1; i >= 0; i--) { const p = G.plants[i]; p.w = t; const s = plantState(p); if (s.prog >= 1) { const y = Math.round(s.S0.yield * rand(0.9, 1.2) * (1 + C.gardener.sk * 0.04)); G.q = (G.q * G.g + s.S0.q * y) / (G.g + y); G.g += y; if (S.money >= s.S0.seed) { S.money -= s.S0.seed; G.plants[i] = { s: p.s, prog: 0, last: t, w: t }; } else G.plants.splice(i, 1); } } }
+  const G = S.grow, C = G.crew; cellarHourly(H);
   for (let i = C.dealers.length - 1; i >= 0; i--) { const d = C.dealers[i]; if (G.g < 1) break; if (Math.random() < 0.025 + G.heat / 900 - d.sk * 0.005) { const lost = Math.min(G.g, 6); G.g -= lost; G.heat += 15; C.dealers.splice(i, 1); mail('🧢 ' + d.n, 'Wpadłem…', `Psy mnie zgarnęły z ${lost} g. Nic nie powiem, spokojnie. Ale już nie pracuję.`); continue; }
-    const g = Math.min(G.g, Math.round(rand(2, 5) + d.sk * 1.5)), st = STRAINS[Math.min(2, Math.max(0, Math.round(G.q) - 1))], pay = Math.round(g * st.price * rand(0.85, 1.1) * 0.8); G.g -= g; G.sold += g; d.sold += g; d.earned += pay; G.heat += 1; S.money += pay; finIncome(pay, 'towar'); }
-  if (H === 0) { const w = (C.gardener?.w || 0) + C.dealers.reduce((a, d) => a + d.w, 0); if (w) { S.money -= w; mail('🌿 Plantacja', `Dniówki dla ekipy: ${fmtMoney(w)}`, 'Wypłacono pensje ogrodnikowi i dilerom.'); } }
+    const g = Math.min(G.g, Math.round(rand(2, 5) + d.sk * 1.5)), st = STRAINS[Math.min(STRAINS.length - 1, Math.max(0, Math.round(G.q) - 1))], pay = Math.round(g * st.price * rand(0.85, 1.1) * 0.8); G.g -= g; G.sold += g; d.sold += g; d.earned += pay; G.heat += 1; S.money += pay; finIncome(pay, 'towar'); }
+  if (H === 0) { const w = C.dealers.reduce((a, d) => a + d.w, 0); if (w) { S.money -= w; mail('🧢 Dilerzy', `Dniówki: ${fmtMoney(w)}`, 'Wypłacono dniówki dilerom.'); } }
 }
+
+// =================== PIWNICZKA – UPRAWA W DOMU ===================
+// Uprawa tylko w piwnicy: pod własnym domem albo w wynajętej piwnicy na osiedlu. Wszystko robisz na miejscu, telefon to tylko klienci i podgląd z kamer.
+const GW = S.grow; GW.cel ??= { lvl: 0, rent: false, pots: [], up: {}, wet: [], dry: [], trim: 0, trimQ: 0, log: [], req: [], bill: 0 };
+const CEL = GW.cel; for (const k of ['light', 'water', 'feed', 'vent', 'co2', 'cut', 'dry', 'trim', 'pack', 'cam', 'solar']) CEL.up[k] ??= 0;
+GW.crew ??= {}; const CR = GW.crew; CR.dealers ??= []; CR.staff ??= {}; // staff: gardener, trimmer, packer, guard
+// stare rośliny z telefonu → do piwnicy
+if (GW.plants?.length && !CEL.migrated) { CEL.migrated = true; if (S.houses.length || GW.cellar) { CEL.lvl = Math.max(CEL.lvl, 1); for (const p of GW.plants.slice(0, 4)) CEL.pots.push({ s: p.s, p: Math.min(0.95, p.prog || 0), w: 80, n: 80, h: 90 }); } GW.plants = []; }
+if (GW.cellar && !CEL.lvl) { CEL.lvl = 1; CEL.rent = true; }
+if (!STRAINS.find(s => s.id === 'neon')) STRAINS.push({ id: 'neon', n: 'Neonowy Sen', seed: 650, grow: 12, yield: 18, q: 4, price: 90, lvl: 12 });
+const STR_C = { janusz: 0x8fcf6a, mgla: 0xa9c9a0, kebab: 0xb9c96a, neon: 0xa98fd0 };
+const CEL_LV = [null, { n: 4, w: 10, d: 8.5, cost: 4000, nm: 'Mała piwniczka' }, { n: 8, w: 13, d: 9.5, cost: 15000, nm: 'Odnowiona piwnica' }, { n: 14, w: 16, d: 11, cost: 40000, nm: 'Duża piwnica z boksami' }, { n: 20, w: 20, d: 13, cost: 100000, nm: 'Podziemna farma' }];
+const UPG = {
+  light: { e: '💡', n: 'Oświetlenie', lv: [['Świetlówki', 0], ['Lampy LED', 3000], ['LED pełne spektrum', 9000], ['LED PRO z ściemniaczem', 22000]], d: 'Szybszy wzrost i większe zbiory, ale więcej prądu.' },
+  water: { e: '💧', n: 'Automatyczne podlewanie', lv: [['Konewka', 0], ['Kroplówka z beczką', 6000]], d: 'Rośliny same dostają wodę.' },
+  feed: { e: '🧪', n: 'Dozownik nawozów', lv: [['Ręcznie', 0], ['Dozownik', 8000]], d: 'Stałe nawożenie: +10% zbiorów i lepsza jakość.' },
+  vent: { e: '🌀', n: 'Wentylacja', lv: [['Brak', 0], ['Wentylator + filtr węglowy', 5000], ['Klimatyzacja', 15000]], d: 'Mniej zapachu (mniej podejrzeń), mniej szkodników, wyższa jakość.' },
+  co2: { e: '🫧', n: 'Przyspieszacz CO₂', lv: [['Brak', 0], ['Generator CO₂', 12000]], d: 'Rośliny rosną o 25% szybciej.' },
+  cut: { e: '🤖', n: 'Automatyczne cięcie', lv: [['Nożyczki', 0], ['Robot tnący', 25000]], d: 'Dojrzałe rośliny są ścinane same i idą do suszenia.' },
+  dry: { e: '🌬️', n: 'Suszarnia', lv: [['Sznurek', 0], ['Szafa susząca', 7000]], d: 'Suszenie dwa razy szybciej.' },
+  trim: { e: '✂️', n: 'Trymer automatyczny', lv: [['Ręcznie', 0], ['Maszyna do trymowania', 18000]], d: 'Suszony towar jest sam oczyszczany.' },
+  pack: { e: '📦', n: 'Pakowarka', lv: [['Ręcznie', 0], ['Pakowarka z wagą', 20000]], d: 'Gotowy towar sam pakuje się w woreczki.' },
+  cam: { e: '📹', n: 'Kamery i alarm', lv: [['Brak', 0], ['Monitoring', 6000]], d: 'Mniejsze ryzyko nalotu i podgląd z telefonu.' },
+  solar: { e: '☀️', n: 'Panele solarne', lv: [['Prąd z sieci', 0], ['Fotowoltaika', 30000]], d: 'Rachunki za prąd prawie zero – energetyka nie zadaje pytań.' },
+};
+const ROLES = { gardener: { e: '🧑‍🌾', n: 'Ogrodnik', d: 'Podlewa, nawozi, walczy ze szkodnikami i sadzi od nowa wybraną odmianę.', pay: 260 }, trimmer: { e: '✂️', n: 'Trymer', d: 'Oczyszcza wysuszony towar.', pay: 220 }, packer: { e: '📦', n: 'Pakowacz', d: 'Pakuje gotowy towar w woreczki.', pay: 200 }, guard: { e: '🕶️', n: 'Ochroniarz', d: 'Pilnuje wejścia, zmniejsza ryzyko nalotu i ostrzega przed policją.', pay: 300 } };
+const NAMES_W = { gardener: ['Zdzisiek', 'Pani Basia', 'Botanik Rafał', 'Wujek Heniek', 'Ania Zielona'], trimmer: ['Cichy Kuba', 'Marta Nożyczki', 'Precyzyjny Olek', 'Bogdan'], packer: ['Szybki Bartek', 'Ola Waga', 'Paweł Taśma', 'Krystian'], guard: ['Łysy Mariusz', 'Ochroniarz Robert', 'Byczek', 'Wąsaty Janek'] };
+const celLog = (t, g = 0) => { CEL.log.unshift({ t, g, d: S.day, h: Math.floor(gameH) }); CEL.log.length = Math.min(30, CEL.log.length); };
+const potCap = () => CEL.lvl ? CEL_LV[CEL.lvl].n : 0;
+const live = () => CEL.pots.filter(p => p && p.s && !p.dead);
+// ---------- symulacja (co sekundę) ----------
+let celAcc = 0;
+function updCellar(dt) {
+  celAcc += dt; if (celAcc < 1) { if (interior?.cellar) celAnim(dt); return; } const st = celAcc; celAcc = 0; const U = CEL.up, W = CR.staff;
+  const gard = W.gardener && !W.gardener.sick ? W.gardener : null;
+  for (const P of CEL.pots) { if (!P || !P.s || P.dead) continue; const S0 = STRAINS.find(s => s.id === P.s);
+    if (P.p < 1) { const sp = 1 / (S0.grow * 60) * (1 + 0.3 * U.light) * (U.co2 ? 1.25 : 1) * (0.35 + 0.65 * P.h / 100) * (gard ? 1 + gard.sk * 0.04 : 1); P.p = Math.min(1, P.p + sp * st); }
+    P.w = U.water ? 100 : Math.max(0, P.w - st * 100 / 230); P.n = U.feed ? 100 : Math.max(0, P.n - st * 100 / 420);
+    if (gard) { if (P.w < 45) P.w = 100; if (P.n < 35 && S.money >= 15) { P.n = 100; S.money -= 15; } if (P.pest && Math.random() < 0.05 * gard.sk) { P.pest = 0; celLog(`🐛 ${gard.n} opryskał roślinę – szkodniki pokonane`, 1); } }
+    if (!P.pest && P.p > 0.1 && Math.random() < st / (U.vent ? 9000 * U.vent : 2200)) { P.pest = 1; celLog('🐛 Przędziorki na roślinie! Opryskaj ją'); }
+    const bad = (P.w <= 0 ? 1.4 : 0) + (P.n <= 5 ? 0.35 : 0) + (P.pest ? 0.45 : 0); P.h = clamp(P.h + (bad ? -bad : 0.5) * st, 0, 100);
+    if (P.h <= 0) { P.dead = true; celLog(`☠ ${S0.n} uschła. Wyrzuć ją i posadź nową`); }
+    if (P.p >= 1 && U.cut) celHarvest(P, true);
+  }
+  // suszenie → trymowanie → pakowanie
+  for (const b of CEL.wet) b.t -= st * (U.dry ? 2 : 1); const done = CEL.wet.filter(b => b.t <= 0); CEL.wet = CEL.wet.filter(b => b.t > 0); for (const b of done) { CEL.dry.push({ g: b.g, q: b.q }); celLog(`🌬️ Wysuszone: ${b.g} g`, 1); }
+  const tr = W.trimmer && !W.trimmer.sick ? W.trimmer : null, pk = W.packer && !W.packer.sick ? W.packer : null;
+  let trimRate = (U.trim ? 1.2 : 0) + (tr ? 0.35 + tr.sk * 0.25 : 0); while (trimRate > 0 && CEL.dry.length) { const b = CEL.dry[0], g = Math.min(b.g, trimRate * st); b.g -= g; trimRate -= g / st; CEL.trimQ = (CEL.trimQ * CEL.trim + b.q * g) / (CEL.trim + g || 1); CEL.trim += g; if (b.g <= 0.01) CEL.dry.shift(); else break; }
+  const packRate = (U.pack ? 1.5 : 0) + (pk ? 0.4 + pk.sk * 0.3 : 0); if (packRate && CEL.trim > 0.5) { const g = Math.min(CEL.trim, packRate * st); celPack(g); }
+  if (gard && W.gardener.auto) for (const P of CEL.pots) if (P && (!P.s || P.dead) && CEL.pots.indexOf(P) < potCap()) { const S0 = STRAINS.find(s => s.id === W.gardener.auto); if (S0 && S.money >= S0.seed) { S.money -= S0.seed; Object.assign(P, { s: S0.id, p: 0, w: 100, n: 100, h: 100, dead: false, pest: 0 }); } }
+  if (interior?.cellar) celVisUpdate();
+}
+function celHarvest(P, auto) { const S0 = STRAINS.find(s => s.id === P.s), U = CEL.up, gard = CR.staff.gardener; let g = S0.yield * (1 + 0.15 * U.light) * Math.sqrt(Math.max(0.1, P.h / 100)) * (U.feed ? 1.1 : 1) * (P.pest ? 0.8 : 1) * (gard ? 1 + gard.sk * 0.03 : 1) * rand(0.9, 1.12); g = Math.round(g);
+  const q = clamp(S0.q + U.vent * 0.25 + (U.feed ? 0.2 : 0) + (P.h > 90 ? 0.25 : 0) + (gard ? gard.sk * 0.05 : 0), 1, 5);
+  CEL.wet.push({ g, q, t: 150 }); celLog(`${auto ? '🤖' : '✂️'} Ścięto ${S0.n}: ${g} g na suszenie`, 1); addXP(25, 'zbiór', true);
+  if (gard?.auto) { Object.assign(P, { s: null, p: 0 }); } else Object.assign(P, { s: null, p: 0, dead: false, pest: 0 }); }
+function celPack(g) { g = Math.round(g * 10) / 10; if (g <= 0) return; GW.q = (GW.q * GW.g + CEL.trimQ * g) / (GW.g + g || 1); GW.g = Math.round((GW.g + g) * 10) / 10; CEL.trim = Math.max(0, CEL.trim - g); }
+// ---------- co godzinę gry: rachunki, ludzie, ryzyko ----------
+function cellarHourly(H) {
+  if (!CEL.lvl) return; const U = CEL.up, W = CR.staff, n = live().length;
+  if (!U.vent && n >= 4) GW.heat += 0.6; // zapach
+  for (const [r, w] of Object.entries(W)) { if (!w) continue; if (w.sick) { w.sick--; continue; } w.xp = (w.xp || 0) + 1; w.mor = clamp((w.mor ?? 70) - 0.6, 0, 100);
+    if (w.xp >= 30 * w.sk && w.sk < 5) { w.sk++; w.xp = 0; celLog(`⭐ ${w.n} nabrał doświadczenia – teraz ${'★'.repeat(w.sk)}`, 1); toast(`⭐ ${w.n} awansuje na ${w.sk}★`); }
+    if (Math.random() < 0.004) { w.sick = 24; celLog(`🤒 ${w.n} jest chory – nie przyjdzie przez dzień`); }
+    if (w.mor < 45 && Math.random() < 0.02 && !CEL.req.some(q => q.r === r)) { CEL.req.push({ r, pay: Math.round(w.pay * 1.2) }); celLog(`💬 ${w.n} prosi o podwyżkę`); toast(`🌿 Piwnica: ${w.n} prosi o podwyżkę`); }
+    if (w.mor < 28 && GW.g > 5 && Math.random() < 0.05) { const st = Math.round(GW.g * rand(0.05, 0.12)); GW.g -= st; celLog(`🫣 Zniknęło ${st} g towaru… ktoś z ekipy podbiera`); }
+    if (w.mor < 12 && Math.random() < 0.1) { celLog(`👋 ${w.n} rzucił robotę – miał dość`); toast(`👋 ${w.n} odchodzi z ekipy`); W[r] = null; celWorkersVis(); } }
+  if (H === 0) { const pay = Object.values(W).reduce((a, w) => a + (w ? w.pay : 0), 0), bill = Math.round((25 + n * 9 * (1 + U.light * 0.55) + (U.vent ? U.vent * 25 : 0) + (U.co2 ? 30 : 0) + (U.cut || U.trim || U.pack ? 40 : 0)) * (U.solar ? 0.15 : 1)), rent = CEL.rent ? 150 : 0;
+    CEL.bill = bill; S.money -= pay + bill + rent; if (pay + bill + rent) mail('🌿 Piwnica', `Koszty dnia: ${fmtMoney(pay + bill + rent)}`, `Pensje: ${fmtMoney(pay)}\nPrąd: ${fmtMoney(bill)}${rent ? '\nCzynsz za piwnicę: ' + fmtMoney(rent) : ''}`);
+    if (!U.solar && bill > 260 && Math.random() < 0.35) { GW.heat += 8; celLog('⚡ Energetyka pyta o dziwnie wysokie zużycie prądu…'); mail('⚡ Energetyka Miejska', 'Wysokie zużycie energii', 'Odnotowaliśmy nietypowo wysokie zużycie prądu pod Pana adresem. Prosimy o kontakt.'); } }
+  const raid = Math.max(0, GW.heat - 55) / 1400 * (U.cam ? 0.5 : 1) * (W.guard ? 1 - W.guard.sk * 0.13 : 1);
+  if (n && Math.random() < raid) celRaid();
+}
+function celRaid() {
+  const W = CR.staff, warn = W.guard && Math.random() < 0.25 + W.guard.sk * 0.12; const lost = CEL.pots.filter(p => p?.s).length, saved = warn ? Math.round(GW.g * 0.6) : 0, fine = Math.round(S.money * 0.15);
+  CEL.pots = CEL.pots.map(() => ({})); CEL.wet = []; CEL.dry = []; CEL.trim = 0; GW.g = saved; S.money -= fine; GW.heat = 25;
+  showAlert('🚨 NALOT NA PIWNICĘ!', `Policja zabrała ${lost} roślin${warn ? ' – ochroniarz zdążył wynieść część towaru' : ''}. Grzywna ${fmtMoney(fine)}`, 5000);
+  celLog(`🚨 Nalot policji: zabrano rośliny i towar, grzywna ${fmtMoney(fine)}`); mail('🚨 Policja', 'Przeszukanie piwnicy', `Zabezpieczono ${lost} roślin. Nałożono grzywnę ${fmtMoney(fine)}.`); if (interior?.cellar) celBuildVis(); save();
+}
+// ---------- wejście do piwnicy ----------
+function cellarEntryPrompts(L) {
+  if (mode !== 'foot') return;
+  if (interior?.house && Math.hypot(foot.x - interior.R.door[0], foot.z - interior.R.door[1]) < 3.2) {
+    if (CEL.lvl) L.push({ t: '🪜 Zejdź do piwnicy', fn: () => enterCellar(interior.ret) }); else L.push({ t: `🔨 Przygotuj piwnicę pod uprawę (${fmtMoney(CEL_LV[1].cost)})`, fn: () => { if (S.money < CEL_LV[1].cost) return toast('Za mało kasy'); S.money -= CEL_LV[1].cost; CEL.lvl = 1; save(); showAlert('PIWNICA GOTOWA', 'Zejdź na dół i posadź pierwsze rośliny'); } });
+  }
+  if (!interior) { const d = D('blok'); if (Math.hypot(foot.x - d[0], foot.z - d[1]) < 4) {
+    if (CEL.lvl && (CEL.rent || S.houses.length)) L.push({ t: '🪜 Wejdź do swojej piwnicy', fn: () => enterCellar({ x: foot.x, z: foot.z, h: foot.h }) });
+    else if (!CEL.lvl) L.push({ t: '🔑 Wynajmij piwnicę na osiedlu (5000 zł + 150 zł/dzień)', fn: () => { if (S.money < 5000) return toast('Za mało kasy'); S.money -= 5000; CEL.lvl = 1; CEL.rent = true; save(); showAlert('PIWNICA WYNAJĘTA', 'Wejście od klatki na osiedlu'); } }); } }
+}
+let CELR = null;
+function enterCellar(ret) {
+  if (interior) leaveInterior(); const L = CEL_LV[CEL.lvl], R2 = buildRoom('cel' + CEL.lvl, L.w, L.d, 'cellar');
+  CELR = R2; enterRoom(R2, ret, { cellar: true }); celBuildVis(); closePanels(); showAlert(L.nm, `${live().length}/${potCap()} roślin · laptop na biurku: sklep i ekipa`, 2500);
+}
+// ---------- wygląd piwnicy ----------
+let leafTex = null;
+function getLeafTex() { if (leafTex) return leafTex; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 120);
+  for (let k = -3; k <= 3; k++) { g.save(); g.rotate(k * 0.42); const L = 100 - Math.abs(k) * 18; g.beginPath(); g.moveTo(0, 0); for (let i = 0; i <= 10; i++) { const y = -L * i / 10, w = Math.sin(i / 10 * Math.PI) * L * 0.12 * (i % 2 ? 1.25 : 1); g.lineTo(w, y); } for (let i = 10; i >= 0; i--) { const y = -L * i / 10, w = Math.sin(i / 10 * Math.PI) * L * 0.12 * (i % 2 ? 1.25 : 1); g.lineTo(-w, y); } g.closePath(); g.fillStyle = '#3f8f3a'; g.fill(); g.strokeStyle = '#2b6b28'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -L); g.stroke(); g.restore(); }
+  leafTex = new THREE.CanvasTexture(c); leafTex.colorSpace = THREE.SRGBColorSpace; return leafTex; }
+const leafMat = () => new THREE.MeshStandardMaterial({ map: getLeafTex(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7 });
+let LEAF_M = null, DEAD_M = null;
+function plantMesh(P) {
+  const g = new THREE.Group(); if (!P?.s) return g; LEAF_M ??= leafMat(); DEAD_M ??= new THREE.MeshStandardMaterial({ map: getLeafTex(), alphaTest: 0.4, side: THREE.DoubleSide, color: 0x8a6a3a, roughness: 0.9 });
+  const st = P.p, h = 0.15 + st * 1.05, mat = P.dead ? DEAD_M : LEAF_M, stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.025, h, 6), std({ color: P.dead ? 0x7a5a2a : 0x4a7a2a })); stem.position.y = 0.42 + h / 2; g.add(stem);
+  const nL = 2 + Math.floor(st * 12); for (let i = 0; i < nL; i++) { const y = 0.45 + (i / nL) * h * 0.95, s = (0.18 + st * 0.32) * (1 - i / nL * 0.45), a = i * 2.4; const lf = new THREE.Mesh(new THREE.PlaneGeometry(s, s), mat); lf.position.set(Math.cos(a) * s * 0.35, y, Math.sin(a) * s * 0.35); lf.rotation.set(-0.9 + (P.dead ? 0.8 : 0), a, 0); lf.rotation.order = 'YXZ'; lf.rotation.y = -a + Math.PI / 2; g.add(lf); }
+  if (st > 0.55 && !P.dead) { const bc = STR_C[P.s] || 0x9bd16f, bm = std({ color: bc, roughness: 0.45, emissive: bc, emissiveIntensity: 0.08 }); const nb = Math.floor((st - 0.5) * 34); for (let i = 0; i < nb; i++) { const y = 0.55 + (0.35 + 0.65 * i / nb) * h, a = i * 1.9, r = 0.025 + st * 0.025, b = new THREE.Mesh(new THREE.SphereGeometry(r, 6, 5), bm); b.scale.y = 1.9; b.position.set(Math.cos(a) * 0.08, y, Math.sin(a) * 0.08); g.add(b); }
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.04 + st * 0.035, 8, 7), bm); top.scale.y = 2.6; top.position.y = 0.45 + h + 0.05; g.add(top); }
+  return g;
+}
+const potStage = P => !P?.s ? 'e' : P.dead ? 'd' : P.p >= 1 ? 'r' : String(Math.floor(P.p * 8));
+const potIcon = P => !P?.s ? '' : P.dead ? '☠' : P.p >= 1 ? '✂️' : P.pest ? '🐛' : P.w < 30 ? '💧' : P.n < 25 ? '🧪' : '';
+let celVis = null;
+function celLayout() { const L = CEL_LV[CEL.lvl], n = L.n, perRow = Math.max(2, Math.floor((L.w - 2.4) / 1.25)), rows = Math.ceil(n / perRow), out = []; for (let i = 0; i < n; i++) { const r = Math.floor(i / perRow), c = i % perRow, cnt = Math.min(perRow, n - r * perRow); out.push({ x: (c - (cnt - 1) / 2) * 1.25, z: -L.d / 2 + 1.3 + r * 1.7 }); } return { out, rows, perRow }; }
+function celBuildVis() {
+  const R2 = CELR; if (!R2) return; if (celVis) R2.g.remove(celVis.g); const g = new THREE.Group(), L = CEL_LV[CEL.lvl], U = CEL.up; R2.g.add(g); celVis = { g, pots: [], st: [] };
+  while (CEL.pots.length < L.n) CEL.pots.push({}); const { out, rows } = celLayout();
+  const potM = std({ color: 0x1a1a1a, roughness: 0.95 }), soilM = std({ color: 0x3b2a1a, roughness: 1 });
+  out.forEach((p, i) => { const pg = new THREE.Group(); pg.position.set(p.x, 0, p.z); const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.42, 14), potM); pot.position.y = 0.21; pg.add(pot); const soil = new THREE.Mesh(new THREE.CircleGeometry(0.28, 14), soilM); soil.rotation.x = -Math.PI / 2; soil.position.y = 0.415; pg.add(soil);
+    const pm = plantMesh(CEL.pots[i]); pg.add(pm); g.add(pg); celVis.pots.push({ g: pg, pm, stg: potStage(CEL.pots[i]), x: R2.x0 + p.x, z: R2.z0 + p.z, icon: '', spr: null }); });
+  // lampy nad rzędami
+  const lc = [0xb07cff, 0xd8b4ff, 0xfff4e0, 0xffffff][U.light];
+  for (let r = 0; r < rows; r++) { const z = -L.d / 2 + 1.3 + r * 1.7, lamp = new THREE.Mesh(new THREE.BoxGeometry(L.w - 2.2, 0.06, 0.5), new THREE.MeshStandardMaterial({ color: 0x111, emissive: lc, emissiveIntensity: U.light ? 2.2 : 1.2 })); lamp.position.set(0, R2.H - 0.55, z); g.add(lamp);
+    const pl = new THREE.PointLight(lc, U.light ? 3.2 : 2, 5, 1.5); pl.position.set(0, R2.H - 0.8, z); g.add(pl); for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.5), std({ color: 0x888 })); w.position.set(s * (L.w / 2 - 1.5), R2.H - 0.3, z); g.add(w); } }
+  if (U.light) { const amb = new THREE.PointLight(lc, 1.5, L.w * 1.4, 1.2); amb.position.set(0, R2.H - 0.4, 0); g.add(amb); }
+  // stanowiska przy drzwiach: biurko z laptopem, stół roboczy, suszarnia
+  const zF = L.d / 2 - 1.6, wood = std({ color: 0x6b4a2f, roughness: 0.6 }), metal = std({ color: 0x9aa3ad, metalness: 0.7, roughness: 0.35 });
+  const desk = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.75, 0.6), wood); desk.position.set(-L.w / 2 + 1.1, 0.375, zF); g.add(desk); const lap = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.02, 0.26), std({ color: 0x222 })); lap.position.set(-L.w / 2 + 1.1, 0.76, zF); g.add(lap); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.24), new THREE.MeshStandardMaterial({ color: 0x000, emissive: 0x2fd27a, emissiveIntensity: 1 })); scr.position.set(-L.w / 2 + 1.1, 0.89, zF - 0.13); scr.rotation.x = -0.25; g.add(scr);
+  const tbl = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 0.7), metal); tbl.position.set(L.w / 2 - 1.3, 0.4, zF); g.add(tbl); if (U.trim) { const tm = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.4, 14), std({ color: 0x2b6cb0, metalness: 0.5 })); tm.rotation.z = Math.PI / 2; tm.position.set(L.w / 2 - 1.7, 1.0, zF); g.add(tm); } if (U.pack) { const pm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.45), std({ color: 0xc0392b, metalness: 0.3 })); pm.position.set(L.w / 2 - 0.85, 1.02, zF); g.add(pm); }
+  const rack = new THREE.Group(); for (let k = 0; k < 4; k++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.03, 0.03), metal); bar.position.set(0, 1.2 + k * 0.35, 0); rack.add(bar); } if (U.dry) { const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2, 0.6), std({ color: 0xdcdcdc, transparent: true, opacity: 0.35 })); box.position.y = 1.3; rack.add(box); } rack.position.set(L.w / 2 - 0.35, 0, -L.d / 2 + 2.2); rack.rotation.y = Math.PI / 2; g.add(rack); celVis.rack = rack;
+  // sprzęt
+  if (U.water) { const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.1, 16), std({ color: 0x1f5fd1, roughness: 0.4 })); tank.position.set(-L.w / 2 + 0.6, 0.55, -L.d / 2 + 0.6); g.add(tank); const pipe = new THREE.Mesh(new THREE.BoxGeometry(L.w - 1.6, 0.04, 0.04), std({ color: 0x111 })); pipe.position.set(0, 0.48, -L.d / 2 + 0.9); g.add(pipe); }
+  if (U.feed) { const dz = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.5, 0.25), std({ color: 0xf2c94c })); dz.position.set(-L.w / 2 + 1.3, 0.25, -L.d / 2 + 0.5); g.add(dz); }
+  if (U.vent) { const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, L.w - 1, 14), metal); duct.rotation.z = Math.PI / 2; duct.position.set(0, R2.H - 0.2, -L.d / 2 + 0.3); g.add(duct); const flt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 14), std({ color: 0x333 })); flt.rotation.z = Math.PI / 2; flt.position.set(L.w / 2 - 0.6, R2.H - 0.2, -L.d / 2 + 0.3); g.add(flt); celVis.fan = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 6), std({ color: 0x777 })); celVis.fan.rotation.x = Math.PI / 2; celVis.fan.position.set(L.w / 2 - 0.3, R2.H - 0.6, 0); g.add(celVis.fan); }
+  if (U.co2) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.9, 12), std({ color: 0x2a9d5c, metalness: 0.4 })); b.position.set(L.w / 2 - 0.4, 0.45, -L.d / 2 + 0.5); g.add(b); }
+  if (U.cut) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, L.d - 2.4), std({ color: 0xf39c12, metalness: 0.4 })); arm.position.set(0, R2.H - 0.35, -0.6); g.add(arm); celVis.robot = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.4, 0.25), std({ color: 0xf39c12 })); celVis.robot.position.set(0, R2.H - 0.6, -0.6); g.add(celVis.robot); }
+  if (U.cam) for (const [x, z] of [[-1, -1], [1, 1]]) { const cm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.25), std({ color: 0xeeeeee })); cm.position.set(x * (L.w / 2 - 0.3), R2.H - 0.2, z * (L.d / 2 - 0.3)); g.add(cm); const led = new THREE.Mesh(new THREE.SphereGeometry(0.025), new THREE.MeshBasicMaterial({ color: 0xff0000 })); led.position.set(x * (L.w / 2 - 0.3), R2.H - 0.25, z * (L.d / 2 - 0.42)); g.add(led); }
+  celVis.desk = [R2.x0 - L.w / 2 + 1.1, R2.z0 + zF]; celVis.table = [R2.x0 + L.w / 2 - 1.3, R2.z0 + zF];
+  celWorkersVis(); celVisUpdate(true);
+}
+function celWorkersVis() {
+  if (!celVis) return; for (const w of celVis.workers || []) celVis.g.remove(w.p.g); celVis.workers = []; const L = CEL_LV[CEL.lvl], zF = L.d / 2 - 1.6;
+  const spot = { gardener: [0, 0], trimmer: [L.w / 2 - 1.3, zF - 0.75], packer: [L.w / 2 - 0.6, zF - 0.75], guard: [-0.9, L.d / 2 - 0.8] };
+  for (const [r, w] of Object.entries(CR.staff)) { if (!w || w.sick) continue; const p = makePed(); const [x, z] = spot[r]; p.g.position.set(x, 0.01, z); p.g.rotation.y = r === 'guard' ? Math.PI : 0; const s = labelSprite(ROLES[r].e + ' ' + w.n, '#fff', 'rgba(0,0,0,.6)', 0.22); s.position.y = 2.0; p.g.add(s); celVis.g.add(p.g); celVis.workers.push({ r, p, t: Math.random() * 10 }); }
+}
+function celVisUpdate(force) {
+  if (!celVis) return; celVis.pots.forEach((V, i) => { const P = CEL.pots[i], stg = potStage(P); if (force || stg !== V.stg) { V.g.remove(V.pm); V.pm = plantMesh(P); V.g.add(V.pm); V.stg = stg; }
+    const ic = potIcon(P); if (ic !== V.icon) { if (V.spr) V.g.remove(V.spr); V.spr = null; V.icon = ic; if (ic) { V.spr = labelSprite(ic, '#fff', 'rgba(0,0,0,.55)', 0.22); V.spr.position.y = 1.75; V.g.add(V.spr); } } });
+  if (celVis.rack) { const n = CEL.wet.length; if (celVis.rack.userData.n !== n) { celVis.rack.userData.n = n; celVis.rack.children.filter(c => c.userData.bud).forEach(c => celVis.rack.remove(c)); for (let k = 0; k < Math.min(12, n * 3); k++) { const b = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 6), std({ color: 0x6b8f3a })); b.rotation.x = Math.PI; b.position.set(-0.6 + (k % 6) * 0.24, 1.05 + Math.floor(k / 6) * 0.35, 0); b.userData.bud = 1; celVis.rack.add(b); } } }
+}
+function celAnim(dt) {
+  if (!celVis) return; const t = performance.now() / 1000; if (celVis.fan) celVis.fan.rotation.y += dt * 12; if (celVis.robot) celVis.robot.position.x = Math.sin(t * 0.6) * (CEL_LV[CEL.lvl].w / 2 - 1.5);
+  for (const W of celVis.workers || []) { if (W.r === 'gardener') { W.t += dt * 0.25; const L = celLayout().out, k = Math.floor(W.t) % L.length, a = L[k], b = L[(k + 1) % L.length], f = W.t % 1; const x = a.x + (b.x - a.x) * f, z = a.z + 0.75 + (b.z - a.z) * f; W.p.g.rotation.y = Math.atan2(b.x - a.x, (b.z - a.z) || 0.001); W.p.g.position.set(x, 0.01, z); animPerson(W.p, f < 0.7 ? 1.4 : 0, dt); } else animPerson(W.p, 0, dt, W.r === 'guard' ? 'walk' : 'wave'); }
+}
+// ---------- interakcje w piwnicy ----------
+function cellarPrompts(L) {
+  if (!interior?.cellar || !celVis) return; const fx = foot.x, fz = foot.z;
+  if (Math.hypot(fx - celVis.desk[0], fz - celVis.desk[1]) < 1.6) L.push({ t: '💻 Laptop: sklep, ekipa, rozbudowa', fn: () => celPanel() });
+  if (Math.hypot(fx - celVis.table[0], fz - celVis.table[1]) < 1.8) { const dry = CEL.dry.reduce((a, b) => a + b.g, 0);
+    if (dry > 0.5) L.push({ t: `✂️ Trymuj (${Math.round(dry)} g suszu)`, hold: 2.5, ht: 'Trymuję…', fn: () => { let left = 25; while (left > 0 && CEL.dry.length) { const b = CEL.dry[0], g = Math.min(b.g, left); b.g -= g; left -= g; CEL.trimQ = (CEL.trimQ * CEL.trim + b.q * g) / (CEL.trim + g || 1); CEL.trim += g; if (b.g <= 0.01) CEL.dry.shift(); } toast('✂️ Wytrymowane'); } });
+    if (CEL.trim > 0.5) L.push({ t: `📦 Zapakuj (${Math.round(CEL.trim)} g)`, hold: 2, ht: 'Pakuję…', fn: () => { const g = Math.min(CEL.trim, 40); celPack(g); toast(`📦 Zapakowano ${Math.round(g)} g · towar razem ${Math.round(GW.g)} g`); save(); } }); }
+  let best = null, bd = 1.05; celVis.pots.forEach((V, i) => { const d = Math.hypot(fx - V.x, fz - V.z); if (d < bd) { bd = d; best = i; } }); if (best === null) return; const P = CEL.pots[best];
+  if (!P.s) L.push({ t: '🌱 Posadź tutaj', fn: () => showChoice('Co sadzisz?', 'Wybierz odmianę – nasiona kupujesz od ręki', STRAINS.map(s => ({ t: `${s.n} ${'★'.repeat(s.q)} · ${fmtMoney(s.seed)}`, c: s.lvl > curLvl() ? '' : 'g', fn: () => { if (s.lvl > curLvl()) return toast('Odmiana od poziomu ' + s.lvl); if (S.money < s.seed) return toast('Za mało kasy'); S.money -= s.seed; Object.assign(P, { s: s.id, p: 0, w: 100, n: 100, h: 100, dead: false, pest: 0 }); celVisUpdate(); sfxNoise(0.3, 600, 0.06); save(); } })).concat([{ t: 'Anuluj' }])) });
+  else if (P.dead) L.push({ t: '🗑️ Wyrzuć uschniętą roślinę', hold: 1, ht: 'Sprzątam…', fn: () => { Object.assign(P, { s: null, dead: false, p: 0 }); celVisUpdate(); } });
+  else { const S0 = STRAINS.find(s => s.id === P.s);
+    if (P.p >= 1) L.push({ t: `✂️ Zetnij ${S0.n}`, hold: 2, ht: 'Ścinam…', fn: () => { celHarvest(P); celVisUpdate(); save(); } });
+    if (P.w < 70 && !CEL.up.water) L.push({ t: `💧 Podlej (woda ${Math.round(P.w)}%)`, hold: 1, ht: 'Podlewam…', fn: () => { P.w = 100; sfxNoise(0.5, 1400, 0.05); celVisUpdate(); } });
+    if (P.n < 60 && !CEL.up.feed) L.push({ t: `🧪 Nawóź · 20 zł (nawóz ${Math.round(P.n)}%)`, fn: () => { if (S.money < 20) return toast('Za mało kasy'); S.money -= 20; P.n = 100; celVisUpdate(); } });
+    if (P.pest) L.push({ t: '🧴 Opryskaj na szkodniki · 30 zł', hold: 1.2, ht: 'Pryskam…', fn: () => { if (S.money < 30) return toast('Za mało kasy'); S.money -= 30; P.pest = 0; celVisUpdate(); } });
+    if (!L.length || L.length < 2) L.push({ t: `ℹ️ ${S0.n}: ${Math.round(P.p * 100)}% · zdrowie ${Math.round(P.h)}%`, fn: () => toast(`💧 ${Math.round(P.w)}% · 🧪 ${Math.round(P.n)}% · ${P.pest ? '🐛 szkodniki' : 'bez szkodników'}`) }); }
+}
+// ---------- laptop w piwnicy: zarządzanie ----------
+let celTab = 'ov';
+function celPanel(tab) { if (tab) celTab = tab; const U = CEL.up, W = CR.staff, L = CEL_LV[CEL.lvl];
+  const tabs = `<div class="tabs">${[['ov', '📊 Przegląd'], ['eq', '🛠️ Sprzęt'], ['crew', '👥 Ekipa'], ['big', '🏗️ Rozbudowa']].map(([k, n]) => `<button class="${k === celTab ? 'on' : ''}" data-cpt="${k}">${n}</button>`).join('')}</div>`; let b = '';
+  const wet = CEL.wet.reduce((a, x) => a + x.g, 0), dry = CEL.dry.reduce((a, x) => a + x.g, 0);
+  if (celTab === 'ov') b = `<div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0">${[['🌱 Rośliny', live().length + '/' + potCap()], ['💦 Suszy się', Math.round(wet) + ' g'], ['🍂 Susz', Math.round(dry) + ' g'], ['✂️ Wytrymowane', Math.round(CEL.trim) + ' g'], ['📦 Gotowy towar', Math.round(GW.g) + ' g'], ['⭐ Jakość', (GW.q || 0).toFixed(1)], ['⚡ Prąd/dzień', fmtMoney(CEL.bill || 0)], ['🔥 Gorąco', GW.heat > 70 ? 'BARDZO' : GW.heat > 40 ? 'średnio' : 'spokój']].map(([k, v]) => `<div style="flex:1 0 44%;background:#ffffff0d;border-radius:10px;padding:8px"><div class="muted" style="font-size:11px">${k}</div><b>${v}</b></div>`).join('')}</div>
+    <p class="muted">Rośliny ➜ ścinasz ➜ suszą się same ➜ trymujesz i pakujesz przy stole (albo robią to maszyny i ludzie). Gotowy towar sprzedajesz klientom z telefonu, dilerom albo na ulicy.</p><h3>Dziennik</h3><div class="list">${CEL.log.slice(0, 10).map(l => `<div class="it"><div class="d" style="color:${l.g ? '#7ee2a8' : '#ffb4a8'}">D${l.d} ${String(l.h).padStart(2, '0')}:00 · ${esc(l.t)}</div></div>`).join('') || '<p class="muted">Pusto.</p>'}</div>`;
+  else if (celTab === 'eq') b = `<p class="muted">Zamawiasz przez internet, kurier przywozi od razu. Część sprzętu zwiększa rachunek za prąd.</p><div class="list">${Object.entries(UPG).map(([k, u]) => { const cur = U[k], nx = u.lv[cur + 1]; return `<div class="it"><div><div class="n">${u.e} ${u.n}${cur ? ` <span class="chip">${u.lv[cur][0]}</span>` : ''}</div><div class="d">${u.d}${nx ? '<br>Następne: ' + nx[0] : '<br>Maksymalny poziom'}</div></div>${nx ? `<button class="btn y" data-up="${k}">${fmtMoney(nx[1])}</button>` : ''}</div>`; }).join('')}</div>`;
+  else if (celTab === 'crew') { b = `${CEL.req.length ? `<h3>Prośby</h3>${CEL.req.map((q, i) => { const w = W[q.r]; return w ? `<div class="it"><div><div class="n">${ROLES[q.r].e} ${esc(w.n)} chce podwyżki</div><div class="d">z ${fmtMoney(w.pay)} na ${fmtMoney(q.pay)}/dzień</div></div><button class="btn y" data-rq="${i}:1">Daj</button><button class="btn" data-rq="${i}:0">Odmów</button></div>` : ''; }).join('')}` : ''}
+    <div class="list">${Object.entries(ROLES).map(([r, R]) => { const w = W[r]; return `<div class="it" style="display:block"><div class="n">${R.e} ${R.n}</div><div class="d">${R.d}</div>${w ? `<div class="d" style="margin-top:4px"><b>${esc(w.n)}</b> ${'★'.repeat(w.sk)}${'☆'.repeat(5 - w.sk)} · ${fmtMoney(w.pay)}/dzień · morale ${Math.round(w.mor)}%${w.sick ? ' · 🤒 chory' : ''}</div>${r === 'gardener' ? `<div class="row" style="flex-wrap:wrap;gap:4px;margin-top:6px">${[null, ...STRAINS].map(s => `<button class="btn ${w.auto === (s?.id || undefined) || (!s && !w.auto) ? 'y' : ''}" data-ga="${s?.id || ''}" style="font-size:11px;padding:5px 8px">${s ? 'Sadzi: ' + s.n : 'Nie sadzi sam'}</button>`).join('')}</div>` : ''}<div class="row" style="margin-top:6px"><button class="btn" data-bn="${r}">🎁 Premia ${fmtMoney(w.pay)}</button><button class="btn r" data-fr="${r}">Zwolnij</button></div>`
+      : `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${celCands(r).map((c, i) => `<button class="btn" data-hi="${r}:${i}">${esc(c.n)} ${'★'.repeat(c.sk)} · ${fmtMoney(c.pay)}/d</button>`).join('')}</div>`}</div>`; }).join('')}</div><p class="muted">Ludzie nabierają doświadczenia i awansują. Niskie morale = prośby o podwyżki, podbieranie towaru, a w końcu odejście. Premia poprawia morale.</p>`; }
+  else { const nx = CEL_LV[CEL.lvl + 1]; b = `<div class="it"><div><div class="n">Teraz: ${L.nm}</div><div class="d">${potCap()} miejsc na rośliny${CEL.rent ? ' · piwnica wynajęta' : ''}</div></div></div>${nx ? `<div class="it"><div><div class="n">🏗️ ${nx.nm}</div><div class="d">${nx.n} miejsc · większa przestrzeń, więcej lamp</div></div><button class="btn y" data-big>${fmtMoney(nx.cost)}</button></div>` : '<p class="muted">Masz największą piwnicę w mieście.</p>'}${CEL.rent && S.houses.length ? '<p class="muted">Masz dom – możesz przestać wynajmować i schodzić do piwnicy z domu.</p><button class="btn" data-unrent>Zrezygnuj z wynajmu</button>' : ''}`; }
+  sh(`<h2>🌿 Piwnica · laptop</h2>${tabs}${b}`); const q = s => $('shBody').querySelectorAll(s), R = () => celPanel();
+  q('[data-cpt]').forEach(x => x.onclick = () => celPanel(x.dataset.cpt));
+  q('[data-up]').forEach(x => x.onclick = () => { const k = x.dataset.up, nx = UPG[k].lv[U[k] + 1]; if (S.money < nx[1]) return toast('Za mało kasy'); S.money -= nx[1]; U[k]++; celLog(`🛠️ Zamontowano: ${nx[0]}`, 1); celBuildVis(); sfxCash(); save(); R(); });
+  q('[data-hi]').forEach(x => x.onclick = () => { const [r, i] = x.dataset.hi.split(':'), c = celCands(r)[+i]; W[r] = { ...c, mor: 75, xp: 0 }; CEL.cands[r] = null; celLog(`🤝 Zatrudniono: ${c.n} (${ROLES[r].n})`, 1); dialog([[c.n, pick(['Dzień dobry szefie, biorę się do roboty.', 'Spoko, nikomu nic nie mówię.', 'Za te pieniądze? Dobra, wchodzę.']), ROLES[r].e]], { block: false }); celWorkersVis(); save(); R(); });
+  q('[data-fr]').forEach(x => x.onclick = () => { const w = W[x.dataset.fr]; W[x.dataset.fr] = null; celLog(`👋 Zwolniono: ${w.n}`); if (Math.random() < 0.2) { GW.heat += 10; celLog('😠 Zwolniony pracownik coś za dużo gada na mieście…'); } celWorkersVis(); save(); R(); });
+  q('[data-bn]').forEach(x => x.onclick = () => { const w = W[x.dataset.bn]; if (S.money < w.pay) return toast('Za mało kasy'); S.money -= w.pay; w.mor = Math.min(100, w.mor + 25); toast(`🎁 ${w.n}: „Dzięki szefie!”`); save(); R(); });
+  q('[data-ga]').forEach(x => x.onclick = () => { W.gardener.auto = x.dataset.ga || undefined; save(); R(); });
+  q('[data-rq]').forEach(x => x.onclick = () => { const [i, ok] = x.dataset.rq.split(':').map(Number), rq = CEL.req[i], w = W[rq.r]; CEL.req.splice(i, 1); if (w) { if (ok) { w.pay = rq.pay; w.mor = Math.min(100, w.mor + 30); } else w.mor = Math.max(0, w.mor - 20); } save(); R(); });
+  if ($('shBody').querySelector('[data-big]')) $('shBody').querySelector('[data-big]').onclick = () => { const nx = CEL_LV[CEL.lvl + 1]; if (S.money < nx.cost) return toast('Za mało kasy'); S.money -= nx.cost; CEL.lvl++; save(); closePanels(); showAlert('ROZBUDOWA!', nx.nm + ' – ' + nx.n + ' miejsc'); enterCellar(interior.ret); };
+  if ($('shBody').querySelector('[data-unrent]')) $('shBody').querySelector('[data-unrent]').onclick = () => { CEL.rent = false; save(); R(); };
+}
+function celCands(r) { CEL.cands ??= {}; if (CEL.cands[r]?.day === S.day) return CEL.cands[r].list; const list = [1, 2, 3].map(() => { const sk = 1 + Math.floor(Math.random() ** 1.8 * 3); return { n: pick(NAMES_W[r]), sk, pay: Math.round(ROLES[r].pay * (0.8 + sk * 0.35)) }; }); CEL.cands[r] = { day: S.day, list }; return list; }
+// ---------- telefon: tylko klienci i podgląd z kamer ----------
+function phoneGrow(tab = 'sell') {
+  const tabs = `<div class="tabs">${[['sell', '💬 Klienci'], ['cam', '📹 Kamery'], ['crew', '🧢 Dilerzy']].map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-tb="${k}">${n}</button>`).join('')}</div>`; let body = '';
+  if (tab === 'sell') body = `<p class="muted">Towar w woreczkach: <b>${Math.round(GW.g)} g</b>${GW.g ? ' · jakość ' + '★'.repeat(Math.round(GW.q)) : ''}. Klienci piszą, gdy masz towar. Dowieź na miejsce i sprzedaj. Uwaga na tajniaków.</p><div class="list">${GW.orders?.length ? GW.orders.map((o, i) => `<div class="it"><div><div class="n">${esc(o.who)} · ${o.g} g</div><div class="d">${esc(o.place)} · płaci ${fmtMoney(o.pay)}</div></div><button class="btn y" data-or="${i}">GPS</button></div>`).join('') : '<p class="muted">Na razie cisza.</p>'}</div>`;
+  else if (tab === 'cam') body = !CEL.lvl ? '<p class="muted">Nie masz piwnicy. Kup dom i przygotuj w nim piwnicę albo wynajmij piwnicę na osiedlu (Mieszkanie na Osiedlu).</p>' : !CEL.up.cam ? '<p class="muted">Zamontuj kamery (laptop w piwnicy → Sprzęt), żeby podglądać rośliny z telefonu.</p>' : `<div class="list">${CEL.pots.slice(0, potCap()).map((P, i) => { if (!P.s) return `<div class="it"><div class="d">Doniczka ${i + 1}: pusta</div></div>`; const S0 = STRAINS.find(s => s.id === P.s); return `<div class="it"><div><div class="n">${potIcon(P) || '🌿'} ${S0.n}</div><div class="bar" style="height:6px;margin:4px 0;width:160px"><i style="width:${Math.round(P.p * 100)}%;background:${P.dead ? '#a33' : P.h < 50 ? '#ff9f43' : '#2fd27a'}"></i></div><div class="d">${P.dead ? 'Uschła' : P.p >= 1 ? 'Gotowa do ścięcia' : Math.round(P.p * 100) + '% · zdrowie ' + Math.round(P.h) + '%'}</div></div></div>`; }).join('')}</div><p class="muted">Suszy się ${Math.round(CEL.wet.reduce((a, x) => a + x.g, 0))} g · susz ${Math.round(CEL.dry.reduce((a, x) => a + x.g, 0))} g · wytrymowane ${Math.round(CEL.trim)} g</p>`;
+  else body = growCrewHTML();
+  $('phBody').innerHTML = `${back}<h2>Plantacja</h2>${tabs}${body}`; bindBack(); const R = () => phoneGrow(tab);
+  if (tab === 'crew') bindGrowCrew(R);
+  $('phBody').querySelectorAll('[data-tb]').forEach(b => b.onclick = () => phoneGrow(b.dataset.tb));
+  $('phBody').querySelectorAll('[data-or]').forEach(b => b.onclick = () => { const o = GW.orders[+b.dataset.or]; setGPS({ x: o.x, z: o.z, name: o.who }); closePanels(); toast('Klient czeka: ' + o.place); });
+}
+function growCrewHTML() { const C = CR; return `<h3>🧢 Dilerzy (${C.dealers.length}/3)</h3><p class="muted">Co godzinę gry sprzedają po kilka gramów na mieście i biorą 20% działki + dniówkę. Mogą wpaść w ręce policji.</p><div class="list">${C.dealers.map((d, i) => `<div class="it"><div><div class="n">${esc(d.n)} ${'★'.repeat(d.sk)}</div><div class="d">${fmtMoney(d.w)}/dzień · sprzedał ${d.sold} g</div></div><button class="btn" data-df="${i}">Zwolnij</button></div>`).join('')}</div>${C.dealers.length < 3 ? '<button class="btn y" data-dh>Zatrudnij dilera</button>' : ''}`; }
+function bindGrowCrew(R) { const C = CR, q = s => $('phBody').querySelectorAll(s);
+  q('[data-dh]').forEach(b => b.onclick = () => { const sk = 1 + (Math.random() * 3 | 0); C.dealers.push({ n: pick(['Seba', 'Dawidek', 'Mały Kamil', 'Łysy', 'Patryk z bloku', 'Kuzyn Marcin']) + ' ' + pick(['„Szybki”', '„Cichy”', '„Tygrys”', '']), sk, w: 300 + sk * 70, sold: 0, earned: 0 }); save(); R(); });
+  q('[data-df]').forEach(b => b.onclick = () => { C.dealers.splice(+b.dataset.df, 1); save(); R(); }); }
 
 // =================== INTRO, MENU GŁÓWNE, PAUZA, USTAWIENIA, ZAPISY, JAK GRAĆ ===================
 const SLOT_KEY = n => 'tikcity.slot.' + n;
@@ -5941,8 +6228,10 @@ function studioSplash(next) {
 }
 
 // =================== CHANGELOG ===================
-const GAME_VER = '12.3';
+const GAME_VER = '12.5';
 const CHANGELOG = [
+  { v: '12.5', t: 'Hugo i HUGO coin', e: '💋', items: ['💋 W kasynie pojawiła się Hugo – właścicielka Kasyna Royal. Chodzi po sali, rzuca tekstami i rozdaje żetony, jeśli dobrze z nią pogadasz', '🪙 Hugo ogłasza wejście na giełdę – HUGO coin jest w aplikacji Krypto', '🚓 Pościgi uczciwsze: radiowozy nie są już szybsze od twojego auta, rozbijają się przy mocnych zderzeniach', '🎨 Lakiernia w warsztatach: przemaluj auto i zmień tablice, gdy policja cię nie widzi', '🤝 Przy zatrzymaniu (do ★★★) możesz spróbować łapówki', '❓ Rzadkie wydarzenia od nowa: karta z opisem, cel w panelu, „Prowadź mnie” na GPS; złodziej ucieka po mieście, a torebkę możesz oddać albo zatrzymać', '🗺️ Duża mapa: przybliżanie (＋/－, dwa palce, kółko myszy) i przesuwanie palcem, ikonki dla wszystkiego', '⚙️ W ustawieniach można wyłączyć strzałki nawigacji na drodze', '🔤 Napisy w telefonie (np. księgowość w Finansach) nie wychodzą już poza ramki'] },
+  { v: '12.4', t: 'Piwniczka', e: '🌿', items: ['🌿 Uprawa od nowa: tylko w piwnicy pod własnym domem albo w wynajętej piwnicy na osiedlu – sadzisz, podlewasz, nawozisz, opryskujesz i ścinasz na miejscu, a rośliny rosną na twoich oczach', '🌬️ Pełny proces: ścinanie → suszenie → trymowanie → pakowanie w woreczki', '🛠️ 11 ulepszeń: lampy LED, automatyczne podlewanie, dozownik nawozów, wentylacja z filtrem, CO₂, robot tnący, suszarnia, trymer, pakowarka, kamery, fotowoltaika', '🏗️ 4 poziomy piwnicy: od 4 do 20 roślin', '👥 Ekipa: ogrodnik, trymer, pakowacz i ochroniarz – pracują na twoich oczach, awansują, proszą o podwyżki, czasem podbierają towar albo chorują', '⚡ Rachunki za prąd, zapach i energetyka – za duża uprawa ściąga uwagę, a nalot policji zabiera wszystko', '📹 Telefon pokazuje tylko klientów, dilerów i podgląd z kamer', '📍 Nowy znacznik celu na ziemi (koło ze strzałką) – przy kurierce widać, pod które drzwi podejść', '💡 Nowy wygląd Side Hustle', '⚽ DreamBet: pasek z dyscyplinami przewija się płynnie', '🎙️ Zapowiedzi DJ wyłączone'] },
   { v: '12.3', t: 'Dream Radio', e: '📻', items: ['📻 Nowy odtwarzacz radia: karty stacji z logo, wizualizer muzyki na żywo, pasek utworu, polubione utwory do ponownego odsłuchu, ulubione stacje', '🎙️ Zapowiedzi DJ: radio mówi, co gra, pozdrawia kierowców i ostrzega przed pościgami', '🎚️ Korektor: płasko, bass boost, wokal, nocny i „Kanciak”', '🔊 Wyrównana głośność stacji – Rock Garaż już nie urywa uszu', '🚗 Mini-odtwarzacz w aucie: stuknij ⏭, żeby zmienić stację (na klawiaturze , i .)', '🚕 Klient taxi zawsze stoi na chodniku z żółtym kółkiem i mówi z sensem – zależnie od tego, dokąd jedzie', '🧭 Trasa GPS na minimapie wyraźna: neonowa z obwódką, nie ginie na żółtych i białych drogach', '💡 Reflektory nie znikają już nagle z drogi i działają też w kradzionym aucie'] },
   { v: '12.2', t: 'DreamBet – bukmacher', e: '⚽', items: ['⚽ Nowa aplikacja DreamBet (Telefon → Rozrywka): piłka nożna, koszykówka, tenis, MMA, wyścigi konne, e-sport i żużel', '● Zakłady na żywo z wynikiem minuta po minucie i kursami, które zmieniają się w trakcie meczu', '🧩 Kupony pojedyncze i AKO, cash out, podatek 12% jak w Polsce', '🐎 Gonitwy oglądasz na żywo w aplikacji', '🎁 Codzienne promocje: dzień bez podatku, gorące kursy, superkurs, bonus AKO, cashback, freebety, gala MMA bez ryzyka', '🏆 Typer dnia: darmowy konkurs – 5/5 trafień to 5000 zł', '🛑 Odpowiedzialna gra: limity wpłat i przerwa od zakładów', '🔧 Poprawki: krzyżyk w changelogu, mniejsze strzałki nawigacji, licznik paliwa wyżej'] },
   { v: '12.1', t: 'Kasyno Royal 2.0', e: '🎰', items: ['🎰 Automaty od nowa: prawdziwe bębny z rozmyciem w ruchu, odbiciem przy zatrzymaniu, liniami wygranych, żarówkami i animacją wielkiej wygranej', '🎡 Ruletka z prawdziwym kołem: kulka krąży, odbija się i wpada w kieszeń, a żetony stawiasz na stole jak w kasynie', '🃏 Blackjack na suknie z nadrukiem, prawdziwe karty z rozdawaniem i żetony', '🏛️ Wnętrze kasyna: kolumny, kryształowe żyrandole, bar, nowe szafy automatów, krzesła i stołki (koniec siedzenia na powietrzu), dywany już nie migają', '🚪 Przycisk WYSIĄDŹ/WSIĄDŹ przy pedałach', '☀️ W Dream City już nigdy nie pada', '📍 Znaczniki misji nie chowają się już w budynkach', '📜 Ten changelog!'] },
@@ -6017,17 +6306,18 @@ function ovSettings() {
   ov(`<h2>⚙️ Ustawienia</h2><h3>Grafika</h3><div class="row">${Object.keys(QL).map(k => `<button class="btn ${QN === k ? 'y' : ''}" data-q="${k}">${{ niska: 'Niska', srednia: 'Średnia', wysoka: 'Wysoka', ultra: 'Ultra' }[k]}</button>`).join('')}</div><p class="muted">Słabszy telefon albo gra się tnie? Wybierz Niską lub Średnią. Zmiana przeładuje grę (postęp jest zapisany).</p>
   <h3>Dźwięk</h3>${sl('stMus', 'Muzyka', +$('vol').value)}${sl('stAmb', 'Otoczenie', S.ambVol ?? 60)}${sl('stCar', 'Silnik i auta', S.carVol ?? 100)}
   <h3>Sterowanie</h3>${sl('stSens', 'Czułość kamery', Math.round((S.camSens ?? 1) * 50), 100)}
-  <h3>Ekran</h3><div class="row"><button class="btn ${S.showChat ? 'y' : ''}" id="stChat">Powiadomienia z boku: ${S.showChat ? 'WŁ' : 'WYŁ'}</button></div>`);
+  <h3>Ekran</h3><div class="row"><button class="btn ${S.showChat ? 'y' : ''}" id="stChat">Powiadomienia z boku: ${S.showChat ? 'WŁ' : 'WYŁ'}</button><button class="btn ${!S.navOff ? 'y' : ''}" id="stNav">Strzałki nawigacji na drodze: ${S.navOff ? 'WYŁ' : 'WŁ'}</button></div>`);
   $('ovUI').querySelectorAll('[data-q]').forEach(b => b.onclick = () => { try { localStorage.setItem('miastoLive.q', b.dataset.q); sessionStorage.setItem('tc.auto', running ? 'load' : 'menu'); } catch (e) { } savePos(); save(); location.reload(); });
   const bindS = (id, fn) => { $(id).oninput = e => { $(id + 'V').textContent = e.target.value; fn(+e.target.value); }; $(id).onchange = () => save(); };
   bindS('stMus', v => { $('vol').value = v; applyVol(); }); bindS('stAmb', v => { S.ambVol = v; ambSetVol(); }); bindS('stCar', v => S.carVol = v); bindS('stSens', v => S.camSens = Math.max(0.2, v / 50));
+  $('stNav').onclick = () => { S.navOff = !S.navOff; save(); ovSettings(); };
   $('stChat').onclick = () => { S.showChat = !S.showChat; $('chat').style.display = S.showChat ? '' : 'none'; save(); ovSettings(); };
 }
 const HELP = [
   ['Witaj', `<p><b>DREAM CITY</b> to otwarty świat, w którym budujesz życie od zera. Przyjeżdżasz do miasta ze starym Kanciakiem od wujka i 5000 zł. Co dalej – zależy od ciebie.</p><p>Możesz iść uczciwą drogą: taxi, kurierka, zlecenia, własne biznesy, nieruchomości i inwestycje. Możesz też wejść w półświatek: napady, plantacja, interesy z gangsterami. Każda droga daje inne pieniądze i inne ryzyko.</p><p><b>Cel?</b> Zostać najbogatszym i najbardziej wpływowym człowiekiem w Dream City – kupić wymarzone auta, domy, firmy i nie skończyć za kratkami.</p>`],
   ['Sterowanie', `<p><b>Gałka</b> po lewej: skręcanie w aucie i chodzenie pieszo.</p><p><b>GAZ / HAMULEC</b> po prawej (hamulec przytrzymany = wsteczny). <b>RĘCZNY</b> do driftu, <b>KLAKSON</b> – przytrzymaj.</p><p>Pieszo: <b>BIEGNIJ</b> po prawej. Przeciągnij palcem po ekranie, żeby obrócić kamerę – podczas marszu sama wraca za plecy.</p><p><b>Menu</b> (prawy górny róg, pod mapą): wsiadanie/wysiadanie, widok z kabiny, muzyka, <b>plecak</b>, telefon, mapa. <b>⏸</b> u góry – pauza, zapisy i ustawienia.</p><p>Żółte przyciski pojawiające się na dole to akcje w pobliżu: wejdź, kup, porozmawiaj, odbierz.</p><p>Na komputerze: <kbd>W A S D</kbd> jazda, <kbd>Spacja</kbd> ręczny, <kbd>H</kbd> klakson, <kbd>E</kbd> akcja, <kbd>I</kbd> plecak, <kbd>P</kbd> telefon.</p><p>Gdy masz ustawiony cel w GPS, na drodze przed autem pojawiają się <b>strzałki</b>: niebieskie – jedź, żółte – zwolnij, czerwone – hamuj przed zakrętem.</p>`],
   ['Zarabianie', `<p><b>Zlecenia</b> (telefon): 45 misji z historiami i scenkami. Niektóre wymagają gotówki lub poziomu.</p><p><b>Taxi</b> i <b>Kurier</b>: stała praca – wozisz ludzi i paczki.</p><p><b>Biznesy</b>: myjnia, kebab, klub. Zatrudniasz ludzi, ustawiasz ceny, menadżer pilnuje kasy.</p><p><b>Nieruchomości</b>: kupujesz mieszkania i lokale, dostajesz czynsz codziennie.</p><p><b>Auta z eksportu</b>: kupujesz tanio za granicą, naprawiasz, sprzedajesz z zyskiem.</p><p><b>Inwestycje</b>: maile z ofertami od artystów, startupów, restauratorów. <b>Krypto</b>: giełda z memecoinami i dźwignią.</p><p><b>Kasyno</b>: automaty, ruletka, blackjack i turnieje z innymi graczami (zapisy w aplikacji Turnieje).</p><p><b>DreamBet</b> (telefon → Rozrywka): bukmacher ze sportem, e-sportem, MMA, żużlem i wyścigami konnymi. Wpłacasz na konto, stawiasz kupony pojedyncze albo AKO, także na żywo. Codziennie są inne promocje i darmowy Typer dnia. Pamiętaj: bukmacher zawsze ma przewagę.</p><p><b>Licytacje magazynów</b> przy Magazynie Portowym (9:00–18:00): licytujesz zawartość cudzych boksów w ciemno, widzisz tylko to, co z progu. Potem sprzedajesz w lombardzie albo z ogłoszeń.</p><p><b>Side Hustle</b> (telefon → Praca): automaty z przekąskami i kawą (dowozisz towar, odbierasz utarg, naprawiasz awarie), kanał z shortami, wdrożenia AI i strony WWW dla firm. Klienci chcą poprawek, coś się psuje, ktoś nie płaci – jak w prawdziwym życiu.</p>`],
-  ['Ryzyko i policja', `<p><b>Napady</b> (od bankomatu po bank) wymagają narzędzi z Czarnego rynku, czasem ekipy, IQ albo siły. Po napadzie trzeba uciec policji – złapany traci łup i trafia do więzienia.</p><p><b>Plantacja</b> i <b>Warsztat</b>: towar sprzedajesz na ulicy, klientom i gangsterom. Uważaj na tajniaków.</p><p>Brudna kasa i drogi majątek bez pokrycia w dochodach przyciągają <b>skarbówkę</b>. Pierz pieniądze w pralniach, płać podatki albo… dogaduj się. Łapówka, szantaż czy prawnik – każda opcja ma swoje ryzyko.</p><p><b>Pościgi</b> mają poziomy ★. Im dłużej uciekasz i im więcej rozwalasz, tym więcej policji: od jednego radiowozu, przez manewry PIT i <b>blokady z kolczatkami</b> (★3), po <b>helikopter</b> (★4) i szybkie nieoznakowane auta (★5). Gdy zgubisz radiowozy, zaczynają cię szukać w czerwonym kręgu na mapie. Wyjedź z niego i przeczekaj albo schowaj auto w garażu, myjni czy warsztacie. Potrącenie przechodnia też może ściągnąć policję.</p><p>Z więzienia możesz uciec w minigrze z kopaniem tunelu.</p>`],
+  ['Ryzyko i policja', `<p><b>Napady</b> (od bankomatu po bank) wymagają narzędzi z Czarnego rynku, czasem ekipy, IQ albo siły. Po napadzie trzeba uciec policji – złapany traci łup i trafia do więzienia.</p><p><b>Piwniczka</b>: uprawa tylko w piwnicy – pod własnym domem (w domu przy drzwiach „Zejdź do piwnicy”) albo w wynajętej piwnicy przy Mieszkaniu na Osiedlu. Na dole sadzisz, podlewasz i ścinasz, a przy stole trymujesz i pakujesz. Na laptopie kupujesz sprzęt, rozbudowujesz piwnicę i zatrudniasz ekipę. Uważaj na prąd i zapach – nalot policji zabiera wszystko.</p><p><b>Warsztat</b>: części i broń dla gangsterów. Towar sprzedajesz klientom z telefonu, dilerom i na ulicy. Uważaj na tajniaków.</p><p>Brudna kasa i drogi majątek bez pokrycia w dochodach przyciągają <b>skarbówkę</b>. Pierz pieniądze w pralniach, płać podatki albo… dogaduj się. Łapówka, szantaż czy prawnik – każda opcja ma swoje ryzyko.</p><p><b>Pościgi</b> mają poziomy ★. Radiowozy da się rozbić, w warsztatach jest <b>lakiernia</b> (przemalowanie gubi pościg, gdy nikt nie patrzy), a przy zatrzymaniu czasem przejdzie łapówka. Im dłużej uciekasz i im więcej rozwalasz, tym więcej policji: od jednego radiowozu, przez manewry PIT i <b>blokady z kolczatkami</b> (★3), po <b>helikopter</b> (★4) i szybkie nieoznakowane auta (★5). Gdy zgubisz radiowozy, zaczynają cię szukać w czerwonym kręgu na mapie. Wyjedź z niego i przeczekaj albo schowaj auto w garażu, myjni czy warsztacie. Potrącenie przechodnia też może ściągnąć policję.</p><p>Z więzienia możesz uciec w minigrze z kopaniem tunelu.</p>`],
   ['Postać', `<p><b>Jedzenie i picie</b> spadają z czasem. Gdy jest ich mało, ekran się rozmywa – kup coś w sklepie, na stacji albo zjedz coś z plecaka (Menu → Plecak albo klawisz I).</p><p><b>Paliwo</b> i <b>stan auta</b> widzisz w liczniku. Stacje, serwis, kanistry i zestawy naprawcze ratują w trasie.</p><p><b>Cechy</b>: Siła (siłownia), Kondycja (bieganie), Jazda (kilometry), IQ (minigry w telefonie). Rosną od robienia i otwierają trudniejsze napady.</p><p><b>Poziom</b> rośnie z XP za misje, kilometry i sukcesy. Wyższy poziom odblokowuje auta, domy i biznesy.</p>`],
   ['Telefon', `<p>Nowy w mieście? W <b>Zleceniach</b> na górze jest <b>Samouczek</b> – 6 krótkich, opcjonalnych lekcji z nagrodami.</p><p>Telefon wysuwa się z dołu ekranu. Aplikacje są pogrupowane w foldery: <b>Praca</b> (Zlecenia, Side Hustle, Taxi, Kurier, Biznesy), <b>Pojazdy</b> (Garaż, Paliwo, Laweta, Eksport aut), <b>Pieniądze</b> (Krypto, Finanse, Nieruchomości, Poczta), <b>Półświatek</b> (Napady, Czarny rynek, Plantacja, Warsztat), <b>Rozrywka</b> (Gry, Turnieje) i <b>Dom i inne</b> (dom, licytacje, ustawienia). Plecak, postać i statystyki nie są w telefonie – otwierasz je z Menu → Plecak.</p><p>Na dole jest dok z najczęstszymi: Zlecenia, GPS, Poczta, Garaż. Pasek na samym dole telefonu wraca do ekranu głównego, a stuknięcie obok telefonu go chowa.</p><p>Czerwone kropki to nowe wiadomości – zaglądaj do <b>Poczty</b>, bo tam przychodzą oferty inwestycji.</p>`],
 ];
@@ -6259,6 +6549,7 @@ function updSky(dt) {
 function updPrompts() {
   if (jail) return; const L = [];
   if (!interior && (S.thirst < 25 || S.hunger < 25)) { const need = S.thirst <= S.hunger ? 't' : 'h', id = Object.keys(S.bag).filter(k => S.bag[k] > 0 && FOOD[k] && FOOD[k][need] > 0).sort((a, b) => FOOD[b][need] - FOOD[a][need])[0]; if (id) L.push({ t: (need === 't' ? '🥤 Wypij: ' : '🍫 Zjedz: ') + FOOD[id].name, fn: () => { S.bag[id]--; consume(id); } }); }
+  cellarEntryPrompts(L); cellarPrompts(L); hugoPrompts(L);
   missionPrompts(L); eventPrompts(L); zulPrompts(L); chasePrompts(L); hustlePrompts(L); if (typeof auctionPrompts === 'function') auctionPrompts(L); courierPrompts(L); armsPrompts(L); growPrompts(L);
   if (interior && !interior.mission) {
     casinoPrompts(L);
@@ -6291,9 +6582,9 @@ function loop() {
   if (frameN % 3 === 0) updPrompts();
   updHUD(dt); if (frameN % 2 === 0) drawMinimap();
   if (frameN % 15 === 0) for (const p of POIS) if (p.label) p.label.visible = !interior && Math.hypot(p.x - px(), p.z - pz()) < 140;
-  if (beacon.visible) beacon.material.opacity = 0.16 + Math.sin(now / 300) * 0.06; if (cpRing.visible) cpRing.rotation.z += dt;
+  if (beacon.visible) beacon.material.opacity = 0.16 + Math.sin(now / 300) * 0.06; gpsMark.visible = !!gps && !interior && gps.name !== 'Cel' && gps.name !== 'Punkt kontrolny'; if (gpsMark.visible) { if (gpsMark.position.x !== gps.x && !gps.raw) gpsMark.position.set(gps.x, 0, gps.z); const near = Math.hypot(px() - gpsMark.position.x, pz() - gpsMark.position.z); gpsMark.ring.scale.setScalar(1 + 0.12 * Math.sin(now / 250)); gpsMark.arrow.position.y = 2.6 + Math.sin(now / 300) * 0.3; gpsMark.arrow.rotation.y += 0.03; gpsMark.arrow.visible = near < 120; } if (cpRing.visible) cpRing.rotation.z += dt;
   if (gps && !interior && (gps.rt -= dt) < 0 && gps.name !== 'Cel' && gps.name !== 'Punkt kontrolny') { gps.rt = 3; gps.route = routeBetween(px(), pz(), gps.x, gps.z); }
-  updNav(dt); updAuc(); updBet(dt); if (typeof updHustle === 'function') updHustle(dt);
+  updNav(dt); updAuc(); updBet(dt); updCellar(dt); updHugo(dt); if (typeof updHustle === 'function') updHustle(dt);
   for (let g = 0; g < 2; g++) { const ls = lightState(g); TLM[g][0].emissiveIntensity = ls === 'r' ? 4 : 0.05; TLM[g][1].emissiveIntensity = ls === 'y' ? 4 : 0.05; TLM[g][2].emissiveIntensity = ls === 'g' ? 4 : 0.05; }
   for (const P of peds) if (P.danceT > 0) { P.danceT -= dt; animPerson(P.p, 0, dt, 'dance'); }
   updCamera(dt); updCut(dt);
@@ -6326,7 +6617,7 @@ async function boot() {
   setLoad(1, 'Gotowe!'); $('startBtn').style.display = 'block'; $('ldbar').style.display = 'none';
 }
 $('startBtn').onclick = () => { audioInit(); try { applyVol(); } catch (e) { } try { const de = document.documentElement, rf = de.requestFullscreen || de.webkitRequestFullscreen; if (rf && !IN_CLAUDE && !navigator.standalone) { const r = rf.call(de, { navigationUI: 'hide' }); r && r.catch && r.catch(() => {}); } } catch (e) {} $('loading').style.display = 'none'; last = performance.now(); let auto = null; try { auto = sessionStorage.getItem('tc.auto'); sessionStorage.removeItem('tc.auto'); } catch (e) { } if (!S.showChat) $('chat').style.display = 'none'; if (auto === 'new') startPlay(true); else if (auto === 'load') startPlay(false); else if (auto === 'menu') showMenu(); else studioSplash(introStart); };
-window.__g = () => ({ startTaxi, get taxi() { return taxi; }, get customer() { return customer; }, phoneBet, BK, bkGen, get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
+window.__g = () => ({ endEvent, HUGO, hugoTalk, get COINS() { return COINS; }, CEL, enterCellar, celPanel, celBuildVis, get celVis() { return celVis; }, cellarHourly, startTaxi, get taxi() { return taxi; }, get customer() { return customer; }, phoneBet, BK, bkGen, get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
 loop();
 boot().catch(e => { $('ldtxt').textContent = 'Błąd ładowania: ' + e.message; console.error(e); });
 
