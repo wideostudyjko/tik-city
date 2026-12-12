@@ -90,14 +90,14 @@ input{font:16px Barlow,sans-serif;-webkit-user-select:text;user-select:text}
 @keyframes cin{from{transform:translateX(-14px);opacity:0}}
 #mmWrap{position:absolute;right:calc(var(--sr) + 8px);top:calc(var(--st) + 8px);width:clamp(84px,23vw,118px);aspect-ratio:1;border-radius:50%;overflow:hidden;border:2px solid #ffffff40;box-shadow:0 4px 18px #0008}
 #minimap{width:100%;height:100%;display:block}
-#gpsInfo{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 250px);padding:4px 8px;font-size:11px;border-radius:10px;max-width:clamp(110px,28vw,180px);text-align:right;display:none}
+#gpsInfo{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 268px);padding:4px 8px;font-size:11px;border-radius:10px;max-width:clamp(110px,28vw,180px);text-align:right;display:none}
 #gpsInfo b{color:var(--acc)}
 #alert{position:absolute;left:50%;top:21%;transform:translateX(-50%);text-align:center;font:800 clamp(19px,5vw,30px)/1.05 var(--cond);text-shadow:0 3px 14px #000c;opacity:0;transition:opacity .3s;width:92vw}
 #alert small{display:block;font:600 12.5px Barlow,sans-serif;color:#ffe9a8;margin-top:6px}
 #xpfx{position:absolute;left:calc(var(--sl) + 120px);top:calc(var(--st) + 20px)}
 .xp{position:absolute;left:0;top:0;white-space:nowrap;font:800 15px var(--cond);color:var(--acc);text-shadow:0 2px 6px #000;animation:xpup 1.6s ease-out forwards}
 @keyframes xpup{to{transform:translateY(-46px);opacity:0}}
-#dash{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 192px);display:flex;align-items:flex-end;gap:6px;padding:4px 8px;border-radius:12px}
+#dash{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 212px);display:flex;align-items:flex-end;gap:6px;padding:4px 8px;border-radius:12px}
 #spd{font-size:28px;line-height:.9;text-align:right;min-width:2.2em}
 #spdu{font-size:10px;color:var(--dim)}
 .bars{display:grid;gap:2px;font-size:9.5px;color:var(--dim);width:62px;padding-bottom:3px}
@@ -2060,7 +2060,7 @@ const carOf = id => CARS.find(c => c.id === id) || CARS[0];
 function spawnPlayerCar(x, z, h) {
   if (ownCar) scene.remove(ownCar.g);
   const def = carOf(S.car); const c = makeCar(def, S.cars[def.id], { cockpit: true }); c.x = x; c.z = z; c.h = h; scene.add(c.g);
-  c.light = new THREE.SpotLight(0xfff1d6, 0, 70, 0.5, 0.75, 1.0); c.light.position.set(0, 0.75, def.L / 2 + 0.3); const lt = new THREE.Object3D(); lt.position.set(0, -1, def.L / 2 + 20); c.g.add(c.light, lt); c.light.target = lt;
+  c.light = new THREE.SpotLight(0xfff1d6, 0, 85, 0.55, 0.7, 1.0); c.light.position.set(0, 0.75, def.L / 2 + 0.3); const lt = new THREE.Object3D(); lt.position.set(0, -1, def.L / 2 + 20); c.g.add(c.light, lt); c.light.target = lt;
   ownCar = c; if (!car || !car.stolen) car = c;
   carVisual(c, 0.016); if (S.dmg > 0) deform(c, x + Math.sin(h) * 2, z + Math.cos(h) * 2, Math.min(0.2, S.dmg / 500));
   c.setFP(camMode === 'fp' && mode === 'car' && car === c);
@@ -2162,12 +2162,16 @@ function drawBigMap() {
   g.font = '700 14px Barlow, sans-serif'; g.textAlign = 'center';
   for (const p of POIS) { const x = w2m(p.x), z = w2m(p.z); drawIconAt(g, poiIcon(p), x, z, 44); if (p.type !== 'place' || p.interior) { g.fillStyle = '#fff'; g.strokeStyle = '#000b'; g.lineWidth = 3; g.strokeText(p.name, x, z - 24); g.fillText(p.name, x, z - 24); } }
   g.fillStyle = '#f2b705'; g.font = '800 20px "Barlow Condensed", Arial, sans-serif'; g.fillText('TEREN W BUDOWIE – WKRÓTCE NOWE LOKACJE', MAPPX / 2, 30);
-  if (gps) { drawRoute(g, 1, 4); g.fillStyle = '#ffc531'; g.beginPath(); g.arc(w2m(gps.x), w2m(gps.z), 9, 0, 7); g.fill(); }
+  if (gps) { drawRoute(g, 1, 7); g.fillStyle = '#ffc531'; g.beginPath(); g.arc(w2m(gps.x), w2m(gps.z), 9, 0, 7); g.fill(); }
   for (const m of mapMarks) drawIconAt(g, iconCanvas(m.ev && Math.hypot(m.x - px(), m.z - pz()) > 90 ? '❓' : (m.i || '❓'), m.ev ? '#7c3aed' : (m.c || '#7c3aed')), w2m(m.x), w2m(m.z), 44);
   for (const p of police) drawIconAt(g, iconCanvas(p.heli ? '🚁' : '🚓', '#1d3d8f', '#ff3b47'), w2m(p.c.x), w2m(p.c.z), 38);
   const h = mode === 'car' ? car.h : foot.h; g.save(); g.translate(w2m(px()), w2m(pz())); g.rotate(-h + Math.PI); g.fillStyle = '#ffc531'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -14); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fill(); g.stroke(); g.restore();
 }
-function drawRoute(g, sc, lw) { if (!gps?.route) return; g.strokeStyle = '#ffc531'; g.lineWidth = lw; g.lineJoin = 'round'; g.beginPath(); gps.route.forEach((p, i) => i ? g.lineTo(w2m(p[0]), w2m(p[1])) : g.moveTo(w2m(p[0]), w2m(p[1]))); g.stroke(); }
+function drawRoute(g, sc, lw) {
+  if (!gps?.route?.length) return; const R = gps.route; let k0 = 0, bd = 1e9; for (let i = 0; i < Math.min(R.length, 40); i++) { const d = (R[i][0] - px()) ** 2 + (R[i][1] - pz()) ** 2; if (d < bd) { bd = d; k0 = i; } }
+  const path = () => { g.beginPath(); g.moveTo(w2m(px()), w2m(pz())); for (let i = k0; i < R.length; i++) g.lineTo(w2m(R[i][0]), w2m(R[i][1])); g.lineTo(w2m(gps.x), w2m(gps.z)); };
+  g.lineJoin = 'round'; g.lineCap = 'round'; path(); g.strokeStyle = '#05070dcc'; g.lineWidth = lw * 2.1; g.stroke(); path(); g.strokeStyle = '#7b5cff'; g.lineWidth = lw * 1.35; g.stroke(); path(); g.strokeStyle = '#3ee7ff'; g.lineWidth = lw * 0.75; g.stroke();
+  g.setLineDash([lw * 1.2, lw * 2.6]); g.lineDashOffset = -performance.now() / 40; path(); g.strokeStyle = '#ffffffcc'; g.lineWidth = lw * 0.3; g.stroke(); g.setLineDash([]); }
 $('bigmap').addEventListener('pointerdown', e => {
   const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * MAPPX / MS - BOUND, z = (e.clientY - r.top) / r.height * MAPPX / MS - BOUND;
   let best = null, bd = 35; for (const p of POIS) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } }
@@ -2177,7 +2181,7 @@ function drawMinimap() {
   const c = $('minimap'), g = c.getContext('2d'), W = c.width, sp = mode === 'car' ? Math.abs(car.sp) : 0, Z = clamp(3.2 - sp * 0.04, 1.6, 3.2);
   const h = mode === 'car' ? car.h + (camMode === 'tp' ? camCtl.yaw : 0) : foot.yaw;
   g.save(); g.fillStyle = '#34482c'; g.fillRect(0, 0, W, W); g.translate(W / 2, W / 2); g.rotate(Math.PI + h); g.scale(Z, Z); g.translate(-w2m(px()), -w2m(pz())); g.drawImage(mapBase, 0, 0);
-  if (gps) drawRoute(g, Z, 3 / Z * 1.4);
+  if (gps) drawRoute(g, Z, 9 / Z);
   if (typeof chase !== 'undefined' && chase?.search) { g.fillStyle = 'rgba(255,59,71,.18)'; g.strokeStyle = 'rgba(255,59,71,.7)'; g.lineWidth = 2 / Z; g.beginPath(); g.arc(w2m(chase.search.x), w2m(chase.search.z), chase.search.r * MS, 0, 7); g.fill(); g.stroke(); }
   g.restore();
   const cs = Math.cos(Math.PI + h), sn = Math.sin(Math.PI + h), toS = (x, z) => { const dx = (w2m(x) - w2m(px())) * Z, dz = (w2m(z) - w2m(pz())) * Z; return [W / 2 + dx * cs - dz * sn, W / 2 + dx * sn + dz * cs]; };
@@ -2212,7 +2216,7 @@ function showChoice(title, text, opts) {
 }
 
 // =================== PANELE ===================
-function openPanel(id) { closePanels(); $(id).classList.add('open'); if (id === 'phone') { $('phDim').classList.add('on'); if (!$('phBody').innerHTML) phoneHome(true); } if (id === 'mapPanel') drawBigMap(); if (id === 'tablet') { $('ytBox').classList.remove('mini'); renderStations(); } }
+function openPanel(id) { closePanels(); $(id).classList.add('open'); if (id === 'tablet') radioUI(); if (id === 'phone') { $('phDim').classList.add('on'); if (!$('phBody').innerHTML) phoneHome(true); } if (id === 'mapPanel') drawBigMap(); if (id === 'tablet') { $('ytBox').classList.remove('mini'); renderStations(); } }
 function closePanels() { document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open')); $('shop')?.classList.remove('cas'); $('phDim')?.classList.remove('on'); if (typeof charClose === 'function') charClose(); if (musicSrc === 'yt') $('ytBox').classList.add('mini'); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closePanels);
 $('bMap').onclick = () => openPanel('mapPanel'); $('bTab').onclick = () => openPanel('tablet'); $('bPhone').onclick = () => { phoneHome(true); openPanel('phone'); }; $('bHorn').onclick = () => { audioInit(); hornBeep(0.5); };
@@ -2329,11 +2333,11 @@ function shopHouse(p) {
 function markHouses() { for (const p of POIS) if (p.sale) p.sale.visible = !S.houses.includes(p.id); }
 
 // =================== TELEFON ===================
-const PH_APPS = { Zlecenia: ['#f5a623', '📋', () => phoneMissions()], Taxi: ['#f2c94c', '🚕', () => phoneTaxi()], Kurier: ['#ff8a3d', '📦', () => phoneCourier()], GPS: ['#27ae60', '🧭', () => phoneGPS()], 'Garaż': ['#2f80ed', '🚗', () => phoneGarage()], Plecak: ['#e67e22', '🎒', () => phoneBag()], Paliwo: ['#2ecc71', '⛽', () => phoneFuel()], Laweta: ['#eb5757', '🛻', () => phoneTow()], Dom: ['#6fcf97', '🏠', () => phoneHomeApp()], Statystyki: ['#9b51e0', '📊', () => phoneStats()], Ustawienia: ['#8e95a3', '⚙️', () => phoneSettings()], Krypto: ['#f7931a', '📈', () => phoneCrypto()], Ja: ['#7c5cff', '💪', () => phoneMe()], Gry: ['#00a8e8', '🎮', () => phoneGames()], Napady: ['#c0392b', '🦹', () => phoneHeists()], 'Czarny rynek': ['#2d3139', '🕶️', () => phoneBlack()], Plantacja: ['#2f9e55', '🌿', () => phoneGrow()], Warsztat: ['#5c636e', '🔩', () => phoneArms()], Biznesy: ['#11998e', '💼', () => phoneBiz()], Poczta: ['#3b82f6', '✉️', () => phoneMail()], Finanse: ['#34495e', '🏛️', () => phoneFin()], Turnieje: ['#8e0e2f', '🏆', () => phoneTour()], 'Nieruchomości': ['#3d7a4a', '🏘️', () => phoneRE()], 'Eksport aut': ['#1f5fd1', '🚢', () => phoneExport()], 'Side Hustle': ['#7c3aed', '💡', () => phoneHustle()], 'Licytacje': ['#b45309', '🔨', () => phoneAuctionInfo()] };
-const PH_FOLD = [['Praca', ['Zlecenia', 'Side Hustle', 'Taxi', 'Kurier', 'Biznesy']], ['Pojazdy', ['Garaż', 'Paliwo', 'Laweta', 'Eksport aut']], ['Pieniądze', ['Krypto', 'Finanse', 'Nieruchomości', 'Poczta']], ['Półświatek', ['Napady', 'Czarny rynek', 'Plantacja', 'Warsztat']], ['Rozrywka', ['Gry', 'Turnieje']], ['Dom i inne', ['Dom', 'Licytacje', 'Ustawienia']]];
+const PH_APPS = { Zlecenia: ['#f5a623', '📋', () => phoneMissions()], Taxi: ['#f2c94c', '🚕', () => phoneTaxi()], Kurier: ['#ff8a3d', '📦', () => phoneCourier()], GPS: ['#27ae60', '🧭', () => phoneGPS()], 'Garaż': ['#2f80ed', '🚗', () => phoneGarage()], Plecak: ['#e67e22', '🎒', () => phoneBag()], Paliwo: ['#2ecc71', '⛽', () => phoneFuel()], Laweta: ['#eb5757', '🛻', () => phoneTow()], Dom: ['#6fcf97', '🏠', () => phoneHomeApp()], Statystyki: ['#9b51e0', '📊', () => phoneStats()], Ustawienia: ['#8e95a3', '⚙️', () => phoneSettings()], Krypto: ['#f7931a', '📈', () => phoneCrypto()], Ja: ['#7c5cff', '💪', () => phoneMe()], Gry: ['#00a8e8', '🎮', () => phoneGames()], Napady: ['#c0392b', '🦹', () => phoneHeists()], 'Czarny rynek': ['#2d3139', '🕶️', () => phoneBlack()], Plantacja: ['#2f9e55', '🌿', () => phoneGrow()], Warsztat: ['#5c636e', '🔩', () => phoneArms()], Biznesy: ['#11998e', '💼', () => phoneBiz()], Poczta: ['#3b82f6', '✉️', () => phoneMail()], Finanse: ['#34495e', '🏛️', () => phoneFin()], Turnieje: ['#8e0e2f', '🏆', () => phoneTour()], 'Nieruchomości': ['#3d7a4a', '🏘️', () => phoneRE()], 'Eksport aut': ['#1f5fd1', '🚢', () => phoneExport()], 'Side Hustle': ['#7c3aed', '💡', () => phoneHustle()], 'Licytacje': ['#b45309', '🔨', () => phoneAuctionInfo()], 'DreamBet': ['#0b8f55', '⚽', () => phoneBet()] };
+const PH_FOLD = [['Praca', ['Zlecenia', 'Side Hustle', 'Taxi', 'Kurier', 'Biznesy']], ['Pojazdy', ['Garaż', 'Paliwo', 'Laweta', 'Eksport aut']], ['Pieniądze', ['Krypto', 'Finanse', 'Nieruchomości', 'Poczta']], ['Półświatek', ['Napady', 'Czarny rynek', 'Plantacja', 'Warsztat']], ['Rozrywka', ['DreamBet', 'Gry', 'Turnieje']], ['Dom i inne', ['Dom', 'Licytacje', 'Ustawienia']]];
 const PH_DOCK = ['Zlecenia', 'GPS', 'Poczta', 'Garaż'];
 let phFold = null;
-const phBadge = n => n === 'Poczta' ? unreadMail() : n === 'Krypto' ? Math.min(cryUnread || 0, 99) : n === 'Side Hustle' ? (S.hus?.ev?.length || 0) : 0;
+const phBadge = n => n === 'Poczta' ? unreadMail() : n === 'Krypto' ? Math.min(cryUnread || 0, 99) : n === 'Side Hustle' ? (S.hus?.ev?.length || 0) : n === 'DreamBet' ? (S.bk?.promo?.day !== S.day ? 1 : 0) : 0;
 const phClock = () => String(Math.floor(gameH)).padStart(2, '0') + ':' + String(Math.floor((gameH % 1) * 60)).padStart(2, '0');
 const phIcon = (n, lbl = true) => { const [c, e] = PH_APPS[n], b = phBadge(n); return `<button class="ph-a" data-ap="${n}">${b ? `<b class="ph-bd">${b}</b>` : ''}<i class="ic" style="background-color:${c}">${e}</i>${lbl ? `<span>${n}</span>` : ''}</button>`; };
 function phBindApps(root) { root.querySelectorAll('[data-ap]').forEach(b => b.onclick = e => { e.stopPropagation(); sfxTone(880, 0.03, 'sine', 0.03); $('phFo').classList.remove('on'); $('phBody').classList.remove('home'); $('phBody').classList.add('inapp'); $('phBody').scrollTop = 0; PH_APPS[b.dataset.ap][2](); }); }
@@ -2507,34 +2511,35 @@ $('tabTabs').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { $('ta
 const RADIO = [
   { name: 'DREAM FM · Disco', bpm: 122, style: 'disco', g: 'Disco / pop' }, { name: 'Disco Polo Max', bpm: 136, style: 'dpolo', g: 'Disco polo' },
   { name: 'Rap Ulica', bpm: 90, style: 'rap', g: 'Rap / boom bap' }, { name: 'Trap Nocą', bpm: 140, style: 'trap', g: 'Trap' },
-  { name: 'Techno Bunkier', bpm: 130, style: 'techno', g: 'Techno' }, { name: 'House Klub', bpm: 124, style: 'house', g: 'House' },
-  { name: 'Turbo Rave', bpm: 140, style: 'rave', g: 'Rave / trance' }, { name: 'Drum & Bass', bpm: 172, style: 'dnb', g: 'Drum & bass' },
-  { name: 'Rock Garaż', bpm: 124, style: 'rock', g: 'Rock' }, { name: 'Nocne Lofi', bpm: 78, style: 'lofi', g: 'Lofi / chill' }, { name: 'Radio Biesiada', bpm: 132, style: 'polka', g: 'Biesiada / polka' },
+  { name: 'Techno Bunkier', bpm: 130, style: 'techno', g: 'Techno', lvl: 0.8 }, { name: 'House Klub', bpm: 124, style: 'house', g: 'House' },
+  { name: 'Turbo Rave', bpm: 140, style: 'rave', g: 'Rave / trance', lvl: 0.75 }, { name: 'Drum & Bass', bpm: 172, style: 'dnb', g: 'Drum & bass' },
+  { name: 'Rock Garaż', bpm: 124, style: 'rock', g: 'Rock', lvl: 0.42 }, { name: 'Nocne Lofi', bpm: 78, style: 'lofi', g: 'Lofi / chill' }, { name: 'Radio Biesiada', bpm: 132, style: 'polka', g: 'Biesiada / polka' },
 ];
 const SONGS = ['Nocny kurs', 'Światła miasta', 'Ostatni kebab', 'Rondo o północy', 'Most nad rzeką', 'Taksówka do gwiazd', 'Turbo Kanciak', 'Mgła nad portem', 'Dziewczyna z osiedla', 'Złoty łańcuch', 'Pościg', 'Neon w kabinie', 'Blokowisko', 'Ty i ja na Mazurach', 'Bas w Kanciaku', 'Miasto nie śpi', 'Róże dla mnie', 'Pierogi o świcie', 'Szalona noc', 'Wiadukt'];
 const R = { on: false, st: 0, next: 0, step: 0, prog: [], root: 57, song: '', motif: [], bars: 0 };
 const MINOR = [[[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M']], [[0, 'm'], [5, 'm'], [10, 'M'], [3, 'M']], [[0, 'm'], [10, 'M'], [8, 'M'], [7, 'M']], [[0, 'm'], [0, 'm'], [8, 'M'], [7, 'M']]];
 const MAJOR = [[[0, 'M'], [7, 'M'], [9, 'm'], [5, 'M']], [[0, 'M'], [5, 'M'], [7, 'M'], [5, 'M']], [[0, 'M'], [9, 'm'], [5, 'M'], [7, 'M']]];
 const isMajor = st => ['dpolo', 'polka', 'disco', 'house'].includes(st) && !(st === 'disco' && Math.random() < 0.5);
-function radioStart(i) { audioInit(); if (!AU.ctx) return; stopAllMusic(); R.on = true; R.st = i; R.step = 0; R.next = AU.ctx.currentTime + 0.1; newSong(); musicSrc = 'radio'; renderStations(); }
-function radioStop() { R.on = false; if (musicSrc === 'radio') musicSrc = null; renderStations(); }
+function radioStart(i) { audioInit(); if (!AU.ctx) return; stopAllMusic(); S.radio.userOff = false; S.radio.last = i; R.on = true; R.st = i; R.step = 0; R.next = AU.ctx.currentTime + 0.1; newSong(); musicSrc = 'radio'; renderStations(); }
+function radioStop() { S.radio.userOff = true; try { speechSynthesis.cancel(); } catch (e) { } R.on = false; if (musicSrc === 'radio') musicSrc = null; renderStations(); }
 function newSong(quiet) {
   const st = RADIO[R.st].style; R.major = isMajor(st); R.prog = pick(R.major ? MAJOR : MINOR); R.root = pick([55, 57, 58, 60, 62]); R.song = pick(SONGS); R.bars = 0;
   const sc = R.major ? [0, 2, 4, 5, 7, 9, 11, 12] : [0, 2, 3, 5, 7, 8, 10, 12]; R.scale = sc;
   R.motif = Array.from({ length: 16 }, (_, k) => Math.random() < (k % 2 ? 0.35 : 0.7) ? sc[Math.floor(Math.random() * 6)] + (Math.random() < 0.2 ? 12 : 0) : null);
   R.motif2 = R.motif.map(n => n === null ? null : (Math.random() < 0.3 ? sc[Math.floor(Math.random() * 7)] : n));
-  if (!quiet) toast('♪ ' + RADIO[R.st].name + ' – „' + R.song + '”');
+  R.artist = pick(ARTISTS[st] || ['DJ Dream']); R.sid = Math.random(); R.liked = false; R.t0 = AU.ctx ? AU.ctx.currentTime : 0;
+  if (!quiet) toast('♪ ' + RADIO[R.st].name + ' – „' + R.song + '”'); radioOnSong();
 }
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
-function voice(type, f, t, dur, g, fc = 3000, att = 0.005, q = 0.7, dist = false) { const C = AU.ctx, o = C.createOscillator(), gn = C.createGain(), fl = C.createBiquadFilter(); o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = fc; fl.Q.value = q; gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(g, t + att); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(fl); if (dist && AU.dist) { fl.connect(AU.dist); AU.dist.connect(gn); } else fl.connect(gn); gn.connect(AU.music); o.start(t); o.stop(t + dur + 0.05); return { o, fl }; }
-function kick(t, g = 0.9, lo = 42) { const C = AU.ctx, o = C.createOscillator(), gn = C.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(lo, t + 0.12); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t + 0.32); o.connect(gn); gn.connect(AU.music); o.start(t); o.stop(t + 0.34); }
-function bass808(t, note, dur, g = 0.5) { const C = AU.ctx, o = C.createOscillator(), gn = C.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(mtof(note) * 1.6, t); o.frequency.exponentialRampToValueAtTime(mtof(note), t + 0.06); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(gn); gn.connect(AU.music); o.start(t); o.stop(t + dur + 0.05); }
-function nz(t, dur, g, f, type = 'highpass') { const C = AU.ctx, s = C.createBufferSource(); s.buffer = AU.noiseBuf; const fl = C.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const gn = C.createGain(); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(fl); fl.connect(gn); gn.connect(AU.music); s.start(t, Math.random()); s.stop(t + dur + 0.02); }
+function voice(type, f, t, dur, g, fc = 3000, att = 0.005, q = 0.7, dist = false) { const C = AU.ctx, o = C.createOscillator(), gn = C.createGain(), fl = C.createBiquadFilter(); o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = fc; fl.Q.value = q; gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(g, t + att); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(fl); if (dist && AU.dist) { fl.connect(AU.dist); AU.dist.connect(gn); } else fl.connect(gn); gn.connect(rbus()); o.start(t); o.stop(t + dur + 0.05); return { o, fl }; }
+function kick(t, g = 0.9, lo = 42) { const C = AU.ctx, o = C.createOscillator(), gn = C.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(lo, t + 0.12); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t + 0.32); o.connect(gn); gn.connect(rbus()); o.start(t); o.stop(t + 0.34); }
+function bass808(t, note, dur, g = 0.5) { const C = AU.ctx, o = C.createOscillator(), gn = C.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(mtof(note) * 1.6, t); o.frequency.exponentialRampToValueAtTime(mtof(note), t + 0.06); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(gn); gn.connect(rbus()); o.start(t); o.stop(t + dur + 0.05); }
+function nz(t, dur, g, f, type = 'highpass') { const C = AU.ctx, s = C.createBufferSource(); s.buffer = AU.noiseBuf; const fl = C.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const gn = C.createGain(); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(fl); fl.connect(gn); gn.connect(rbus()); s.start(t, Math.random()); s.stop(t + dur + 0.02); }
 const snare = (t, g = 0.3) => { nz(t, 0.18, g, 1700, 'bandpass'); voice('triangle', 190, t, 0.08, g * 0.5, 2000); };
 const clap = (t, g = 0.3) => { for (const d of [0, 0.012, 0.024]) nz(t + d, 0.12, g, 1300, 'bandpass'); };
 const hat = (t, g = 0.08, open = false) => nz(t, open ? 0.22 : 0.04, g, 8000);
 function radioTick() {
-  if (!R.on || !AU.ctx) return; const C = AU.ctx, st = RADIO[R.st], s16 = 60 / st.bpm / 4;
+  if (!R.on || !AU.ctx) return; radioAGC(); const C = AU.ctx, st = RADIO[R.st], s16 = 60 / st.bpm / 4;
   if (!AU.dist) { AU.dist = C.createWaveShaper(); const n = 512, cu = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / n * 2 - 1; cu[i] = Math.tanh(x * 4); } AU.dist.curve = cu; }
   while (R.next < C.currentTime + 0.25) {
     const t = R.next, i = R.step % 16, bar = Math.floor(R.step / 16), [deg, q] = R.prog[bar % 4], root = R.root + deg, ch = [0, q === 'm' ? 3 : 4, 7].map(x => root + x);
@@ -2596,7 +2601,7 @@ function radioTick() {
     R.next += s16 * (['lofi', 'rap'].includes(st.style) ? (i % 2 ? 0.84 : 1.16) : 1); R.step++;
   }
 }
-function renderStations() { $('stations').innerHTML = RADIO.map((r, i) => `<div class="it station"><div><div class="n">${r.name}</div><div class="d">${R.on && R.st === i ? 'Gra: „' + esc(R.song) + '”' : esc(r.g) + ' · ' + r.bpm + ' BPM'}</div></div><button class="btn ${R.on && R.st === i ? 'r' : 'y'}" data-st="${i}">${R.on && R.st === i ? 'Stop' : 'Włącz'}</button></div>`).join(''); $('stations').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const i = +b.dataset.st; if (R.on && R.st === i) radioStop(); else radioStart(i); }); }
+function renderStations() { radioUI(); }
 function applyVol() { const v = +$('vol').value; S.musVol = v; if (AU.music) AU.music.gain.value = v / 100; if (fileGain) fileGain.gain.value = v / 100; else audioEl.volume = v / 100; try { ytPlayer?.setVolume(v); if (v === 0) ytPlayer?.mute(); else if (!ytMuted) ytPlayer?.unMute(); } catch (er) { } }
 $('vol').oninput = applyVol; let ytMuted = false; if (S.musVol !== undefined) $('vol').value = S.musVol;
 $('ytMute').onclick = () => { ytMuted = !ytMuted; $('ytMute').textContent = ytMuted ? '🔈' : '🔇'; try { ytMuted ? ytPlayer?.mute() : ytPlayer?.unMute(); } catch (e) { } if (fileGain) fileGain.gain.value = ytMuted ? 0 : $('vol').value / 100; if (AU.music) AU.music.gain.value = ytMuted ? 0 : $('vol').value / 100; };
@@ -2607,8 +2612,8 @@ const audioEl = new Audio(); audioEl.loop = true; let fileGain = null;
 function fileRoute() { audioInit(); if (fileGain || !AU.ctx) return; try { const src = AU.ctx.createMediaElementSource(audioEl); fileGain = AU.ctx.createGain(); fileGain.gain.value = $('vol').value / 100; src.connect(fileGain); fileGain.connect(AU.master); audioEl.volume = 1; } catch (e) { } }
 // muzyka tylko w pojeździe
 let musicPaused = null;
-function musicOnExit() { if (!musicSrc) return; musicPaused = musicSrc; if (musicSrc === 'radio') R.on = false; else if (musicSrc === 'yt') { try { ytPlayer?.pauseVideo(); } catch (e) { } } else if (musicSrc === 'file') audioEl.pause(); }
-function musicOnEnter() { if (!musicPaused) return; const m = musicPaused; musicPaused = null; if (m === 'radio') { R.on = true; R.next = AU.ctx.currentTime + 0.1; } else if (m === 'yt') { try { ytPlayer?.playVideo(); } catch (e) { } } else if (m === 'file') audioEl.play().catch(() => { }); }
+function musicOnExit() { try { speechSynthesis.cancel(); } catch (e) { } if (!musicSrc) return; musicPaused = musicSrc; if (musicSrc === 'radio') R.on = false; else if (musicSrc === 'yt') { try { ytPlayer?.pauseVideo(); } catch (e) { } } else if (musicSrc === 'file') audioEl.pause(); }
+function musicOnEnter() { if (!musicPaused) { if (S.radio?.auto && !S.radio.userOff && !musicSrc && AU.ctx) radioStart(S.radio.last ?? 0); else npShow(); return; } const m = musicPaused; musicPaused = null; if (m === 'radio') { R.on = true; R.next = AU.ctx.currentTime + 0.1; } else if (m === 'yt') { try { ytPlayer?.playVideo(); } catch (e) { } } else if (m === 'file') audioEl.play().catch(() => { }); }
 const ytId = s => { const m = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/); if (m) return m[1]; return /^[\w-]{11}$/.test(s.trim()) ? s.trim() : null; };
 function ytSt(t) { $('ytSt').textContent = t; }
 function loadYT() { if (loadYT.d) return; loadYT.d = 1; window.onYouTubeIframeAPIReady = () => { ytReady = true; if (ytQueue) playYT(...ytQueue); }; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => ytSt('YouTube jest zablokowany w podglądzie Claude – działa na twojej stronie (GitHub Pages).'); document.head.appendChild(s); setTimeout(() => { if (!ytReady) ytSt('YouTube się nie ładuje. W podglądzie Claude nie zadziała – otwórz grę ze swojej strony.'); }, 8000); }
@@ -2806,28 +2811,32 @@ function useFurn(fid) {
 
 // =================== TAXI ===================
 let customer = null;
-const TALK = ['Szybko, spóźnię się na pociąg!', 'Ale fura, szefie!', 'Puść coś fajnego w radiu', 'Uważaj na policję…', 'Byle nie przez centrum', 'Mój kuzyn też jeździ taksówką', 'Ile to będzie kosztować?', 'Pan zna drogę?', 'Jedziemy przez most?', 'Ale tu korki…'];
+const TALK = ['Ale fura, szefie!', 'Puść coś fajnego w radiu', 'Byle nie przez centrum', 'Mój kuzyn też jeździ taksówką', 'Ile to będzie kosztować?', 'Pan zna drogę?', 'Ale tu korki…', 'Długo pan jeździ na taksówce?', 'Ładnie dziś w mieście'];
+// co mówi klient zależy od tego, dokąd jedzie
+const TALK_DEST = { dworzec: ['Szybko, spóźnię się na pociąg!', 'Pociąg mam za kwadrans, da radę?', 'Wracam do rodziny na weekend'], szpital: ['Szybko, żona rodzi!', 'Jadę na wizytę, plecy mnie bolą', 'Odwiedzam babcię w szpitalu'], kasyno: ['Dziś czuję, że wygram!', 'Mam system na ruletkę, mówię panu', 'Tylko nie mów żonie, gdzie jadę'], dziupla: ['Nie zadawaj pytań, tylko jedź…', 'Jakby co, to mnie tu nie było', 'Masz może coś przyciemnianego w szybach?'], magazyn: ['Odbieram towar, nie pytaj jaki', 'Jedź tylnymi uliczkami'], bank: ['Muszę zdążyć przed zamknięciem!', 'Biorę kredyt na mieszkanie, trzymaj kciuki'], police: ['Jadę złożyć zeznania…', 'Ktoś mi ukradł rower, do komisariatu'], szkola: ['Spóźnię się na lekcje!', 'Dyrektor mnie zabije'], ratusz: ['Mam sprawę w urzędzie, oby bez kolejki', 'Idę po nowy dowód'], kino: ['Seans za 15 minut, gazu!', 'Idę na randkę do kina'], stadion: ['Mecz zaraz się zaczyna!', 'Dziś wygrywamy, mówię ci!'], hotel: ['Jestem tu na delegacji', 'Zameldowanie mam do 18'], jubiler: ['Kupuję pierścionek – oświadczam się!', 'Trzeba kupić prezent na rocznicę'], silownia: ['Dzień nóg, ledwo chodzę', 'Masa sama się nie zrobi'], kosciol: ['Jadę na ślub kuzyna', 'Spóźnię się na mszę!'], plaza: ['Plażing! W końcu wolne', 'Mam nadzieję, że nie będzie tłumu'], park: ['Idę pobiegać, ale najpierw taxi, hehe', 'Spotykam się ze znajomymi w parku'], salon: ['Kupuję dziś nowe auto!', 'Wtedy już nie będę jeździł taksówkami'], burger: ['Głodny jak wilk!', 'Podwójny burger mnie woła'], kebab: ['Kebab u Mustafy to klasyk', 'Głodny jak wilk!'], pierogarnia: ['Pierogi jak u babci, nie ma lepszych'], galeria: [], mall: ['Wyprzedaże! Muszę być pierwsza', 'Żona kazała kupić nowe zasłony'], biblio: ['Oddaję książki, termin minął miesiąc temu…'], biz_klub: ['Impreza do rana!', 'Wpuszczą mnie w tych butach?'] };
+const talkFor = d => { const L = TALK_DEST[d?.id] || (d?.type === 'house' ? ['Wracam do domu, padam z nóg', 'Ale dzień… do domu proszę'] : d?.type === 'gas' ? ['Zabrakło mi paliwa w aucie, wracam z kanistrem'] : d?.type === 'food' ? ['Głodny jestem, szybciutko'] : d?.type === 'service' ? ['Odbieram auto z warsztatu'] : []); return L.length && Math.random() < 0.75 ? pick(L) : pick(TALK); };
 function startTaxi() { taxi = { stage: 'search', t: rand(2, 4) }; ownCar.taxiSign.visible = true; ownCar.taxiOn = true; toast('Szukam klienta…'); }
 function stopTaxi() { taxi = null; if (ownCar) { ownCar.taxiSign.visible = false; ownCar.taxiOn = false; } if (customer) { scene.remove(customer.g); customer = null; } if (!mission && !courier) setGPS(null); }
 function updTaxi(dt) {
   if (!taxi) return;
   if (taxi.stage === 'search') {
     if (chase || mission) return; taxi.t -= dt; if (taxi.t > 0) return;
-    const p = randomCurb(car.x, car.z, 120, 420); taxi.p = p; taxi.name = viewers.length && Math.random() < 0.8 ? pick(viewers) : pick(NAMES);
-    customer = makePerson(pedCloth(), true); customer.g.position.set(p.x, 0.09, p.z); scene.add(customer.g);
+    let p = null; for (let k = 0; k < 20 && !p; k++) { const c = randomCurb(car.x, car.z, 120, 420); if (!c) continue; const a2 = accessPoint(c.x, c.z, true); if (!collideCircle(a2.x, a2.z, 0.6)) p = { x: a2.x, z: a2.z }; } if (!p) { taxi.t = 2; return; } taxi.p = p; taxi.name = viewers.length && Math.random() < 0.8 ? pick(viewers) : pick(NAMES);
+    customer = makePerson(pedCloth(), true); customer.g.position.set(p.x, 0.09, p.z); customer.g.visible = true; customer.g.traverse(o => { o.frustumCulled = false; }); scene.add(customer.g);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.07, 8, 28), new THREE.MeshBasicMaterial({ color: 0xffc531, toneMapped: false })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.06; customer.g.add(ring); customer.ring = ring;
     const tg = labelSprite(taxi.name, '#ffc531', 'rgba(10,12,16,.8)', 0.7); tg.position.y = 2.4; customer.g.add(tg);
     taxi.stage = 'pickup'; setGPS({ x: p.x, z: p.z, name: 'Klient: ' + taxi.name }); sfxDing(784); addChat('Taxi', ' nowe zlecenie od ' + taxi.name, 'j');
   } else if (taxi.stage === 'pickup') {
     const d = Math.hypot(car.x - taxi.p.x, car.z - taxi.p.z);
-    if (customer) { customer.g.lookAt(car.x, 0.09, car.z); animPerson(customer, 0, dt, d < 50 ? 'wave' : 'walk'); }
-    if (mode === 'car' && d < 10 && Math.abs(car.sp) < 1.5) {
+    if (customer) { customer.g.visible = true; customer.g.lookAt(car.x, 0.09, car.z); animPerson(customer, 0, dt, d < 50 ? 'wave' : 'walk'); if (customer.ring) customer.ring.scale.setScalar(1 + 0.15 * Math.sin(performance.now() / 200)); }
+    if (mode === 'car' && d < 12 && Math.abs(car.sp) < 1.5) {
       scene.remove(customer.g); customer = null;
       const opts = POIS.filter(p => { const dd = Math.hypot(p.x - car.x, p.z - car.z); return dd > 300 && dd < 1300; });
       taxi.dest = pick(opts.length ? opts : POIS); taxi.dist = Math.hypot(taxi.dest.x - car.x, taxi.dest.z - car.z); taxi.time = 0; taxi.dmg0 = S.dmg;
-      taxi.stage = 'ride'; setGPS({ x: taxi.dest.x, z: taxi.dest.z, name: taxi.dest.name }); addChat(taxi.name, ' Do: ' + taxi.dest.name + '. ' + pick(TALK), 'n'); taxi.talk = rand(15, 30);
+      taxi.stage = 'ride'; setGPS({ x: taxi.dest.x, z: taxi.dest.z, name: taxi.dest.name }); addChat(taxi.name, ' Do: ' + taxi.dest.name + '. ' + talkFor(taxi.dest), 'n'); taxi.talk = rand(15, 30);
     }
   } else if (taxi.stage === 'ride') {
-    taxi.time += dt; taxi.talk -= dt; if (taxi.talk < 0) { taxi.talk = rand(20, 40); addChat(taxi.name, ' ' + pick(TALK), 'n'); }
+    taxi.time += dt; taxi.talk -= dt; if (taxi.talk < 0) { taxi.talk = rand(20, 40); addChat(taxi.name, ' ' + (Math.random() < 0.5 ? talkFor(taxi.dest) : pick(TALK)), 'n'); }
     if (mode === 'car' && Math.hypot(car.x - taxi.dest.x, car.z - taxi.dest.z) < 13 && Math.abs(car.sp) < 1.5) {
       const expect = taxi.dist / 11 + 30, fast = clamp(expect / Math.max(10, taxi.time), 0.6, 1.6), hurt = Math.max(0, S.dmg - taxi.dmg0);
       let pay = (60 + taxi.dist * 0.26) * fast * (S.car === 'kombi' ? 1.25 : 1); pay = Math.max(30, pay - hurt * 8);
@@ -3639,7 +3648,7 @@ function updNav(dt) {
     // przesunięcie na prawy pas
     const ox = -p.tz * 1.7, oz = p.tx * 1.7, h = Math.atan2(p.tx, p.tz);
     const fade = clamp(1 - (p.d - 90) / 50, 0.15, 1) * clamp((p.d - 4) / 6, 0, 1), pulse = 1 + 0.12 * Math.max(0, Math.sin(nowT * 6 - p.d * 0.12));
-    _np.set(p.x + ox, 0.13, p.z + oz); _nq.setFromAxisAngle(_ny, h); _ns.set(1.7 * pulse * fade, 1, 1.9 * pulse * fade); _nm.compose(_np, _nq, _ns);
+    _np.set(p.x + ox, 0.13, p.z + oz); _nq.setFromAxisAngle(_ny, h); _ns.set(1.05 * pulse * fade, 1, 1.15 * pulse * fade); _nm.compose(_np, _nq, _ns);
     navMesh.setMatrixAt(n, _nm); _nc.copy(c).multiplyScalar(0.55 + 0.45 * fade); navMesh.setColorAt(n, _nc); n++;
   }
   navMesh.count = n; navMesh.instanceMatrix.needsUpdate = true; if (navMesh.instanceColor) navMesh.instanceColor.needsUpdate = true;
@@ -4181,6 +4190,384 @@ function vmBuy(t) {
   bindBack(); $('phBack').onclick = () => phoneHustle();
   $('phBody').querySelectorAll('[data-vl]').forEach(b => b.onclick = () => { if (S.money < T.cost) return; S.money -= T.cost; H.stat.vm -= T.cost; H.vm.push({ id: 'm' + Math.random().toString(36).slice(2, 8), t, loc: b.dataset.vl, stock: T.cap, box: 0, rent: VM_L[b.dataset.vl].rent, fresh: S.day, broke: 0 }); vmMesh(); hLog(`${T.e} Postawiłeś automat: ${VM_L[b.dataset.vl].n}`, 1); save(); showAlert('AUTOMAT POSTAWIONY', 'Pamiętaj o dowożeniu towaru'); phoneHustle(); });
 }
+
+// =================== DREAMBET – BUKMACHER ===================
+S.bk ??= {}; const BK = S.bk;
+BK.bal ??= 0; BK.fb ??= []; BK.bets ??= []; BK.hist ??= []; BK.clock ??= 0; BK.seq ??= 1; BK.ev ??= []; BK.promo ??= { day: -1, list: [] }; BK.risk ??= true; BK.lim ??= { dep: 0, depDay: -1, depSum: 0, block: 0 }; BK.st ??= { staked: 0, won: 0 }; BK.contest ??= null; BK.cb ??= { day: -1, lost: 0 }; BK.races ??= {};
+const BK_MARGIN = 0.065, TAX = 0.12, WIN_TAX_FROM = 2280;
+const SPORTS = { foot: { n: 'Piłka nożna', e: '⚽', dur: 105 }, bask: { n: 'Koszykówka', e: '🏀', dur: 96 }, ten: { n: 'Tenis', e: '🎾', dur: 80 }, mma: { n: 'MMA', e: '🥊', dur: 18 }, horse: { n: 'Wyścigi konne', e: '🐎', dur: 40 }, esp: { n: 'E-sport', e: '🎮', dur: 90 }, zuz: { n: 'Żużel', e: '🏍️', dur: 100 } };
+const TEAMS = {
+  foot: [['Liga Miejska', ['Dream City FC', 'Wisła Portowa', 'Górnik Osiedle', 'Lechia Przedmieścia', 'Śląsk Stare Miasto', 'Pogoń Rzeczna', 'Stal Fabryczna', 'Korona Ratuszowa', 'Warta Dworcowa', 'Ruch Obwodnica']], ['Liga Kontynentalna', ['Real Madrytka', 'Atletico Barcelonka', 'Bayern Monachiak', 'Juventus Turynek', 'Manchester Czerwony', 'Paris Saint-Germanek', 'Inter Mediolanek', 'Ajax Amsterdamek']]],
+  bask: [['Liga Koszykówki', ['Dream City Hornets', 'Portowe Rekiny', 'Osiedlowe Wilki', 'Stalowi Giganci', 'Nadrzeczni Bizoni', 'Ratuszowe Orły']]],
+  zuz: [['Ekstraliga Żużlowa', ['Sparta Dream City', 'Unia Portowa', 'Stal Osiedle', 'Falubaz Przedmieścia', 'Motor Rzeczny', 'Apator Ratusz']]],
+  esp: [['Mistrzostwa 5v5', ['Team Dreamers', 'Wilki z Bloku', 'Neon Esports', 'Kaskada Gaming', 'Złote Smoki', 'Ctrl+Alt+Win', 'Pixel Pirates', 'Night Owls']]],
+};
+const PLAYERS_TEN = ['K. Kowalczyk', 'M. Nowakowska', 'R. Fedorov', 'A. Silva', 'J. Lindqvist', 'T. Wiśniewski', 'H. Tanaka', 'L. Moreau', 'D. Petrović', 'S. Okafor'];
+const FIGHTERS = [['Bartek „Młot” Kozłowski', 'KO'], ['Damian „Anakonda” Wróbel', 'SUB'], ['Kamil „Bestia” Mazur', 'KO'], ['Piotr „Profesor” Lis', 'DEC'], ['Szymon „Cyklon” Duda', 'DEC'], ['Marek „Żelazo” Sowa', 'KO'], ['Adrian „Pyton” Kruk', 'SUB'], ['Tomasz „Turbo” Pawlak', 'DEC'], ['Igor „Niedźwiedź” Zając', 'KO'], ['Oskar „Duch” Bąk', 'SUB']];
+const HORSES = ['Błyskawica', 'Czarny Diament', 'Wiatr Stepów', 'Złota Grzywa', 'Szybki Bill', 'Księżniczka', 'Burza', 'Hrabia', 'Iskra', 'Kometa', 'Rubin', 'Mustang', 'Pegaz', 'Szafir'];
+const SILK = ['#e63946', '#1d4ed8', '#f4d35e', '#2a9d8f', '#ffffff', '#9b5de5', '#ff7f11', '#111827'];
+const rnd = Math.random, pois = l => { let L = Math.exp(-l), k = 0, p = 1; do { k++; p *= rnd(); } while (p > L); return k - 1; };
+const pmf = (l, k) => { let f = 1; for (let i = 2; i <= k; i++) f *= i; return Math.exp(-l) * l ** k / f; };
+const toOdds = (ps, m = BK_MARGIN) => { const s = ps.reduce((a, b) => a + b, 0); return ps.map(p => Math.max(1.02, Math.round(100 / ((p / s) * (1 + m))) / 100)); };
+const sig = x => 1 / (1 + Math.exp(-x));
+function footProbs(la, lb, ga = 0, gb = 0) { let p1 = 0, px = 0, p2 = 0, ov = 0, bt = 0; for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) { const p = pmf(la, i) * pmf(lb, j), A = ga + i, B = gb + j; if (A > B) p1 += p; else if (A === B) px += p; else p2 += p; if (A + B > 2.5) ov += p; if (A > 0 && B > 0) bt += p; } return { p1, px, p2, ov, bt }; }
+// ---------- generowanie wydarzeń ----------
+function bkGen(sp, t0) {
+  const id = 'e' + (BK.seq++), E = { id, sp, t0, dur: SPORTS[sp].dur, mk: {}, sim: {} };
+  const busy = new Set(); for (const e of BK.ev) if (e.sp === sp && BK.clock - e.t0 < e.dur + 5) { busy.add(e.a); busy.add(e.b); }
+  const free = arr => { const f = arr.filter(x => !busy.has(Array.isArray(x) ? x[0] : x)); return (f.length >= 2 ? f : arr).slice().sort(() => rnd() - 0.5); };
+  if (sp === 'foot') { const [lg, T] = pick(TEAMS.foot), [a, b] = free(T); const sa = rand(0.6, 1.8), sb = rand(0.6, 1.8), la = 1.35 * sa / Math.sqrt(sb) * 1.08, lb = 1.35 * sb / Math.sqrt(sa);
+    Object.assign(E, { lg, a, b }); E.sim = { la, lb, ga: [], gb: [] }; const na = pois(la), nb = pois(lb); for (let k = 0; k < na; k++) E.sim.ga.push(1 + rnd() * 92 | 0); for (let k = 0; k < nb; k++) E.sim.gb.push(1 + rnd() * 92 | 0); E.sim.ga.sort((x, y) => x - y); E.sim.gb.sort((x, y) => x - y);
+    const P = footProbs(la, lb); E.mk.w = { n: 'Wynik meczu', s: [['1', P.p1], ['X', P.px], ['2', P.p2]] }; E.mk.ou = { n: 'Gole 2.5', s: [['Powyżej', P.ov], ['Poniżej', 1 - P.ov]] }; E.mk.bt = { n: 'Obie strzelą', s: [['Tak', P.bt], ['Nie', 1 - P.bt]] }; }
+  else if (sp === 'bask') { const [lg, T] = TEAMS.bask[0], [a, b] = free(T), d = rand(-12, 12) + 2.5; Object.assign(E, { lg, a, b }); const base = rand(78, 92), sa = Math.round(base + d / 2 + rand(-11, 11)), sb = Math.round(base - d / 2 + rand(-11, 11)); E.sim = { sa, sb: sb === sa ? sb + 1 : sb }; const pA = sig(d / 6.5), line = Math.round(base * 2) + 0.5;
+    E.mk.w = { n: 'Zwycięzca', s: [['1', pA], ['2', 1 - pA]] }; E.mk.tp = { n: 'Punkty ' + line, s: [['Powyżej', 0.5], ['Poniżej', 0.5]] }; E.sim.line = line; }
+  else if (sp === 'ten') { const [a, b] = free(PLAYERS_TEN), p = rand(0.3, 0.75), sets = []; let wa = 0, wb = 0; while (wa < 2 && wb < 2) { const w = rnd() < p; sets.push(w ? 'a' : 'b'); w ? wa++ : wb++; } Object.assign(E, { lg: pick(['Turniej ATP Dream City', 'WTA Open Portowe', 'Challenger Osiedle']), a, b }); E.sim = { sets }; const pA = p * p + 2 * p * p * (1 - p);
+    E.mk.w = { n: 'Zwycięzca', s: [['1', pA], ['2', 1 - pA]] }; const p3 = 2 * p * (1 - p); E.mk.s3 = { n: 'Trzy sety', s: [['Tak', p3], ['Nie', 1 - p3]] }; }
+  else if (sp === 'mma') { const [A, B] = free(FIGHTERS), p = rand(0.25, 0.75), win = rnd() < p ? 'a' : 'b', st = win === 'a' ? A[1] : B[1], meth = rnd() < 0.55 ? st : pick(['KO', 'SUB', 'DEC']); Object.assign(E, { lg: 'Gala Dream Fight ' + (S.day + 1), a: A[0], b: B[0] }); E.sim = { win, meth, rd: meth === 'DEC' ? 3 : 1 + (rnd() * 3 | 0) };
+    E.mk.w = { n: 'Zwycięzca', s: [['1', p], ['2', 1 - p]] }; E.mk.m = { n: 'Sposób', s: [['KO/TKO', 0.42], ['Poddanie', 0.2], ['Decyzja', 0.38]] }; }
+  else if (sp === 'horse') { const hs = HORSES.slice().sort(() => rnd() - 0.5).slice(0, 8), str = hs.map(() => rand(0.6, 1.6)); const ex = str.map(s => Math.exp(s * 2.2)), sum = ex.reduce((a, b) => a + b, 0); const order = str.map((s, i) => [s * 2.2 - Math.log(-Math.log(rnd())), i]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
+    Object.assign(E, { lg: pick(['Tor Wyścigowy Dream City', 'Gonitwa o Puchar Burmistrza', 'Derby Portowe']), a: 'Gonitwa ' + (1 + rnd() * 9 | 0), b: '', horses: hs }); E.sim = { order, str }; E.mk.w = { n: 'Zwycięzca gonitwy', s: hs.map((h, i) => [h, ex[i] / sum]) }; E.mk.w.m = 0.14; }
+  else if (sp === 'esp') { const [lg, T] = TEAMS.esp[0], [a, b] = free(T), p = rand(0.3, 0.72), maps = []; let wa = 0, wb = 0; while (wa < 2 && wb < 2) { const w = rnd() < p; maps.push(w ? 'a' : 'b'); w ? wa++ : wb++; } Object.assign(E, { lg, a, b }); E.sim = { maps };
+    const pA = p * p + 2 * p * p * (1 - p); E.mk.w = { n: 'Zwycięzca (Bo3)', s: [['1', pA], ['2', 1 - pA]] }; E.mk.h = { n: 'Wynik 2:0 dowolnej', s: [['Tak', p * p + (1 - p) ** 2], ['Nie', 1 - p * p - (1 - p) ** 2]] }; }
+  else if (sp === 'zuz') { const [lg, T] = TEAMS.zuz[0], [a, b] = free(T), d = rand(-14, 16); Object.assign(E, { lg, a, b }); let sa = Math.round(45 + d / 2 + rand(-6, 6)); sa = clamp(sa, 30, 60); E.sim = { sa, sb: 90 - sa }; const pA = sig(d / 7) * 0.96, pX = 0.04;
+    E.mk.w = { n: 'Wynik meczu', s: [['1', pA], ['X', pX], ['2', 1 - pA - pX]] }; }
+  for (const k in E.mk) { const M = E.mk[k]; const od = toOdds(M.s.map(x => x[1]), M.m || BK_MARGIN); M.s = M.s.map((x, i) => ({ n: x[0], o: od[i], p: x[1] })); }
+  return E;
+}
+function bkFill() {
+  const now = BK.clock, up = BK.ev.filter(e => e.t0 > now).length, want = 26;
+  for (let k = up; k < want; k++) { const sp = pick(['foot', 'foot', 'foot', 'foot', 'bask', 'ten', 'ten', 'mma', 'horse', 'horse', 'esp', 'esp', 'zuz']); BK.ev.push(bkGen(sp, now + rand(15, 360))); }
+  // gala MMA wieczorem: kilka walk pod rząd
+  if (!BK.ev.some(e => e.sp === 'mma' && e.t0 > now)) { const t = now + rand(60, 240); for (let k = 0; k < 4; k++) BK.ev.push(bkGen('mma', t + k * 22)); }
+  BK.ev.sort((a, b) => a.t0 - b.t0);
+}
+// ---------- stan wydarzenia na żywo ----------
+const bkState = E => { const m = BK.clock - E.t0; return m < 0 ? 'pre' : m >= E.dur ? 'end' : 'live'; };
+function bkLive(E) {
+  const m = clamp(BK.clock - E.t0, 0, E.dur), f = m / E.dur, s = E.sim;
+  if (E.sp === 'foot') { const min = Math.min(90, Math.round(m <= 45 ? m : m < 60 ? 45 : m - 15)); const ga = s.ga.filter(x => x <= min).length, gb = s.gb.filter(x => x <= min).length; return { txt: `${ga}:${gb}`, min: m > 45 && m < 60 ? 'Przerwa' : min + "'", ga, gb, mm: min }; }
+  if (E.sp === 'bask') return { txt: `${Math.round(s.sa * f)}:${Math.round(s.sb * f)}`, min: 'Q' + Math.min(4, 1 + Math.floor(f * 4)) };
+  if (E.sp === 'ten') { const n = Math.min(s.sets.length, Math.floor(f * s.sets.length + 0.0001)); const d = s.sets.slice(0, n); return { txt: `${d.filter(x => x === 'a').length}:${d.filter(x => x === 'b').length}`, min: 'Set ' + Math.min(s.sets.length, n + 1) }; }
+  if (E.sp === 'esp') { const n = Math.min(s.maps.length, Math.floor(f * s.maps.length + 0.0001)); const d = s.maps.slice(0, n); return { txt: `${d.filter(x => x === 'a').length}:${d.filter(x => x === 'b').length}`, min: 'Mapa ' + Math.min(s.maps.length, n + 1) }; }
+  if (E.sp === 'zuz') return { txt: `${Math.round(s.sa * f)}:${Math.round(s.sb * f)}`, min: 'Bieg ' + Math.min(15, 1 + Math.floor(f * 15)) };
+  if (E.sp === 'mma') { const end = s.meth === 'DEC' ? E.dur : (s.rd - 0.4) / 3 * E.dur; return { txt: m >= end ? 'Koniec!' : 'R' + Math.min(3, 1 + Math.floor(m / E.dur * 3)), min: '', done: m >= end }; }
+  if (E.sp === 'horse') return { txt: 'Trwa gonitwa', min: Math.round(f * 100) + '%' };
+}
+const bkWin = (E, mk, i) => { const s = E.sim;
+  if (E.sp === 'foot') { const A = s.ga.length, B = s.gb.length; if (mk === 'w') return i === (A > B ? 0 : A === B ? 1 : 2); if (mk === 'ou') return (A + B > 2.5) === (i === 0); if (mk === 'bt') return (A > 0 && B > 0) === (i === 0); }
+  if (E.sp === 'bask') { if (mk === 'w') return i === (s.sa > s.sb ? 0 : 1); if (mk === 'tp') return (s.sa + s.sb > s.line) === (i === 0); }
+  if (E.sp === 'ten') { const a = s.sets.filter(x => x === 'a').length; if (mk === 'w') return i === (a === 2 ? 0 : 1); if (mk === 's3') return (s.sets.length === 3) === (i === 0); }
+  if (E.sp === 'esp') { const a = s.maps.filter(x => x === 'a').length; if (mk === 'w') return i === (a === 2 ? 0 : 1); if (mk === 'h') return (s.maps.length === 2) === (i === 0); }
+  if (E.sp === 'mma') { if (mk === 'w') return i === (s.win === 'a' ? 0 : 1); if (mk === 'm') return i === ['KO', 'SUB', 'DEC'].indexOf(s.meth); }
+  if (E.sp === 'horse') return i === s.order[0];
+  if (E.sp === 'zuz') return i === (s.sa > s.sb ? 0 : s.sa === s.sb ? 1 : 2);
+  return false; };
+const bkResTxt = E => { const s = E.sim; return E.sp === 'foot' ? `${s.ga.length}:${s.gb.length}` : E.sp === 'bask' || E.sp === 'zuz' ? `${s.sa}:${s.sb}` : E.sp === 'ten' ? `${s.sets.filter(x => x === 'a').length}:${s.sets.filter(x => x === 'b').length} w setach` : E.sp === 'esp' ? `${s.maps.filter(x => x === 'a').length}:${s.maps.filter(x => x === 'b').length} w mapach` : E.sp === 'mma' ? `${s.win === 'a' ? E.a : E.b} · ${{ KO: 'KO/TKO', SUB: 'poddanie', DEC: 'decyzja' }[s.meth]}${s.meth !== 'DEC' ? ' R' + s.rd : ''}` : E.sp === 'horse' ? `1. ${E.horses[s.order[0]]}, 2. ${E.horses[s.order[1]]}, 3. ${E.horses[s.order[2]]}` : ''; };
+// kurs na żywo (piłka): z aktualnego wyniku i pozostałego czasu
+function bkLiveOdds(E, mk) {
+  if (E.sp !== 'foot' || bkState(E) !== 'live') return null; const L = bkLive(E), r = Math.max(0.02, (90 - L.mm) / 90), P = footProbs(E.sim.la * r, E.sim.lb * r, L.ga, L.gb);
+  const ps = mk === 'w' ? [P.p1, P.px, P.p2] : mk === 'ou' ? [P.ov, 1 - P.ov] : [P.bt, 1 - P.bt]; if (ps.some(p => p < 0.015)) return ps.map(p => p < 0.015 ? 0 : null);
+  return toOdds(ps, 0.08);
+}
+const bkOdd = (E, mk, i) => { const lv = bkLiveOdds(E, mk); if (lv) return lv[i]; const base = E.mk[mk].s[i].o; const b = bkBoost(E.id, mk, i); return b || base; };
+// ---------- promocje ----------
+const PROMO_DEF = {
+  notax: { e: '🆓', t: 'Dziś gramy BEZ PODATKU', d: 'Cały dzień zero podatku 12% od stawki – grasz za całą kwotę.' },
+  hot: { e: '🔥', t: 'Gorące kursy', d: 'Trzy wybrane typy z podbitym kursem. Szukaj płomyka w ofercie!' },
+  super: { e: '🚀', t: 'Superkurs dnia', d: 'Faworyt dnia z kursem 5.00! Maksymalna stawka 20 zł.' },
+  ako: { e: '🧩', t: 'Bonus AKO', d: 'Kupon z 4+ zdarzeniami: +5% do wygranej za każde zdarzenie od czwartego (max +40%).' },
+  cashback: { e: '↩️', t: 'Cashback 20%', d: 'Na koniec dnia zwracamy 20% przegranych stawek jako freebet (max 200 zł).' },
+  freebet: { e: '🎁', t: 'Freebet za AKO', d: 'Postaw AKO z min. 3 zdarzeniami za min. 50 zł – dostaniesz freebet 20 zł.' },
+  mma: { e: '🥊', t: 'Gala Dream Fight bez ryzyka', d: 'Przegrany zakład pojedynczy na MMA do 100 zł wraca jako freebet.' },
+  konkurs: { e: '🏆', t: 'Typer dnia – konkurs', d: 'Wytypuj 5 meczów za darmo. 5/5 = 5000 zł, 4/5 = 250 zł freebet.' },
+};
+function bkPromos() {
+  if (BK.promo.day === S.day) return BK.promo.list;
+  const r = rnd(), list = ['konkurs']; if (S.day % 7 === 5 || r < 0.25) list.push('notax'); for (const k of ['hot', 'super', 'ako', 'cashback', 'freebet', 'mma'].sort(() => rnd() - 0.5).slice(0, 3)) list.push(k);
+  BK.promo = { day: S.day, list, hot: [], super: null };
+  const pre = BK.ev.filter(e => e.t0 > BK.clock + 20 && e.sp !== 'horse'); for (const e of pre.sort(() => rnd() - 0.5).slice(0, 3)) { const mk = 'w', s = e.mk.w.s, i = s.reduce((b, x, j) => x.o < s[b].o ? j : b, 0); BK.promo.hot.push({ id: e.id, mk, i, o: Math.round(s[i].o * rand(1.18, 1.35) * 100) / 100 }); }
+  const fav = pre.find(e => e.mk.w.s.some(x => x.o < 1.6)); if (fav) { const i = fav.mk.w.s.findIndex(x => x.o < 1.6); BK.promo.super = { id: fav.id, mk: 'w', i, o: 5 }; }
+  if (BK.cb.day !== S.day && BK.cb.lost > 0 && BK.promo.list && list) { }
+  return list;
+}
+const bkHasPromo = k => bkPromos().includes(k);
+function bkBoost(id, mk, i) { const P = BK.promo; if (P.day !== S.day) return null; if (bkHasPromo('super') && P.super && P.super.id === id && P.super.mk === mk && P.super.i === i) return P.super.o; if (bkHasPromo('hot')) { const h = P.hot.find(h => h.id === id && h.mk === mk && h.i === i); if (h) return h.o; } return null; }
+// ---------- kupon i zakłady ----------
+let slip = [], slipStake = 20, slipFb = null, bkTab = 'oferta', bkSport = 'all', bkOpenEv = null;
+const legKey = l => l.id + ':' + l.mk + ':' + l.i;
+function slipToggle(id, mk, i) { const E = BK.ev.find(e => e.id === id); if (!E || bkState(E) === 'end') return; const k = id + ':' + mk + ':' + i, ex = slip.findIndex(l => legKey(l) === k); if (ex >= 0) slip.splice(ex, 1); else { slip = slip.filter(l => l.id !== id); slip.push({ id, mk, i }); } sfxTone(1100, 0.03, 'sine', 0.03); }
+const slipOdds = () => slip.reduce((a, l) => { const E = BK.ev.find(e => e.id === l.id); return a * (E ? bkOdd(E, l.mk, l.i) || 1 : 1); }, 1);
+const akoBonus = n => bkHasPromo('ako') && n >= 4 ? Math.min(0.4, (n - 3) * 0.05) : 0;
+function bkPotential(stake, odds, n, fb) { const tax = bkHasPromo('notax') || fb ? 0 : TAX, eff = stake * (1 - tax); let win = eff * odds * (1 + akoBonus(n)); if (fb) win -= stake; const wt = win > WIN_TAX_FROM ? (win - stake) * 0.1 : 0; return { eff, win: Math.round((win - wt) * 100) / 100, tax: stake * tax, wt }; }
+function bkPlace() {
+  if (!slip.length) return; if (BK.lim.block > S.day) return toast('Masz włączoną przerwę od zakładów'); const fb = slipFb !== null ? BK.fb[slipFb] : null, stake = fb ? fb.v : slipStake;
+  if (!fb && (stake < 2 || stake > BK.bal)) return toast(stake > BK.bal ? 'Za mało środków na koncie – wpłać pieniądze' : 'Minimalna stawka 2 zł');
+  const legs = slip.map(l => { const E = BK.ev.find(e => e.id === l.id); return { ...l, o: bkOdd(E, l.mk, l.i), ev: E.a + (E.b ? ' – ' + E.b : ''), sel: E.mk[l.mk].s[l.i].n, mkn: E.mk[l.mk].n, sp: E.sp, live: bkState(E) === 'live' }; });
+  if (legs.some(l => !l.o)) return toast('Kurs zawieszony – wybierz inny typ');
+  if (BK.promo.super && legs.some(l => l.id === BK.promo.super.id && l.mk === BK.promo.super.mk && l.i === BK.promo.super.i) && stake > 20 && bkHasPromo('super')) return toast('Superkurs: maksymalna stawka 20 zł');
+  if (legs.some(l => bkState(BK.ev.find(e => e.id === l.id)) === 'end')) return toast('Jedno ze zdarzeń już się skończyło');
+  const odds = legs.reduce((a, l) => a * l.o, 1), pot = bkPotential(stake, odds, legs.length, !!fb), risk = BK.risk && !fb && legs.length === 1 && stake <= 200;
+  if (fb) BK.fb.splice(slipFb, 1); else { BK.bal -= stake; BK.st.staked += stake; }
+  const bet = { id: 'b' + BK.seq++, legs, stake, fb: !!fb, odds: Math.round(odds * 100) / 100, pot: pot.win, notax: bkHasPromo('notax'), ako: akoBonus(legs.length), t: BK.clock, day: S.day, risk, mmaSafe: bkHasPromo('mma') && legs.length === 1 && legs[0].sp === 'mma' && stake <= 100 && !fb, fbPromo: bkHasPromo('freebet') && legs.length >= 3 && stake >= 50 && !fb };
+  if (risk) BK.risk = false; BK.bets.push(bet); slip = []; slipFb = null; sfxCash(); toast(`🎫 Kupon postawiony · możliwa wygrana ${fmtMoney(pot.win)}`);
+  if (bet.fbPromo) { BK.fb.push({ v: 20, why: 'Freebet za AKO' }); toast('🎁 Freebet 20 zł dodany!'); }
+  save(); bkTab = 'moje'; phoneBet();
+}
+function legProb(l) { const E = BK.ev.find(e => e.id === l.id); if (!E) return l.res === 'win' ? 1 : 0; if (bkState(E) === 'end') return bkWin(E, l.mk, l.i) ? 1 : 0; const lv = bkLiveOdds(E, l.mk); if (lv) { const o = lv[l.i]; return o ? 1 / o / 1.03 : 0; } return 1 / E.mk[l.mk].s[l.i].o / 1.02; }
+const cashVal = b => Math.floor(b.pot * b.legs.reduce((a, l) => a * legProb(l), 1) * 0.92 * 100) / 100;
+function bkCashout(id) { const b = BK.bets.find(b => b.id === id); if (!b) return; const v = cashVal(b); if (v <= 0) return; BK.bal += v; BK.st.won += v; BK.bets.splice(BK.bets.indexOf(b), 1); BK.hist.unshift({ ...b, res: 'cash', pay: v, end: BK.clock }); BK.hist.length = Math.min(40, BK.hist.length); sfxCash(); toast('💸 Cash out: ' + fmtMoney(v)); save(); phoneBet(); }
+// ---------- rozliczanie ----------
+function bkSettle() {
+  for (const b of [...BK.bets]) {
+    let lost = false, open = false; for (const l of b.legs) { const E = BK.ev.find(e => e.id === l.id); if (!E) continue; if (bkState(E) !== 'end') { open = true; continue; } l.res = bkWin(E, l.mk, l.i) ? 'win' : 'lose'; if (l.res === 'lose') lost = true; }
+    if (!lost && open) continue; BK.bets.splice(BK.bets.indexOf(b), 1);
+    if (lost) { BK.hist.unshift({ ...b, res: 'lose', pay: 0, end: BK.clock });
+      if (!b.fb) { BK.cb.day === S.day ? BK.cb.lost += b.stake : (BK.cb = { day: S.day, lost: b.stake }); }
+      if (b.risk) { BK.fb.push({ v: b.stake, why: 'Zakład bez ryzyka – zwrot' }); toast('🛟 Zakład bez ryzyka: dostajesz freebet ' + fmtMoney(b.stake)); }
+      if (b.mmaSafe) { BK.fb.push({ v: b.stake, why: 'Gala bez ryzyka – zwrot' }); toast('🥊 Gala bez ryzyka: freebet ' + fmtMoney(b.stake)); } }
+    else { BK.bal += b.pot; BK.st.won += b.pot; BK.hist.unshift({ ...b, res: 'win', pay: b.pot, end: BK.clock }); showAlert('KUPON WYGRANY! 🎉', fmtMoney(b.pot) + ' na koncie DreamBet', 3500); sfxCash(); }
+    BK.hist.length = Math.min(40, BK.hist.length);
+  }
+  // konkurs typera
+  const C = BK.contest; if (C && !C.done && C.picks.every(p => { const E = BK.ev.find(e => e.id === p.id); return !E || bkState(E) === 'end'; })) {
+    C.done = true; const hit = C.picks.filter(p => { const E = BK.ev.find(e => e.id === p.id); return E && bkWin(E, 'w', p.i); }).length; C.hit = hit;
+    if (hit === 5) { BK.bal += 5000; showAlert('TYPER DNIA: 5/5! 🏆', '5000 zł na koncie DreamBet', 4000); } else if (hit === 4) { BK.fb.push({ v: 250, why: 'Typer dnia 4/5' }); toast('🏆 Typer dnia 4/5 – freebet 250 zł'); } else toast(`🏆 Typer dnia: trafiłeś ${hit}/5`);
+  }
+}
+let bkAcc = 0, bkLastDay = null, bkUiT = 0, bkRaceRaf = 0;
+function updBet(dt) {
+  if (!running) return; BK.clock += dt; bkAcc += dt; bkUiT += dt;
+  if (bkLastDay !== S.day) { if (bkLastDay !== null) { // nowy dzień: cashback i ogłoszenie promocji
+      if (BK.cb.day === S.day - 1 && BK.cb.lost > 0 && BK.promo.list.includes('cashback')) { const v = Math.min(200, Math.round(BK.cb.lost * 0.2)); if (v) { BK.fb.push({ v, why: 'Cashback 20%' }); toast('↩️ DreamBet: cashback ' + fmtMoney(v) + ' jako freebet'); } } }
+    bkLastDay = S.day; bkFill(); const L = bkPromos(); if (BK.seq > 30) toast('📣 DreamBet: ' + PROMO_DEF[L.find(k => k !== 'konkurs') || 'konkurs'].t); }
+  if (bkAcc > 1) { bkAcc = 0; bkFill(); bkSettle(); BK.ev = BK.ev.filter(e => BK.clock - e.t0 - e.dur < 120 || BK.bets.some(b => b.legs.some(l => l.id === e.id)) || BK.contest?.picks?.some(p => p.id === e.id) && !BK.contest.done); }
+  if (bkUiT > 1 && $('phBody')?.querySelector('.bk') && $('phone').classList.contains('open')) { bkUiT = 0; if (!document.activeElement || document.activeElement.tagName !== 'INPUT') phoneBet(true); }
+}
+// ---------- UI ----------
+(() => { const st = document.createElement('style'); st.textContent = `
+.bk{--bk:#0fd17a;--bk2:#ffd23f;font-family:Barlow,sans-serif}.bk .hd{display:flex;align-items:center;gap:8px;margin:0 0 8px}.bk .logo{font:900 22px var(--cond);letter-spacing:.02em}.bk .logo b{color:var(--bk)}.bk .bal{margin-left:auto;text-align:right;font:800 15px Barlow}.bk .bal small{display:block;font:600 10px Barlow;opacity:.6;letter-spacing:.1em}
+.bk .tb{display:flex;gap:4px;overflow-x:auto;margin:0 -4px 8px;padding:0 4px;scrollbar-width:none}.bk .tb::-webkit-scrollbar{display:none}.bk .tb button{flex:none;padding:7px 11px;border-radius:20px;background:#ffffff10;border:1px solid #ffffff18;color:#fff;font:700 12.5px Barlow;position:relative}.bk .tb button.on{background:var(--bk);color:#062b18;border-color:var(--bk)}.bk .tb .cnt{position:absolute;top:-5px;right:-3px;background:#ff3b30;color:#fff;border-radius:9px;font:800 10px/16px Barlow;min-width:16px;padding:0 4px}
+.bk .ev{background:#ffffff0b;border:1px solid #ffffff14;border-radius:12px;padding:9px 10px;margin-bottom:7px}.bk .ev .lg{display:flex;justify-content:space-between;font:600 11px Barlow;opacity:.65;margin-bottom:4px}.bk .ev .lv{color:#ff4d4d;font-weight:800;opacity:1}.bk .ev .tm{display:flex;align-items:center;gap:6px;font:700 14px Barlow}.bk .ev .tm span{flex:1}.bk .ev .sc{font:800 16px var(--cond);color:var(--bk2);min-width:42px;text-align:center}
+.bk .od{display:flex;gap:5px;margin-top:7px}.bk .od button{flex:1;display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:9px;background:#0d1a14;border:1px solid #1f3a2c;color:#fff;font:800 15px Barlow;position:relative}.bk .od button small{font:600 10.5px Barlow;opacity:.65;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bk .od button.on{background:var(--bk);color:#062b18;border-color:var(--bk)}.bk .od button.on small{opacity:.8}.bk .od button:disabled{opacity:.35}.bk .od .fire{position:absolute;top:-7px;right:-3px;font-size:13px}.bk .od .old{text-decoration:line-through;opacity:.5;font-size:10px}
+.bk .more{background:none;border:0;color:var(--bk);font:700 12px Barlow;margin-top:6px;padding:0}.bk .mkn{font:600 11px Barlow;opacity:.6;margin:8px 0 0}
+.bk .slipbar{position:sticky;bottom:-20px;margin:10px -16px -20px;padding:10px 14px 14px;background:linear-gradient(#0fd17a,#08a85f);color:#062b18;display:flex;align-items:center;gap:10px;font:800 14px Barlow;border-radius:18px 18px 0 0;box-shadow:0 -6px 20px #0008}.bk .slipbar b{font:900 18px var(--cond)}.bk .slipbar button{margin-left:auto;background:#062b18;color:#fff;border-radius:10px;padding:9px 14px;font:800 13px Barlow}
+.bk .bkp{border-radius:14px;padding:12px;margin-bottom:8px;background:linear-gradient(135deg,#0fd17a22,#ffd23f18);border:1px solid #0fd17a44}.bk .bkp .t{font:900 17px var(--cond)}.bk .bkp .d{font:13px/1.35 Barlow;opacity:.85;margin-top:3px}
+.bk .leg{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff10;font:13px Barlow}.bk .leg span{flex:1}.bk .leg b{font:800 15px Barlow;color:var(--bk2)}.bk .leg button{background:#ffffff14;border-radius:8px;width:28px;height:28px;color:#fff}
+.bk .stk{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.bk .stk button{padding:7px 11px;border-radius:9px;background:#ffffff12;color:#fff;font:700 13px Barlow}.bk .stk button.on{background:var(--bk2);color:#222}
+.bk .sum{background:#ffffff0b;border-radius:12px;padding:10px;font:13px/1.6 Barlow}.bk .sum div{display:flex;justify-content:space-between}.bk .sum .big{font:900 20px var(--cond);color:var(--bk)}
+.bk .bet{background:#ffffff0b;border-radius:12px;padding:10px;margin-bottom:8px;font:13px/1.45 Barlow;border-left:4px solid #ffd23f}.bk .bet.win{border-color:#0fd17a}.bk .bet.lose{border-color:#ff4d4d;opacity:.75}.bk .bet.cash{border-color:#4da3ff}.bk .bet .h{display:flex;justify-content:space-between;font-weight:800}
+.bk .race{width:100%;border-radius:10px;display:block;margin-top:8px;background:#2d6a2f}
+`; document.head.appendChild(st); })();
+const evTime = E => { const st = bkState(E); if (st === 'live') { const L = bkLive(E); return `<span class="lv">● NA ŻYWO ${L.min}</span>`; } if (st === 'end') return 'Zakończony'; const h = (gameH + (E.t0 - BK.clock) / 60) % 24; return 'Start ' + String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0'); };
+function oddBtns(E, mk) { const M = E.mk[mk], st = bkState(E); return `<div class="od">${M.s.map((s, i) => { const o = st === 'end' ? null : bkOdd(E, mk, i), on = slip.some(l => l.id === E.id && l.mk === mk && l.i === i), b = bkBoost(E.id, mk, i);
+  return `<button data-sel="${E.id}:${mk}:${i}" class="${on ? 'on' : ''}" ${!o ? 'disabled' : ''}>${b ? '<span class="fire">🔥</span>' : ''}<small>${esc(E.sp === 'horse' ? s.n : s.n === '1' ? E.a : s.n === '2' ? E.b : s.n)}</small>${b ? `<span class="old">${s.o.toFixed(2)}</span>` : ''}${o ? o.toFixed(2) : '—'}</button>`; }).join('')}</div>`; }
+function evCard(E) {
+  const st = bkState(E), L = st !== 'pre' ? bkLive(E) : null, open = bkOpenEv === E.id, sp = SPORTS[E.sp];
+  let h = `<div class="ev"><div class="lg"><span>${sp.e} ${esc(E.lg)}</span>${evTime(E)}</div>`;
+  if (E.sp === 'horse') { h += `<div class="tm"><span>${esc(E.a)} · 8 koni</span>${st === 'end' ? `<span class="sc" style="font-size:12px;min-width:0">🏁</span>` : ''}</div>`; if (st === 'end') h += `<div class="mkn">${esc(bkResTxt(E))}</div>`;
+    if (st === 'live' || (open && st === 'end' && BK.races[E.id])) h += `<canvas class="race" data-race="${E.id}" width="560" height="${8 * 26 + 12}"></canvas>`;
+    if (open || st === 'pre') h += `<div class="od" style="flex-wrap:wrap">${E.mk.w.s.map((s, i) => { const on = slip.some(l => l.id === E.id && l.mk === 'w' && l.i === i), o = st === 'pre' ? s.o : null; return `<button data-sel="${E.id}:w:${i}" class="${on ? 'on' : ''}" ${!o ? 'disabled' : ''} style="flex:1 0 22%"><small style="color:${SILK[i]};text-shadow:0 0 2px #000">■ ${esc(s.n)}</small>${o ? o.toFixed(2) : '—'}</button>`; }).join('')}</div>`; return h + '</div>'; }
+  h += `<div class="tm"><span>${esc(E.a)}</span>${L ? `<span class="sc">${st === 'end' ? bkResTxt(E).split(' ')[0] : L.txt}</span>` : '<span class="sc" style="opacity:.4">vs</span>'}<span style="text-align:right">${esc(E.b)}</span></div>`;
+  if (st === 'end') return h + `<div class="mkn">Wynik: ${esc(bkResTxt(E))}</div></div>`;
+  const keys = Object.keys(E.mk); h += oddBtns(E, keys[0]);
+  if (open) for (const k of keys.slice(1)) h += `<div class="mkn">${esc(E.mk[k].n)}</div>` + oddBtns(E, k);
+  if (keys.length > 1) h += `<button class="more" data-more="${E.id}">${open ? '▲ Mniej' : '▼ +' + (keys.length - 1) + ' rynki'}</button>`;
+  return h + '</div>';
+}
+function phoneBet(soft) {
+  bkPromos(); const B = $('phBody'), sc = soft ? B.scrollTop : 0; B.dataset.app = 'bet';
+  const P = BK.promo, tabs = [['oferta', 'Oferta'], ['live', '● Na żywo'], ['promo', '🎁 Promocje'], ['kupon', 'Kupon', slip.length], ['moje', 'Moje zakłady', BK.bets.length], ['konto', 'Konto']];
+  let body = '';
+  if (BK.lim.block > S.day) body = `<div class="bkp"><div class="t">⏸ Przerwa od zakładów</div><div class="d">Sam ją włączyłeś. Konto odblokuje się w dniu ${BK.lim.block}. Dobrze, że dbasz o siebie.</div></div>`;
+  else if (bkTab === 'oferta' || bkTab === 'live') {
+    const chips = [['all', 'Wszystko']].concat(Object.entries(SPORTS).map(([k, s]) => [k, s.e + ' ' + s.n]));
+    if (bkTab === 'oferta') body += `<div class="tb">${chips.map(([k, n]) => `<button class="${bkSport === k ? 'on' : ''}" data-sp="${k}">${n}</button>`).join('')}</div>`;
+    const list = BK.ev.filter(e => (bkTab === 'live' ? bkState(e) === 'live' : bkState(e) !== 'end') && (bkTab === 'live' || bkSport === 'all' || e.sp === bkSport)).slice(0, 30);
+    const fin = bkTab === 'oferta' ? BK.ev.filter(e => bkState(e) === 'end' && (bkSport === 'all' || e.sp === bkSport)).slice(-4).reverse() : [];
+    body += (bkTab === 'oferta' && P.list.includes('hot') ? `<div class="bkp" style="padding:8px 12px"><div class="t" style="font-size:15px">🔥 Gorące kursy dnia – szukaj płomyka</div></div>` : '') + (list.map(evCard).join('') || `<p class="muted">${bkTab === 'live' ? 'Teraz nic nie trwa – zajrzyj za chwilę.' : 'Brak wydarzeń.'}</p>`) + (fin.length ? `<div class="mkn" style="margin:12px 0 6px">Ostatnie wyniki</div>` + fin.map(evCard).join('') : '');
+  } else if (bkTab === 'promo') {
+    body = P.list.map(k => { const D = PROMO_DEF[k]; let ex = ''; if (k === 'super' && P.super) { const E = BK.ev.find(e => e.id === P.super.id); if (E && bkState(E) !== 'end') ex = evCard(E); } if (k === 'konkurs') ex = bkContestHTML(); return `<div class="bkp"><div class="t">${D.e} ${D.t}</div><div class="d">${D.d}</div>${ex}</div>`; }).join('') +
+      (BK.risk ? `<div class="bkp"><div class="t">🛟 Pierwszy zakład bez ryzyka</div><div class="d">Twój pierwszy pojedynczy zakład do 200 zł: jeśli przegra, oddajemy stawkę jako freebet.</div></div>` : '') +
+      `<p class="muted" style="font-size:11px">Promocje zmieniają się codziennie. Freebet: wygrywasz kwotę × kurs minus stawka freebetu.</p>`;
+  } else if (bkTab === 'kupon') body = bkSlipHTML();
+  else if (bkTab === 'moje') body = (BK.bets.length ? BK.bets.map(b => betHTML(b, true)).join('') : '<p class="muted">Brak aktywnych kuponów.</p>') + (BK.hist.length ? `<div class="mkn" style="margin:12px 0 6px">Historia</div>` + BK.hist.slice(0, 15).map(b => betHTML(b)).join('') : '');
+  else body = bkAccountHTML();
+  B.innerHTML = `${back}<div class="bk"><div class="hd"><span class="logo">Dream<b>Bet</b></span><span class="bal"><small>SALDO</small>${fmtMoney(BK.bal)}${BK.fb.length ? `<small style="color:#ffd23f">🎁 ${BK.fb.length} freebet</small>` : ''}</span></div><div class="tb">${tabs.map(([k, n, c]) => `<button class="${bkTab === k ? 'on' : ''}" data-bt="${k}">${n}${c ? `<span class="cnt">${c}</span>` : ''}</button>`).join('')}</div>${body}${slip.length && bkTab !== 'kupon' ? `<div class="slipbar"><span>Kupon (${slip.length})<br><b>kurs ${slipOdds().toFixed(2)}</b></span><button data-bt="kupon">Przejdź do kuponu</button></div>` : ''}</div>`;
+  bindBack(); B.dataset.app = 'bet'; B.scrollTop = sc;
+  B.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { bkTab = b.dataset.bt; phoneBet(); });
+  B.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { bkSport = b.dataset.sp; phoneBet(); });
+  B.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { const [id, mk, i] = b.dataset.sel.split(':'); slipToggle(id, mk, +i); phoneBet(true); });
+  B.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { bkOpenEv = bkOpenEv === b.dataset.more ? null : b.dataset.more; phoneBet(true); });
+  B.querySelectorAll('[data-co]').forEach(b => b.onclick = () => bkCashout(b.dataset.co));
+  bkBindSlip(B); bkBindAccount(B); bkBindContest(B);
+  const races = [...B.querySelectorAll('canvas[data-race]')]; races.forEach(cv => drawRace(cv, BK.ev.find(e => e.id === cv.dataset.race)));
+  if (races.length) { cancelAnimationFrame(bkRaceRaf); const loop = () => { let any = false; for (const cv of races) if (cv.isConnected) { any = true; const E = BK.ev.find(e => e.id === cv.dataset.race); if (E && bkState(E) === 'live') drawRace(cv, E); } if (any) bkRaceRaf = requestAnimationFrame(loop); }; loop(); }
+}
+function betHTML(b, active) {
+  const r = b.res, cv = active ? cashVal(b) : 0;
+  return `<div class="bet ${r || ''}"><div class="h"><span>${b.legs.length > 1 ? 'AKO ×' + b.legs.length : 'Pojedynczy'}${b.fb ? ' · 🎁 freebet' : ''}</span><span>${r === 'win' ? '✅ +' + fmtMoney(b.pay) : r === 'lose' ? '❌ przegrany' : r === 'cash' ? '💸 ' + fmtMoney(b.pay) : 'kurs ' + b.odds.toFixed(2)}</span></div>
+  ${b.legs.map(l => `<div style="display:flex;gap:6px"><span style="width:16px">${l.res === 'win' ? '✅' : l.res === 'lose' ? '❌' : '⏳'}</span><span style="flex:1">${esc(l.ev)}<br><small style="opacity:.7">${esc(l.mkn)}: <b>${esc(l.sel === '1' ? l.ev.split(' – ')[0] : l.sel === '2' ? l.ev.split(' – ')[1] || l.sel : l.sel)}</b> @ ${l.o.toFixed(2)}${l.live ? ' · live' : ''}</small></span></div>`).join('')}
+  <div style="display:flex;justify-content:space-between;margin-top:5px;opacity:.85"><span>Stawka ${fmtMoney(b.stake)}</span><span>Do wygrania ${fmtMoney(b.pot)}</span></div>
+  ${active && cv > 0 ? `<button class="btn" data-co="${b.id}" style="width:100%;margin-top:7px;background:#4da3ff22;border-color:#4da3ff">💸 Cash out ${fmtMoney(cv)}</button>` : ''}</div>`;
+}
+function bkSlipHTML() {
+  if (!slip.length) return '<p class="muted">Kupon jest pusty. Kliknij kurs w ofercie, żeby dodać typ.</p>';
+  const odds = slipOdds(), fb = slipFb !== null ? BK.fb[slipFb] : null, stake = fb ? fb.v : slipStake, pot = bkPotential(stake, odds, slip.length, !!fb), n = slip.length;
+  return `${slip.map((l, k) => { const E = BK.ev.find(e => e.id === l.id), s = E.mk[l.mk].s[l.i], o = bkOdd(E, l.mk, l.i); return `<div class="leg"><span>${SPORTS[E.sp].e} ${esc(E.a)}${E.b ? ' – ' + esc(E.b) : ''}<br><small style="opacity:.7">${esc(E.mk[l.mk].n)}: <b>${esc(s.n === '1' ? E.a : s.n === '2' ? E.b : s.n)}</b>${bkState(E) === 'live' ? ' · <span style="color:#ff4d4d">LIVE</span>' : ''}</small></span><b>${o ? o.toFixed(2) : '—'}</b><button data-rm="${k}">✕</button></div>`; }).join('')}
+  <div class="mkn">Stawka</div><div class="stk">${[5, 10, 20, 50, 100, 200, 500, 1000].map(v => `<button data-st="${v}" class="${!fb && slipStake === v ? 'on' : ''}">${v} zł</button>`).join('')}</div>
+  ${BK.fb.length ? `<div class="stk">${BK.fb.map((f, i) => `<button data-fbu="${i}" class="${slipFb === i ? 'on' : ''}">🎁 ${fmtMoney(f.v)}</button>`).join('')}</div>` : ''}
+  <div class="sum"><div><span>Kurs łączny${n > 1 ? ` (AKO ×${n})` : ''}</span><b>${odds.toFixed(2)}</b></div>${akoBonus(n) ? `<div><span>🧩 Bonus AKO</span><b>+${Math.round(akoBonus(n) * 100)}%</b></div>` : ''}<div><span>Stawka</span><span>${fmtMoney(stake)}${fb ? ' (freebet)' : ''}</span></div><div><span>Podatek 12%</span><span>${pot.tax ? '−' + fmtMoney(Math.round(pot.tax * 100) / 100) : bkHasPromo('notax') ? '🆓 0 zł – dziś bez podatku!' : '0 zł'}</span></div>${pot.wt ? `<div><span>Podatek od wygranej (pow. 2280 zł)</span><span>−${fmtMoney(Math.round(pot.wt))}</span></div>` : ''}<div><span>Możliwa wygrana</span><span class="big">${fmtMoney(pot.win)}</span></div></div>
+  <button class="btn y" id="bkPlace" style="width:100%;min-height:52px;margin-top:10px;font:800 18px var(--cond)">POSTAW KUPON</button><p class="muted" style="font-size:11px;margin-top:6px">Saldo: ${fmtMoney(BK.bal)}. Graj odpowiedzialnie – bukmacher zawsze ma przewagę.</p>`;
+}
+function bkBindSlip(B) { B.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { slip.splice(+b.dataset.rm, 1); phoneBet(true); }); B.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { slipStake = +b.dataset.st; slipFb = null; phoneBet(true); }); B.querySelectorAll('[data-fbu]').forEach(b => b.onclick = () => { slipFb = slipFb === +b.dataset.fbu ? null : +b.dataset.fbu; phoneBet(true); }); if ($('bkPlace')) $('bkPlace').onclick = bkPlace; }
+function bkAccountHTML() {
+  const net = BK.st.won - BK.st.staked, L = BK.lim;
+  return `<div class="sum"><div><span>Saldo konta</span><b>${fmtMoney(BK.bal)}</b></div><div><span>Gotówka przy sobie</span><span>${fmtMoney(S.money)}</span></div></div>
+  <div class="mkn">Wpłata (BLIK)</div><div class="stk">${[50, 100, 200, 500, 1000, 5000].map(v => `<button data-dep="${v}">+${v} zł</button>`).join('')}</div>
+  <div class="mkn">Wypłata na konto</div><div class="stk"><button data-wd="all">Wypłać wszystko</button>${[100, 500].map(v => `<button data-wd="${v}">−${v} zł</button>`).join('')}</div>
+  <div class="sum" style="margin-top:10px"><div><span>Postawione łącznie</span><span>${fmtMoney(BK.st.staked)}</span></div><div><span>Wygrane łącznie</span><span>${fmtMoney(BK.st.won)}</span></div><div><span>Bilans</span><b style="color:${net >= 0 ? '#0fd17a' : '#ff6b6b'}">${fmtMoney(Math.round(net))}</b></div></div>
+  <div class="mkn" style="margin-top:12px">Odpowiedzialna gra</div><div class="stk">${[0, 200, 500, 2000].map(v => `<button data-lim="${v}" class="${L.dep === v ? 'on' : ''}">${v ? 'Limit ' + v + ' zł/dzień' : 'Bez limitu'}</button>`).join('')}<button data-brk="1" style="background:#ff4d4d33">Przerwa 1 dzień</button></div>
+  <p class="muted" style="font-size:11px">Limit dotyczy wpłat w ciągu dnia. Przerwa blokuje zakłady do następnego dnia.</p>`;
+}
+function bkBindAccount(B) {
+  B.querySelectorAll('[data-dep]').forEach(b => b.onclick = () => { const v = +b.dataset.dep, L = BK.lim; if (L.depDay !== S.day) { L.depDay = S.day; L.depSum = 0; } if (L.dep && L.depSum + v > L.dep) return toast('Przekroczysz dzienny limit wpłat (' + fmtMoney(L.dep) + ')'); if (S.money < v) return toast('Nie masz tyle gotówki'); S.money -= v; BK.bal += v; L.depSum += v; sfxTone(880, 0.06, 'sine', 0.04); toast('💳 Wpłacono ' + fmtMoney(v)); phoneBet(true); });
+  B.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { const v = b.dataset.wd === 'all' ? Math.floor(BK.bal * 100) / 100 : Math.min(BK.bal, +b.dataset.wd); if (v <= 0) return; BK.bal -= v; addMoney(v, 'wypłata DreamBet'); toast('🏦 Wypłacono ' + fmtMoney(v)); phoneBet(true); });
+  B.querySelectorAll('[data-lim]').forEach(b => b.onclick = () => { BK.lim.dep = +b.dataset.lim; phoneBet(true); });
+  B.querySelectorAll('[data-brk]').forEach(b => b.onclick = () => showChoice('Przerwa od zakładów', 'Zablokować zakłady do jutra?', [{ t: 'Tak, przerwa', c: 'r', fn: () => { BK.lim.block = S.day + 1; phoneBet(); } }, { t: 'Anuluj' }]));
+}
+// ---------- Typer dnia ----------
+function bkContestHTML() {
+  const C = BK.contest;
+  if (C && C.day === S.day) { if (C.done) return `<div class="d" style="margin-top:6px"><b>Twój wynik: ${C.hit}/5</b> · jutro nowy konkurs</div>`; return `<div class="d" style="margin-top:6px">Twoje typy: ${C.picks.map(p => { const E = BK.ev.find(e => e.id === p.id); if (!E) return ''; const st = bkState(E), ok = st === 'end' ? (bkWin(E, 'w', p.i) ? '✅' : '❌') : '⏳'; return `<br>${ok} ${esc(E.a)} – ${esc(E.b)}: <b>${['1', 'X', '2'][p.i]}</b>`; }).join('')}</div>`; }
+  const pool = BK.ev.filter(e => e.sp === 'foot' && e.t0 > BK.clock + 10).slice(0, 5); if (pool.length < 5) return '<div class="d">Za chwilę pojawią się mecze do typowania.</div>';
+  BK.ctPool = pool.map(e => e.id); BK.ctPick ??= {};
+  return `<div style="margin-top:8px">${pool.map(E => `<div style="display:flex;align-items:center;gap:6px;margin:5px 0;font:12.5px Barlow"><span style="flex:1">${esc(E.a)} – ${esc(E.b)}</span>${[0, 1, 2].map(i => `<button data-ct="${E.id}:${i}" style="width:34px;height:30px;border-radius:7px;font:800 13px Barlow;background:${BK.ctPick[E.id] === i ? '#ffd23f' : '#ffffff14'};color:${BK.ctPick[E.id] === i ? '#222' : '#fff'}">${['1', 'X', '2'][i]}</button>`).join('')}</div>`).join('')}<button class="btn y" id="ctGo" style="width:100%;margin-top:6px" ${pool.every(E => BK.ctPick[E.id] !== undefined) ? '' : 'disabled'}>Wyślij typy (za darmo)</button></div>`;
+}
+function bkBindContest(B) { B.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { const [id, i] = b.dataset.ct.split(':'); BK.ctPick[id] = +i; phoneBet(true); }); if ($('ctGo')) $('ctGo').onclick = () => { BK.contest = { day: S.day, picks: BK.ctPool.map(id => ({ id, i: BK.ctPick[id] })), done: false }; BK.ctPick = {}; toast('🏆 Typy wysłane – powodzenia!'); save(); phoneBet(true); }; }
+// ---------- gonitwa na żywo ----------
+function drawRace(cv, E) {
+  if (!E) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height, n = 8, f = clamp((BK.clock - E.t0) / E.dur, 0, 1), s = E.sim;
+  g.fillStyle = '#3f8a3a'; g.fillRect(0, 0, W, H); for (let i = 0; i <= n; i++) { g.fillStyle = i % 2 ? '#4a9a44' : '#3f8a3a'; g.fillRect(0, 6 + i * 26, W, 26); }
+  g.fillStyle = '#fff'; g.fillRect(W - 40, 0, 4, H); g.font = '700 11px Barlow'; g.fillStyle = '#fff'; g.fillText('META', W - 76, 14);
+  const rank = []; s.order.forEach((h, k) => rank[h] = k);
+  for (let i = 0; i < n; i++) { const r = rank[i], fT = 0.86 + r * 0.018, wob = Math.sin(f * 24 + i * 2.3) * 0.025 * Math.min(1, f * 4) * (1 - f), pos = clamp(f / fT + wob, 0, 1); const x = 20 + pos * (W - 80), y = 6 + i * 26 + 13;
+    g.font = '22px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.save(); g.translate(x, y + 7); g.scale(-1, 1); g.fillText('🐎', -14, 0); g.restore(); g.fillStyle = SILK[i]; g.fillRect(x - 6, y - 12, 8, 6); g.fillStyle = '#fff'; g.font = '600 10px Barlow'; g.fillText(E.horses[i], 4, y + 4); }
+  if (f >= 1) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(W / 2 - 140, H / 2 - 18, 280, 36); g.fillStyle = '#ffd23f'; g.font = '800 16px Barlow'; g.textAlign = 'center'; g.fillText('🏆 ' + E.horses[s.order[0]], W / 2, H / 2 + 6); g.textAlign = 'start'; }
+  BK.races[E.id] = 1;
+}
+
+// =================== DREAM RADIO – nowy odtwarzacz ===================
+S.radio ??= {}; const RS = S.radio; RS.fav ??= []; RS.likes ??= []; RS.eq ??= 'flat'; RS.dj ??= true; RS.auto ??= true; RS.last ??= 0;
+const ST_META = {
+  disco: { c: ['#ff4fa3', '#7b2ff7'], i: '🪩', slogan: 'Najgorętsze hity miasta' }, dpolo: { c: ['#ffd23f', '#ff4f6d'], i: '🎤', slogan: 'Bawimy całą Polskę' }, rap: { c: ['#f2c94c', '#1f1f1f'], i: '🎧', slogan: 'Prosto z bloku' },
+  trap: { c: ['#9b5de5', '#0f0f23'], i: '💎', slogan: '808 i nocne miasto' }, techno: { c: ['#5c6370', '#0b0b0f'], i: '🔊', slogan: 'Bunkier nie śpi' }, house: { c: ['#00d4ff', '#0066ff'], i: '🏙️', slogan: 'Groove do rana' },
+  rave: { c: ['#00ff9c', '#00a3ff'], i: '⚡', slogan: 'Ręce w górę!' }, dnb: { c: ['#ff7a00', '#d10000'], i: '🥁', slogan: '172 BPM prosto w serce' }, rock: { c: ['#c0392b', '#2c0b0b'], i: '🎸', slogan: 'Głośno, ale z klasą' },
+  lofi: { c: ['#a3b18a', '#344e41'], i: '☕', slogan: 'Spokojnie przez noc' }, polka: { c: ['#e9c46a', '#2a9d8f'], i: '🪗', slogan: 'Tańczy całe wesele' },
+};
+const ARTISTS = { disco: ['Neon Sisters', 'Kasia Brokat', 'Disco Dream'], dpolo: ['Boys z Osiedla', 'Mariusz Cekin', 'Zespół Gwiazdor'], rap: ['Młody Kanciak', 'Ziomal Beatz', 'Ósmy Blok'], trap: ['Lil Rondo', 'Yung Obwodnica', 'Ice Kebab'], techno: ['BNKR', 'Stal 303', 'Kolektyw Hala'], house: ['Klub Neon Crew', 'Deep Mazury', 'Groove Portowy'], rave: ['Turbo Kolektyw', 'Laser Babcia', 'Hands Up PL'], dnb: ['Rzeka Bass', 'Amen Bracia', 'Rollers DC'], rock: ['Garaż 77', 'Zardzewiałe Struny', 'Kapsel'], lofi: ['nocny tramwaj', 'herbata.wav', 'deszcz za oknem'], polka: ['Kapela Wujka Mietka', 'Biesiadne Chłopaki', 'Akordeon Team'] };
+const EQ = { flat: { n: 'Płasko', b: 0, m: 0, t: 0 }, bass: { n: 'Bass boost', b: 7, m: -1, t: 1 }, voc: { n: 'Wokal', b: -2, m: 4, t: 2 }, night: { n: 'Nocny', b: 3, m: 0, t: -6 }, car: { n: 'Kanciak', b: -4, m: 3, t: -3 } };
+// --- szyna radia: poziom stacji → korektor → analizator → muzyka ---
+function rbus() {
+  if (AU.rbus) return AU.rbus; const C = AU.ctx; AU.rbus = C.createGain(); AU.rlvl = C.createGain(); AU.duck = C.createGain();
+  AU.eqB = C.createBiquadFilter(); AU.eqB.type = 'lowshelf'; AU.eqB.frequency.value = 140; AU.eqM = C.createBiquadFilter(); AU.eqM.type = 'peaking'; AU.eqM.frequency.value = 1400; AU.eqM.Q.value = 0.9; AU.eqT = C.createBiquadFilter(); AU.eqT.type = 'highshelf'; AU.eqT.frequency.value = 5000;
+  AU.ran = C.createAnalyser(); AU.ran.fftSize = 256; AU.ran.smoothingTimeConstant = 0.78;
+  AU.rbus.connect(AU.rlvl); AU.rlvl.connect(AU.eqB); AU.eqB.connect(AU.eqM); AU.eqM.connect(AU.eqT); AU.eqT.connect(AU.duck); AU.duck.connect(AU.ran); AU.ran.connect(AU.music);
+  AU.agc = 1; eqApply(); return AU.rbus;
+}
+function eqApply() { if (!AU.eqB) return; const E = EQ[RS.eq] || EQ.flat, t = AU.ctx.currentTime; AU.eqB.gain.setTargetAtTime(E.b, t, 0.1); AU.eqM.gain.setTargetAtTime(E.m, t, 0.1); AU.eqT.gain.setTargetAtTime(E.t, t, 0.1); }
+// automatyczne wyrównanie głośności stacji (każda gra podobnie głośno)
+let agcT = 0; const agcBuf = new Float32Array(256);
+function radioAGC() {
+  if (!AU.ran || !AU.rlvl) return; const now = AU.ctx.currentTime; if (now - agcT < 0.25) return; agcT = now;
+  AU.ran.getFloatTimeDomainData(agcBuf); let s = 0; for (const v of agcBuf) s += v * v; const rms = Math.sqrt(s / agcBuf.length) / Math.max(0.05, AU.duck.gain.value) / Math.max(0.05, AU.agc * (RADIO[R.st].lvl || 1));
+  if (rms > 0.004) { const want = clamp(0.11 / rms, 0.45, 1.6); AU.agc += (want - AU.agc) * 0.15; }
+  AU.rlvl.gain.setTargetAtTime((RADIO[R.st].lvl || 1) * AU.agc, now, 0.4);
+}
+// --- zapowiedzi DJ (synteza mowy) ---
+function djSay(txt) {
+  if (!RS.dj || !window.speechSynthesis || !R.on) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'pl-PL'; u.rate = 1.05; u.pitch = 1; const v = speechSynthesis.getVoices().find(v => v.lang?.startsWith('pl')); if (v) u.voice = v;
+    u.onstart = () => AU.duck?.gain.setTargetAtTime(0.3, AU.ctx.currentTime, 0.15); u.onend = u.onerror = () => AU.duck?.gain.setTargetAtTime(1, AU.ctx.currentTime, 0.4); u.volume = clamp((+($('vol')?.value ?? 55)) / 70, 0.2, 1); speechSynthesis.speak(u); } catch (e) { }
+}
+function djLine() {
+  const st = RADIO[R.st], h = Math.floor(gameH), hi = h < 5 ? 'Dobranoc, nocne marki' : h < 11 ? 'Dzień dobry' : h < 18 ? 'Cześć' : 'Dobry wieczór';
+  const extra = typeof chase !== 'undefined' && chase ? ' Uwaga kierowcy, w mieście trwa pościg policji. Uważajcie na siebie!' : Math.random() < 0.3 ? ' ' + pick([`W Dream City jest teraz ${String(h).padStart(2, '0')}:${String(Math.floor(gameH % 1 * 60)).padStart(2, '0')}.`, 'Pozdrowienia dla wszystkich taksówkarzy!', 'Dzwońcie z pozdrowieniami!', 'Pamiętajcie: zapinamy pasy.', `Pogoda: ${(WNAME[S.weather] || 'ładnie').toLowerCase()}.`]) : '';
+  return `${hi}, tu ${st.name.replace(' · ', ', ')}.${extra} A teraz ${R.artist} i utwór „${R.song}”.`;
+}
+let lastDJ = 0;
+function radioOnSong() { radioUI(); npShow(); if (R.on && RS.dj && performance.now() - lastDJ > 25000 && musicSrc === 'radio') { lastDJ = performance.now(); setTimeout(() => djSay(djLine()), 600); } }
+// --- sterowanie ---
+function radioNext(d = 1) { const n = RADIO.length; radioStart(((R.st ?? 0) + d + n) % n); RS.last = R.st; save(); }
+function radioSkip() { if (!R.on) return; newSong(true); radioOnSong(); }
+function radioLike() { if (!R.on) return; const id = R.song + '|' + R.artist; if (RS.likes.some(l => l.id === id)) return; RS.likes.unshift({ id, song: R.song, artist: R.artist, st: R.st, seed: { prog: R.prog, root: R.root, motif: R.motif, motif2: R.motif2, scale: R.scale, major: R.major } }); RS.likes.length = Math.min(30, RS.likes.length); R.liked = true; toast('❤️ Dodano do polubionych'); save(); radioUI(); }
+function radioPlayLiked(k) { const L = RS.likes[k]; if (!L) return; radioStart(L.st); Object.assign(R, L.seed, { song: L.song, artist: L.artist, bars: 0, liked: true }); radioUI(); npShow(); }
+// --- wygląd ---
+(() => { const st = document.createElement('style'); st.textContent = `
+#tablet.radio2{width:min(96vw,500px);padding:14px;background:linear-gradient(180deg,#14121cf5,#0a0910f5);border:1px solid #ffffff1a;border-radius:26px}
+.rd .np{position:relative;border-radius:22px;padding:14px;overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 14px 40px #0009}
+.rd .np::after{content:'';position:absolute;inset:0;background:radial-gradient(120% 90% at 100% 0%,#ffffff30,transparent 55%),linear-gradient(0deg,#000a,transparent 60%);pointer-events:none}
+.rd .np>*{position:relative;z-index:1}
+.rd .top{display:flex;gap:12px;align-items:center}.rd .logo{width:74px;height:74px;border-radius:18px;display:grid;place-items:center;font-size:38px;background:#ffffff22;border:1px solid #ffffff44;box-shadow:0 8px 20px #0006;backdrop-filter:blur(6px);animation:rdP 2.4s ease-in-out infinite}
+@keyframes rdP{50%{transform:scale(1.05)}}.rd.off .logo{animation:none;filter:grayscale(.6)}
+.rd .stn{font:900 20px var(--cond);letter-spacing:.03em;text-shadow:0 2px 8px #0008}.rd .sl{font:600 11px Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85}.rd .live{display:inline-flex;align-items:center;gap:5px;font:800 10px Barlow;letter-spacing:.14em;background:#ff3b30;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:middle}.rd .live::before{content:'';width:6px;height:6px;border-radius:50%;background:#fff;animation:clp 1s infinite}
+.rd .song{margin-top:12px;font:800 19px Barlow,sans-serif;text-shadow:0 2px 8px #0008}.rd .art{font:600 14px Barlow;opacity:.85}
+.rd canvas.viz{width:100%;height:64px;display:block;margin-top:10px}
+.rd .bar{height:4px;border-radius:2px;background:#ffffff30;margin-top:8px;overflow:hidden}.rd .bar i{display:block;height:100%;background:#fff;border-radius:2px;transition:width .5s linear}
+.rd .ctl{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:12px}.rd .ctl button{width:46px;height:46px;border-radius:50%;background:#ffffff22;border:1px solid #ffffff33;color:#fff;font-size:18px;display:grid;place-items:center}.rd .ctl .pp{width:64px;height:64px;font-size:26px;background:#fff;color:#111;box-shadow:0 8px 20px #0007}.rd .ctl .lk.on{background:#ff3b5c;border-color:#ff3b5c}
+.rd .vol{display:flex;align-items:center;gap:8px;margin:12px 2px 2px}.rd .vol input{flex:1;accent-color:#fff}
+.rd h4{font:800 12px Barlow;letter-spacing:.16em;text-transform:uppercase;opacity:.6;margin:16px 0 8px}
+.rd .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.rd .sc{position:relative;text-align:left;border-radius:16px;padding:10px;min-height:86px;background:linear-gradient(135deg,var(--c1),var(--c2));border:2px solid transparent;color:#fff;overflow:hidden;box-shadow:0 6px 16px #0006}
+.rd .sc.on{border-color:#fff}.rd .sc .ic{font-size:24px}.rd .sc .nm{font:800 14px Barlow;margin-top:4px;line-height:1.15;text-shadow:0 1px 4px #0009}.rd .sc .gn{font:600 11px Barlow;opacity:.8}
+.rd .sc .eqi{position:absolute;right:10px;top:12px;display:flex;gap:2px;align-items:flex-end;height:16px}.rd .sc .eqi i{width:3px;background:#fff;border-radius:1px;animation:eqb .8s ease-in-out infinite}.rd .sc .eqi i:nth-child(2){animation-delay:.2s}.rd .sc .eqi i:nth-child(3){animation-delay:.4s}
+@keyframes eqb{0%,100%{height:4px}50%{height:16px}}
+.rd .sc .fv{position:absolute;right:6px;bottom:6px;font-size:14px;opacity:.9;background:none;border:0;color:#fff}
+.rd .chips{display:flex;gap:6px;flex-wrap:wrap}.rd .chips button{padding:7px 11px;border-radius:20px;background:#ffffff12;border:1px solid #ffffff22;color:#fff;font:700 12.5px Barlow}.rd .chips button.on{background:#fff;color:#111}
+.rd .lk2{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff10;font:13px Barlow}.rd .lk2 span{flex:1}.rd .lk2 button{padding:6px 10px;border-radius:10px;background:#ffffff14;color:#fff;font:700 12px Barlow}
+#npChip{position:absolute;left:calc(var(--sl) + 10px);top:calc(var(--st) + 70px);display:none;align-items:center;gap:8px;max-width:min(62vw,260px);padding:6px 6px 6px 8px;border-radius:14px;background:linear-gradient(90deg,var(--c1,#333)cc,var(--c2,#111)cc);border:1px solid #ffffff33;color:#fff;pointer-events:auto!important;box-shadow:0 6px 18px #0007;backdrop-filter:blur(8px);transition:max-width .4s}
+#npChip .ic{font-size:18px}#npChip .tx{flex:1;min-width:0;font:700 11.5px/1.2 Barlow}#npChip .tx b{display:block;font:800 12.5px Barlow;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#npChip .tx span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+#npChip button{width:30px;height:30px;border-radius:50%;background:#ffffff26;color:#fff;font-size:13px;flex:none}#npChip.mini{max-width:44px}#npChip.mini .tx,#npChip.mini button{display:none}
+body.cut #npChip,body:not(.ingame) #npChip{display:none!important}
+`; document.head.appendChild(st);
+  const chip = document.createElement('div'); chip.id = 'npChip'; chip.innerHTML = '<span class="ic">📻</span><div class="tx"><b></b><span></span></div><button data-np="next" aria-label="Następna stacja">⏭</button>'; $('hud').appendChild(chip);
+  chip.onclick = e => { if (e.target.dataset.np === 'next') { e.stopPropagation(); radioNext(1); return; } if (chip.classList.contains('mini')) { chip.classList.remove('mini'); clearTimeout(npT); npT = setTimeout(() => chip.classList.add('mini'), 6000); } else openRadio(); };
+})();
+let npT = 0;
+function npShow() { const c = $('npChip'); if (!c) return; const on = R.on && musicSrc === 'radio'; c.style.display = on && mode === 'car' ? 'flex' : 'none'; if (!on) return; const st = RADIO[R.st], m = ST_META[st.style]; c.style.setProperty('--c1', m.c[0]); c.style.setProperty('--c2', m.c[1]); c.querySelector('.ic').textContent = m.i; c.querySelector('b').textContent = R.song; c.querySelector('.tx span').textContent = R.artist + ' · ' + st.name; c.classList.remove('mini'); clearTimeout(npT); npT = setTimeout(() => c.classList.add('mini'), 6000); }
+setInterval(() => { const c = $('npChip'); if (c) c.style.display = R.on && musicSrc === 'radio' && mode === 'car' ? 'flex' : 'none'; }, 700);
+function openRadio() { openPanel('tablet'); radioUI(); }
+let rdRaf = 0;
+function radioUI() {
+  const T = $('tablet'), box = $('tRadio'); if (!box) return; T.classList.add('radio2'); const vr = $('vol').closest('div[style*="border-top"]'); if (vr) vr.style.display = $('tRadio').style.display === 'none' ? '' : 'none'; if (!T.dataset.rt) { T.dataset.rt = 1; $('tabTabs').querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { if (vr) vr.style.display = b.dataset.t === 'radio' ? 'none' : ''; })); } const h2 = T.querySelector('h2'); if (h2) h2.textContent = '📻 Dream Radio';
+  const on = R.on && musicSrc === 'radio', st = RADIO[R.st] || RADIO[0], m = ST_META[st.style], prog = on ? Math.min(100, R.bars / 32 * 100) : 0, liked = on && RS.likes.some(l => l.id === R.song + '|' + R.artist);
+  const order = RADIO.map((r, i) => i).sort((a, b) => (RS.fav.includes(b) ? 1 : 0) - (RS.fav.includes(a) ? 1 : 0));
+  box.innerHTML = `<div class="rd ${on ? '' : 'off'}" style="--c1:${m.c[0]};--c2:${m.c[1]}">
+    <div class="np"><div class="top"><div class="logo">${m.i}</div><div style="flex:1;min-width:0"><div class="stn">${esc(st.name)}${on ? '<span class="live">NA ŻYWO</span>' : ''}</div><div class="sl">${esc(m.slogan)} · ${st.bpm} BPM</div></div></div>
+      <div class="song">${on ? '„' + esc(R.song) + '”' : 'Radio wyłączone'}</div><div class="art">${on ? esc(R.artist) : 'Włącz stację poniżej albo naciśnij ▶'}</div>
+      <canvas class="viz" id="rdViz" width="900" height="128"></canvas><div class="bar"><i style="width:${prog}%"></i></div>
+      <div class="ctl"><button data-r="prev" aria-label="Poprzednia stacja">⏮</button><button data-r="like" class="lk ${liked ? 'on' : ''}" aria-label="Polub">❤</button><button data-r="pp" class="pp">${on ? '⏸' : '▶'}</button><button data-r="skip" aria-label="Następny utwór">⏩</button><button data-r="next" aria-label="Następna stacja">⏭</button></div>
+      <div class="vol"><span>🔈</span><input id="rdVol" type="range" min="0" max="100" value="${S.musVol ?? 55}"><span>🔊</span></div></div>
+    <h4>Stacje</h4><div class="grid">${order.map(i => { const r = RADIO[i], mm = ST_META[r.style], cur = on && R.st === i; return `<button class="sc ${cur ? 'on' : ''}" data-s="${i}" style="--c1:${mm.c[0]};--c2:${mm.c[1]}"><div class="ic">${mm.i}</div><div class="nm">${esc(r.name)}</div><div class="gn">${esc(r.g)}</div>${cur ? '<span class="eqi"><i></i><i></i><i></i></span>' : ''}<span class="fv" data-fv="${i}">${RS.fav.includes(i) ? '★' : '☆'}</span></button>`; }).join('')}</div>
+    <h4>Korektor</h4><div class="chips">${Object.entries(EQ).map(([k, e]) => `<button data-eq="${k}" class="${RS.eq === k ? 'on' : ''}">${e.n}</button>`).join('')}</div>
+    <h4>Opcje</h4><div class="chips"><button data-o="dj" class="${RS.dj ? 'on' : ''}">🎙️ Zapowiedzi DJ</button><button data-o="auto" class="${RS.auto ? 'on' : ''}">🚗 Graj po wejściu do auta</button></div>
+    <h4>Polubione utwory (${RS.likes.length})</h4>${RS.likes.length ? RS.likes.slice(0, 8).map((l, k) => `<div class="lk2"><span>${ST_META[RADIO[l.st].style].i} <b>${esc(l.song)}</b> · ${esc(l.artist)}</span><button data-pl="${k}">▶ Zagraj</button></div>`).join('') : '<p class="muted" style="font-size:12px">Stuknij ❤ przy utworze, żeby zapisać go i puścić później.</p>'}
+  </div>`;
+  const q = s => box.querySelectorAll(s);
+  q('[data-s]').forEach(b => b.onclick = e => { if (e.target.dataset.fv !== undefined) { e.stopPropagation(); const i = +e.target.dataset.fv; RS.fav = RS.fav.includes(i) ? RS.fav.filter(x => x !== i) : [...RS.fav, i]; save(); radioUI(); return; } const i = +b.dataset.s; if (R.on && R.st === i && musicSrc === 'radio') radioStop(); else { radioStart(i); RS.last = i; save(); } });
+  q('[data-r]').forEach(b => b.onclick = () => { const k = b.dataset.r; if (k === 'pp') { if (R.on && musicSrc === 'radio') radioStop(); else radioStart(RS.last ?? 0); } else if (k === 'next') radioNext(1); else if (k === 'prev') radioNext(-1); else if (k === 'skip') radioSkip(); else if (k === 'like') radioLike(); });
+  q('[data-eq]').forEach(b => b.onclick = () => { RS.eq = b.dataset.eq; eqApply(); save(); radioUI(); });
+  q('[data-o]').forEach(b => b.onclick = () => { RS[b.dataset.o] = !RS[b.dataset.o]; if (b.dataset.o === 'dj' && !RS.dj) try { speechSynthesis.cancel(); } catch (e) { } save(); radioUI(); });
+  q('[data-pl]').forEach(b => b.onclick = () => radioPlayLiked(+b.dataset.pl));
+  $('rdVol').oninput = e => { $('vol').value = e.target.value; applyVol(); };
+  // wizualizer
+  cancelAnimationFrame(rdRaf); if (!T.classList.contains('open')) return; const cv = $('rdViz'), g = cv.getContext('2d'), buf = new Uint8Array(128);
+  const draw = () => { if (!cv.isConnected) return; const W = cv.width, H = cv.height; g.clearRect(0, 0, W, H); const n = 48, bw = W / n;
+    if (AU.ran && R.on && musicSrc === 'radio') AU.ran.getByteFrequencyData(buf); else buf.fill(0);
+    for (let i = 0; i < n; i++) { const v = (buf[Math.floor(i * 1.6) + 1] || 0) / 255, h = Math.max(4, v ** 1.3 * H * 0.95); const gr = g.createLinearGradient(0, H - h, 0, H); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#ffffff40'); g.fillStyle = gr; g.beginPath(); g.roundRect ? g.roundRect(i * bw + 2, H - h, bw - 4, h, 3) : g.rect(i * bw + 2, H - h, bw - 4, h); g.fill(); }
+    const bar = box.querySelector('.bar i'); if (bar && R.on) bar.style.width = Math.min(100, R.bars / 32 * 100) + '%'; rdRaf = requestAnimationFrame(draw); };
+  draw();
+}
+// skróty: , i . zmieniają stację
+addEventListener('keydown', e => { if (!running || document.activeElement?.tagName === 'INPUT') return; if (e.code === 'Period') radioNext(1); if (e.code === 'Comma') radioNext(-1); });
 
 // =================== MOTORY, GARAŻE ===================
 function mergeStrip(geos) { return mergeGeometries(geos.map(gg => { const n = gg.index ? gg.toNonIndexed() : gg; for (const a of Object.keys(n.attributes)) if (!['position', 'normal'].includes(a)) n.deleteAttribute(a); return n; })); }
@@ -5453,11 +5840,11 @@ const UI = (() => {
   .mprof{position:absolute;right:calc(var(--sr) + 18px);top:calc(var(--st) + 18px);text-align:right;font:600 11px Barlow,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ffffff90;animation:mLogo 1.2s .3s both;padding:10px 14px;border-right:2px solid #ffb547;background:linear-gradient(270deg,#00000080,transparent)}
   .mprof b{display:block;font:800 22px/1.1 var(--cond);letter-spacing:.04em;color:#fff;margin-top:2px}
   @media (max-width:560px){.mprof{top:auto;bottom:calc(var(--sb) + 64px);right:calc(var(--sr) + 14px)}#menuUI .wrap{bottom:calc(var(--sb) + 132px)}}
-  #ovUI{position:fixed;inset:0;z-index:48;display:none;background:radial-gradient(120% 90% at 50% 40%,#0a0d14c0,#000000f0);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow:auto;padding:calc(var(--st) + 18px) 14px calc(var(--sb) + 20px)}
+  #ovUI{position:fixed;inset:0;z-index:48;display:none;background:radial-gradient(120% 90% at 50% 40%,#0a0d14c0,#000000f0);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow:auto;padding:max(calc(var(--st) + 18px),64px) 14px calc(var(--sb) + 20px)}
   #ovUI .card{max-width:540px;margin:0 auto;background:linear-gradient(180deg,#121722f2,#0a0d13f2);border:1px solid #ffffff1a;border-top:2px solid #ffb547;border-radius:6px;padding:20px 18px;box-shadow:0 30px 80px #000c;animation:ovIn .35s cubic-bezier(.2,.9,.3,1)}
   @keyframes ovIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
   #ovUI h2{font:800 28px var(--cond);letter-spacing:.08em;text-transform:uppercase;margin:0 0 12px}#ovUI h3{font:700 13px Barlow,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#ffb547;margin:18px 0 8px}#ovUI p{line-height:1.5;margin:6px 0}
-  #ovUI .x{float:right;background:none;border:1px solid #ffffff30;border-radius:4px;width:36px;height:36px;font-size:16px;color:#fff}
+  #ovUI .x{position:fixed;z-index:5;top:max(calc(var(--st) + 10px),52px);right:calc(var(--sr) + 12px);background:#0c0f15e6;border:1px solid #ffffff40;border-radius:50%;width:44px;height:44px;font-size:18px;color:#fff;box-shadow:0 4px 14px #000a}
   #ovUI .tabs{flex-wrap:wrap}#ovUI .tabs button{border-radius:3px;text-transform:uppercase;letter-spacing:.08em;font-size:12px}#ovUI kbd{background:#ffffff22;border-radius:4px;padding:1px 6px;font:700 12px monospace}
   #ovUI.pz{background:linear-gradient(90deg,#000000ee 0%,#000000b0 45%,#00000060 100%);backdrop-filter:blur(6px) saturate(.6);-webkit-backdrop-filter:blur(6px) saturate(.6)}
   #ovUI.pz .card{background:none;border:0;box-shadow:none;max-width:none;margin:0;padding:calc(max(30px,6vh)) 0 0 max(12px,5vw);animation:none}
@@ -5554,8 +5941,10 @@ function studioSplash(next) {
 }
 
 // =================== CHANGELOG ===================
-const GAME_VER = '12.1';
+const GAME_VER = '12.3';
 const CHANGELOG = [
+  { v: '12.3', t: 'Dream Radio', e: '📻', items: ['📻 Nowy odtwarzacz radia: karty stacji z logo, wizualizer muzyki na żywo, pasek utworu, polubione utwory do ponownego odsłuchu, ulubione stacje', '🎙️ Zapowiedzi DJ: radio mówi, co gra, pozdrawia kierowców i ostrzega przed pościgami', '🎚️ Korektor: płasko, bass boost, wokal, nocny i „Kanciak”', '🔊 Wyrównana głośność stacji – Rock Garaż już nie urywa uszu', '🚗 Mini-odtwarzacz w aucie: stuknij ⏭, żeby zmienić stację (na klawiaturze , i .)', '🚕 Klient taxi zawsze stoi na chodniku z żółtym kółkiem i mówi z sensem – zależnie od tego, dokąd jedzie', '🧭 Trasa GPS na minimapie wyraźna: neonowa z obwódką, nie ginie na żółtych i białych drogach', '💡 Reflektory nie znikają już nagle z drogi i działają też w kradzionym aucie'] },
+  { v: '12.2', t: 'DreamBet – bukmacher', e: '⚽', items: ['⚽ Nowa aplikacja DreamBet (Telefon → Rozrywka): piłka nożna, koszykówka, tenis, MMA, wyścigi konne, e-sport i żużel', '● Zakłady na żywo z wynikiem minuta po minucie i kursami, które zmieniają się w trakcie meczu', '🧩 Kupony pojedyncze i AKO, cash out, podatek 12% jak w Polsce', '🐎 Gonitwy oglądasz na żywo w aplikacji', '🎁 Codzienne promocje: dzień bez podatku, gorące kursy, superkurs, bonus AKO, cashback, freebety, gala MMA bez ryzyka', '🏆 Typer dnia: darmowy konkurs – 5/5 trafień to 5000 zł', '🛑 Odpowiedzialna gra: limity wpłat i przerwa od zakładów', '🔧 Poprawki: krzyżyk w changelogu, mniejsze strzałki nawigacji, licznik paliwa wyżej'] },
   { v: '12.1', t: 'Kasyno Royal 2.0', e: '🎰', items: ['🎰 Automaty od nowa: prawdziwe bębny z rozmyciem w ruchu, odbiciem przy zatrzymaniu, liniami wygranych, żarówkami i animacją wielkiej wygranej', '🎡 Ruletka z prawdziwym kołem: kulka krąży, odbija się i wpada w kieszeń, a żetony stawiasz na stole jak w kasynie', '🃏 Blackjack na suknie z nadrukiem, prawdziwe karty z rozdawaniem i żetony', '🏛️ Wnętrze kasyna: kolumny, kryształowe żyrandole, bar, nowe szafy automatów, krzesła i stołki (koniec siedzenia na powietrzu), dywany już nie migają', '🚪 Przycisk WYSIĄDŹ/WSIĄDŹ przy pedałach', '☀️ W Dream City już nigdy nie pada', '📍 Znaczniki misji nie chowają się już w budynkach', '📜 Ten changelog!'] },
   { v: '12', t: 'Wielka aktualizacja', e: '🚀', items: ['🔨 Licytacje magazynów jak w amerykańskim serialu', '💡 Side Hustle: automaty vendingowe, kanał z shortami, wdrożenia AI i strony WWW – z losowymi problemami', '🚓 Pościgi ★–★★★★★: manewry PIT, blokady z kolczatką, helikopter, poszukiwania w kręgu, kryjówki', '🧭 Nawigacja ze strzałkami na drodze (jak w Forzie)', '🗺️ Ikony zamiast kropek na mapie, ❓ dla rzadkich wydarzeń', '🔊 12 różnych dźwięków silników', '🏎️ Lżejsze, przyjemniejsze prowadzenie', '🚶 Realistyczne potrącenia i zderzenia z autami NPC', '🛒 Biedronex, Lidełko, Żabson, Dinuś Market', '🎒 Plecak wyjęty z telefonu', '🧔 Pan Rysiu spod sklepu'] },
   { v: '11.2', t: 'Samouczek', e: '🎓', items: ['🎓 6 opcjonalnych lekcji z wujkiem Mietkiem z nagrodami', '📱 Dok telefonu przyklejony na dole'] },
@@ -5571,7 +5960,7 @@ const CHANGELOG = [
 ];
 const clSeen = () => { try { return localStorage.getItem('dc.seenVer'); } catch (e) { return null; } };
 function ovChangelog() {
-  ov(`<h2>📜 Co nowego</h2><p class="muted" style="margin-top:-6px">Dream City · wersja ${GAME_VER}</p><div class="cl">${CHANGELOG.map((c, i) => `<details ${i === 0 ? 'open' : ''}><summary><span class="clv">v${c.v}</span><b>${c.e} ${c.t}</b>${i === 0 ? '<span class="cln">NOWE</span>' : ''}</summary><ul>${c.items.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')}</div>`);
+  ov(`<h2>📜 Co nowego</h2><p class="muted" style="margin-top:-6px">Dream City · wersja ${GAME_VER}</p><div class="cl">${CHANGELOG.map((c, i) => `<details ${i === 0 ? 'open' : ''}><summary><span class="clv">v${c.v}</span><b>${c.e} ${c.t}</b>${i === 0 ? '<span class="cln">NOWE</span>' : ''}</summary><ul>${c.items.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')}</div><button class="btn y" id="clClose" style="width:100%;min-height:50px;margin-top:12px">Zamknij</button>`); $('clClose').onclick = () => $('ovX').click();
   try { localStorage.setItem('dc.seenVer', GAME_VER); } catch (e) { }
   document.querySelectorAll('.mi[data-m="log"] .badgeN').forEach(b => b.remove());
 }
@@ -5601,7 +5990,7 @@ function showMenu() {
 function startPlay(fresh) {
   menuNav = null; $('menuUI').style.display = 'none'; $('ovUI').style.display = 'none'; $('hud').style.display = ''; $('ctl').style.display = ''; menuCam = null;
   car.g.visible = true; if (mode === 'foot') person.g.visible = true; document.body.classList.add('ingame');
-  running = true; last = performance.now(); radioStart(0); renderStations(); S.played = true; save();
+  running = true; last = performance.now(); if (!S.radio?.userOff) radioStart(S.radio?.last ?? 0); renderStations(); S.played = true; save();
   if (fresh) setTimeout(storyIntro, 600);
 }
 function newGame() {
@@ -5637,7 +6026,7 @@ function ovSettings() {
 const HELP = [
   ['Witaj', `<p><b>DREAM CITY</b> to otwarty świat, w którym budujesz życie od zera. Przyjeżdżasz do miasta ze starym Kanciakiem od wujka i 5000 zł. Co dalej – zależy od ciebie.</p><p>Możesz iść uczciwą drogą: taxi, kurierka, zlecenia, własne biznesy, nieruchomości i inwestycje. Możesz też wejść w półświatek: napady, plantacja, interesy z gangsterami. Każda droga daje inne pieniądze i inne ryzyko.</p><p><b>Cel?</b> Zostać najbogatszym i najbardziej wpływowym człowiekiem w Dream City – kupić wymarzone auta, domy, firmy i nie skończyć za kratkami.</p>`],
   ['Sterowanie', `<p><b>Gałka</b> po lewej: skręcanie w aucie i chodzenie pieszo.</p><p><b>GAZ / HAMULEC</b> po prawej (hamulec przytrzymany = wsteczny). <b>RĘCZNY</b> do driftu, <b>KLAKSON</b> – przytrzymaj.</p><p>Pieszo: <b>BIEGNIJ</b> po prawej. Przeciągnij palcem po ekranie, żeby obrócić kamerę – podczas marszu sama wraca za plecy.</p><p><b>Menu</b> (prawy górny róg, pod mapą): wsiadanie/wysiadanie, widok z kabiny, muzyka, <b>plecak</b>, telefon, mapa. <b>⏸</b> u góry – pauza, zapisy i ustawienia.</p><p>Żółte przyciski pojawiające się na dole to akcje w pobliżu: wejdź, kup, porozmawiaj, odbierz.</p><p>Na komputerze: <kbd>W A S D</kbd> jazda, <kbd>Spacja</kbd> ręczny, <kbd>H</kbd> klakson, <kbd>E</kbd> akcja, <kbd>I</kbd> plecak, <kbd>P</kbd> telefon.</p><p>Gdy masz ustawiony cel w GPS, na drodze przed autem pojawiają się <b>strzałki</b>: niebieskie – jedź, żółte – zwolnij, czerwone – hamuj przed zakrętem.</p>`],
-  ['Zarabianie', `<p><b>Zlecenia</b> (telefon): 45 misji z historiami i scenkami. Niektóre wymagają gotówki lub poziomu.</p><p><b>Taxi</b> i <b>Kurier</b>: stała praca – wozisz ludzi i paczki.</p><p><b>Biznesy</b>: myjnia, kebab, klub. Zatrudniasz ludzi, ustawiasz ceny, menadżer pilnuje kasy.</p><p><b>Nieruchomości</b>: kupujesz mieszkania i lokale, dostajesz czynsz codziennie.</p><p><b>Auta z eksportu</b>: kupujesz tanio za granicą, naprawiasz, sprzedajesz z zyskiem.</p><p><b>Inwestycje</b>: maile z ofertami od artystów, startupów, restauratorów. <b>Krypto</b>: giełda z memecoinami i dźwignią.</p><p><b>Kasyno</b>: automaty, ruletka, blackjack i turnieje z innymi graczami (zapisy w aplikacji Turnieje).</p><p><b>Licytacje magazynów</b> przy Magazynie Portowym (9:00–18:00): licytujesz zawartość cudzych boksów w ciemno, widzisz tylko to, co z progu. Potem sprzedajesz w lombardzie albo z ogłoszeń.</p><p><b>Side Hustle</b> (telefon → Praca): automaty z przekąskami i kawą (dowozisz towar, odbierasz utarg, naprawiasz awarie), kanał z shortami, wdrożenia AI i strony WWW dla firm. Klienci chcą poprawek, coś się psuje, ktoś nie płaci – jak w prawdziwym życiu.</p>`],
+  ['Zarabianie', `<p><b>Zlecenia</b> (telefon): 45 misji z historiami i scenkami. Niektóre wymagają gotówki lub poziomu.</p><p><b>Taxi</b> i <b>Kurier</b>: stała praca – wozisz ludzi i paczki.</p><p><b>Biznesy</b>: myjnia, kebab, klub. Zatrudniasz ludzi, ustawiasz ceny, menadżer pilnuje kasy.</p><p><b>Nieruchomości</b>: kupujesz mieszkania i lokale, dostajesz czynsz codziennie.</p><p><b>Auta z eksportu</b>: kupujesz tanio za granicą, naprawiasz, sprzedajesz z zyskiem.</p><p><b>Inwestycje</b>: maile z ofertami od artystów, startupów, restauratorów. <b>Krypto</b>: giełda z memecoinami i dźwignią.</p><p><b>Kasyno</b>: automaty, ruletka, blackjack i turnieje z innymi graczami (zapisy w aplikacji Turnieje).</p><p><b>DreamBet</b> (telefon → Rozrywka): bukmacher ze sportem, e-sportem, MMA, żużlem i wyścigami konnymi. Wpłacasz na konto, stawiasz kupony pojedyncze albo AKO, także na żywo. Codziennie są inne promocje i darmowy Typer dnia. Pamiętaj: bukmacher zawsze ma przewagę.</p><p><b>Licytacje magazynów</b> przy Magazynie Portowym (9:00–18:00): licytujesz zawartość cudzych boksów w ciemno, widzisz tylko to, co z progu. Potem sprzedajesz w lombardzie albo z ogłoszeń.</p><p><b>Side Hustle</b> (telefon → Praca): automaty z przekąskami i kawą (dowozisz towar, odbierasz utarg, naprawiasz awarie), kanał z shortami, wdrożenia AI i strony WWW dla firm. Klienci chcą poprawek, coś się psuje, ktoś nie płaci – jak w prawdziwym życiu.</p>`],
   ['Ryzyko i policja', `<p><b>Napady</b> (od bankomatu po bank) wymagają narzędzi z Czarnego rynku, czasem ekipy, IQ albo siły. Po napadzie trzeba uciec policji – złapany traci łup i trafia do więzienia.</p><p><b>Plantacja</b> i <b>Warsztat</b>: towar sprzedajesz na ulicy, klientom i gangsterom. Uważaj na tajniaków.</p><p>Brudna kasa i drogi majątek bez pokrycia w dochodach przyciągają <b>skarbówkę</b>. Pierz pieniądze w pralniach, płać podatki albo… dogaduj się. Łapówka, szantaż czy prawnik – każda opcja ma swoje ryzyko.</p><p><b>Pościgi</b> mają poziomy ★. Im dłużej uciekasz i im więcej rozwalasz, tym więcej policji: od jednego radiowozu, przez manewry PIT i <b>blokady z kolczatkami</b> (★3), po <b>helikopter</b> (★4) i szybkie nieoznakowane auta (★5). Gdy zgubisz radiowozy, zaczynają cię szukać w czerwonym kręgu na mapie. Wyjedź z niego i przeczekaj albo schowaj auto w garażu, myjni czy warsztacie. Potrącenie przechodnia też może ściągnąć policję.</p><p>Z więzienia możesz uciec w minigrze z kopaniem tunelu.</p>`],
   ['Postać', `<p><b>Jedzenie i picie</b> spadają z czasem. Gdy jest ich mało, ekran się rozmywa – kup coś w sklepie, na stacji albo zjedz coś z plecaka (Menu → Plecak albo klawisz I).</p><p><b>Paliwo</b> i <b>stan auta</b> widzisz w liczniku. Stacje, serwis, kanistry i zestawy naprawcze ratują w trasie.</p><p><b>Cechy</b>: Siła (siłownia), Kondycja (bieganie), Jazda (kilometry), IQ (minigry w telefonie). Rosną od robienia i otwierają trudniejsze napady.</p><p><b>Poziom</b> rośnie z XP za misje, kilometry i sukcesy. Wyższy poziom odblokowuje auta, domy i biznesy.</p>`],
   ['Telefon', `<p>Nowy w mieście? W <b>Zleceniach</b> na górze jest <b>Samouczek</b> – 6 krótkich, opcjonalnych lekcji z nagrodami.</p><p>Telefon wysuwa się z dołu ekranu. Aplikacje są pogrupowane w foldery: <b>Praca</b> (Zlecenia, Side Hustle, Taxi, Kurier, Biznesy), <b>Pojazdy</b> (Garaż, Paliwo, Laweta, Eksport aut), <b>Pieniądze</b> (Krypto, Finanse, Nieruchomości, Poczta), <b>Półświatek</b> (Napady, Czarny rynek, Plantacja, Warsztat), <b>Rozrywka</b> (Gry, Turnieje) i <b>Dom i inne</b> (dom, licytacje, ustawienia). Plecak, postać i statystyki nie są w telefonie – otwierasz je z Menu → Plecak.</p><p>Na dole jest dok z najczęstszymi: Zlecenia, GPS, Poczta, Garaż. Pasek na samym dole telefonu wraca do ekranu głównego, a stuknięcie obok telefonu go chowa.</p><p>Czerwone kropki to nowe wiadomości – zaglądaj do <b>Poczty</b>, bo tam przychodzą oferty inwestycji.</p>`],
@@ -5664,7 +6053,7 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && !document.querySel
 document.addEventListener('visibilitychange', () => { if (document.hidden && running && !cut) pauseMenu(); });
 
 // =================== WERSJA TESTOWA: zgłaszanie błędów i uwag ===================
-const TEST_VER = 'v12.1-test', TESTER_DEF = 'Michał';
+const TEST_VER = 'v12.3-test', TESTER_DEF = 'Michał';
 const FEEDBACK_HOOK = 'https://discord.com/api/webhooks/1581322021139259419/4NFwy1kmqJ-GPCOqThUkEZaDvCuQmgBu2AwnkhwmRWWHywhPtbY0MW0FRyu0dv_eJwIC'; // adres webhooka Discorda (kanał na zgłoszenia)
 const TQ_KEY = 'dreamtest.queue', TN_KEY = 'dreamtest.name';
 const testErrs = []; let autoSent = 0; const autoSeen = new Set();
@@ -5804,7 +6193,10 @@ function updPlayerCar(dt) {
   }
   carVisual(car, dt);
   const brakeOn = inp.brk && car.sp > 0.5; if (car.tailMat) car.tailMat.emissiveIntensity = brakeOn ? 4 : 0.4 + night * 1.4; if (car.headMat) car.headMat.emissiveIntensity = 0.3 + night * 4;
-  if (car.light) { let dim = 1; if (mode === 'car' && night > 0.05) { const fx = Math.sin(car.h), fz = Math.cos(car.h); for (const T of traffic) { const ex = T.c.x - car.x, ez = T.c.z - car.z, ah = ex * fx + ez * fz; if (ah > 0 && ah < 14 && Math.abs(ex * -fz + ez * fx) < 2.5) dim = Math.min(dim, clamp((ah - 3) / 11, 0.15, 1)); } } car.light.intensity = mode === 'car' ? night * 32 * dim : 0; } if (ownCar !== car && ownCar.light) ownCar.light.intensity = 0;
+  if (ownCar?.light) { const L = ownCar.light, host = mode === 'car' ? car : ownCar; // reflektory zawsze w aucie, którym jedziesz (też kradzionym)
+    if (L.parent !== host.g) { host.g.add(L, L.target); L.position.set(0, 0.75, host.st.L / 2 + 0.3); L.target.position.set(0, -1, host.st.L / 2 + 20); }
+    let dim = 1; if (mode === 'car' && night > 0.05) { const fx = Math.sin(car.h), fz = Math.cos(car.h); for (const T of traffic) { const ex = T.c.x - car.x, ez = T.c.z - car.z, ah = ex * fx + ez * fz; if (ah > 0 && ah < 12 && Math.abs(ex * -fz + ez * fx) < 2.2) dim = Math.min(dim, clamp((ah - 2) / 10, 0.65, 1)); } }
+    const tgt = mode === 'car' && !interior ? Math.max(night, 0) * 34 * dim : 0; L.intensity += (tgt - L.intensity) * Math.min(1, dt * 4); }
   if (AU.eng) {
     const P = engProf(car.def); engApply(P);
     const s = Math.abs(car.sp), ratio = Math.min(1.05, s / car.st.top), G = P.gears, gear = Math.min(G - 1, Math.floor(ratio * G)), inG = ratio * G - gear, thr = inp.thr || 0, on = mode === 'car' && !dead && !jail, T0 = AU.ctx.currentTime;
@@ -5990,7 +6382,7 @@ function loop() {
   if (frameN % 15 === 0) for (const p of POIS) if (p.label) p.label.visible = !interior && Math.hypot(p.x - px(), p.z - pz()) < 140;
   if (beacon.visible) beacon.material.opacity = 0.16 + Math.sin(now / 300) * 0.06; if (cpRing.visible) cpRing.rotation.z += dt;
   if (gps && !interior && (gps.rt -= dt) < 0 && gps.name !== 'Cel' && gps.name !== 'Punkt kontrolny') { gps.rt = 3; gps.route = routeBetween(px(), pz(), gps.x, gps.z); }
-  updNav(dt); updAuc(); if (typeof updHustle === 'function') updHustle(dt);
+  updNav(dt); updAuc(); updBet(dt); if (typeof updHustle === 'function') updHustle(dt);
   for (let g = 0; g < 2; g++) { const ls = lightState(g); TLM[g][0].emissiveIntensity = ls === 'r' ? 4 : 0.05; TLM[g][1].emissiveIntensity = ls === 'y' ? 4 : 0.05; TLM[g][2].emissiveIntensity = ls === 'g' ? 4 : 0.05; }
   for (const P of peds) if (P.danceT > 0) { P.danceT -= dt; animPerson(P.p, 0, dt, 'dance'); }
   updCamera(dt); updCut(dt);
@@ -6023,7 +6415,7 @@ async function boot() {
   setLoad(1, 'Gotowe!'); $('startBtn').style.display = 'block'; $('ldbar').style.display = 'none';
 }
 $('startBtn').onclick = () => { audioInit(); try { applyVol(); } catch (e) { } try { const de = document.documentElement, rf = de.requestFullscreen || de.webkitRequestFullscreen; if (rf && !IN_CLAUDE && !navigator.standalone) { const r = rf.call(de, { navigationUI: 'hide' }); r && r.catch && r.catch(() => {}); } } catch (e) {} $('loading').style.display = 'none'; last = performance.now(); let auto = null; try { auto = sessionStorage.getItem('tc.auto'); sessionStorage.removeItem('tc.auto'); } catch (e) { } if (!S.showChat) $('chat').style.display = 'none'; if (auto === 'new') startPlay(true); else if (auto === 'load') startPlay(false); else if (auto === 'menu') showMenu(); else studioSplash(introStart); };
-window.__g = () => ({ get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
+window.__g = () => ({ startTaxi, get taxi() { return taxi; }, get customer() { return customer; }, phoneBet, BK, bkGen, get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
 loop();
 boot().catch(e => { $('ldtxt').textContent = 'Błąd ładowania: ' + e.message; console.error(e); });
 
