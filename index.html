@@ -214,6 +214,7 @@ input{font:16px Barlow,sans-serif;-webkit-user-select:text;user-select:text}
 .ph-net{font-size:11px}.ph-bat{width:24px;height:12px;border:1.5px solid #fffa;border-radius:4px;padding:1px;position:relative}.ph-bat i{display:block;height:100%;width:78%;background:#fff;border-radius:2px}.ph-bat::after{content:'';position:absolute;right:-4px;top:3px;width:2px;height:4px;background:#fffa;border-radius:1px}
 #phBody{flex:1;overflow:auto;padding:6px 16px 20px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #phBody::-webkit-scrollbar{display:none}
+#phBody.home{display:flex;flex-direction:column;padding-bottom:8px}#phBody.home .ph-grid{flex:none}#phBody.home .ph-dock{margin-top:auto;flex:none}#phBody.home .ph-wid{flex:none}#phBody.home .ph-sp{flex:1 0 18px}
 #phBody.inapp{background:#0c0f15f2;margin:0 6px;border-radius:26px 26px 0 0;padding-top:12px;animation:phApp .28s cubic-bezier(.2,1,.3,1)}
 @keyframes phApp{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
 #phBody h2{font:800 24px var(--cond);margin:2px 0 10px;padding-right:0}
@@ -230,7 +231,7 @@ input{font:16px Barlow,sans-serif;-webkit-user-select:text;user-select:text}
 .ph-f:active .box,.ph-a:active .ic{transform:scale(.9)}
 .ph-a .ic{width:60px;height:60px;border-radius:16px;display:grid;place-items:center;font:30px/1 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-style:normal;background-image:linear-gradient(160deg,#ffffff55,#ffffff00 45%,#00000030);box-shadow:0 4px 12px #0006,inset 0 1px 0 #ffffff50;transition:transform .15s}
 .ph-bd{position:absolute;top:-6px;right:calc(50% - 40px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff3b30;color:#fff;font:700 11px/20px Barlow,sans-serif;text-align:center;box-shadow:0 2px 6px #0008;z-index:2}
-.ph-dock{position:sticky;bottom:0;margin:18px -4px 0;padding:10px 8px;border-radius:30px;background:#ffffff22;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff22;display:grid;grid-template-columns:repeat(4,1fr)}
+.ph-dock{position:sticky;bottom:0;margin:auto -4px 0;padding:10px 8px;border-radius:30px;background:#ffffff22;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff22;display:grid;grid-template-columns:repeat(4,1fr)}
 .ph-dock .ph-a span{display:none}
 #phFo{position:absolute!important;inset:46px 0 22px;display:none;background:#0a0d1a66;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);padding:40px 18px;z-index:4!important}
 #phFo.on{display:block;animation:phFo .28s cubic-bezier(.2,1.2,.3,1)}
@@ -2242,14 +2243,14 @@ let phFold = null;
 const phBadge = n => n === 'Poczta' ? unreadMail() : n === 'Krypto' ? Math.min(cryUnread || 0, 99) : 0;
 const phClock = () => String(Math.floor(gameH)).padStart(2, '0') + ':' + String(Math.floor((gameH % 1) * 60)).padStart(2, '0');
 const phIcon = (n, lbl = true) => { const [c, e] = PH_APPS[n], b = phBadge(n); return `<button class="ph-a" data-ap="${n}">${b ? `<b class="ph-bd">${b}</b>` : ''}<i class="ic" style="background-color:${c}">${e}</i>${lbl ? `<span>${n}</span>` : ''}</button>`; };
-function phBindApps(root) { root.querySelectorAll('[data-ap]').forEach(b => b.onclick = e => { e.stopPropagation(); sfxTone(880, 0.03, 'sine', 0.03); $('phFo').classList.remove('on'); $('phBody').classList.add('inapp'); $('phBody').scrollTop = 0; PH_APPS[b.dataset.ap][2](); }); }
+function phBindApps(root) { root.querySelectorAll('[data-ap]').forEach(b => b.onclick = e => { e.stopPropagation(); sfxTone(880, 0.03, 'sine', 0.03); $('phFo').classList.remove('on'); $('phBody').classList.remove('home'); $('phBody').classList.add('inapp'); $('phBody').scrollTop = 0; PH_APPS[b.dataset.ap][2](); }); }
 function phOpenFold(i) {
   phFold = i; const [name, list] = PH_FOLD[i], F = $('phFo');
   F.innerHTML = `<h3>${name}</h3><div class="in"><div class="ph-grid">${list.map(n => phIcon(n)).join('')}</div></div>`; F.classList.add('on'); phBindApps(F);
   F.onclick = e => { if (e.target === F) { F.classList.remove('on'); phFold = null; } };
 }
 function phoneHome(reset) {
-  if (reset) phFold = null; $('phClk').textContent = phClock(); const B = $('phBody'); B.classList.remove('inapp');
+  if (reset) phFold = null; $('phClk').textContent = phClock(); const B = $('phBody'); B.classList.remove('inapp'); B.classList.add('home');
   const lvl = curLvl();
   B.innerHTML = `<div class="ph-wid"><div class="t">${phClock()}</div><div class="d">Dzień ${S.day} · ${WNAME[S.weather] || ''}</div><div class="m"><span><small>Gotówka</small>${fmtMoney(S.money)}</span><span><small>Poziom</small>${lvl}</span></div></div>
   <div class="ph-grid">${PH_FOLD.map(([n, l], i) => { const b = l.reduce((s, a) => s + phBadge(a), 0); return `<button class="ph-f" data-fo="${i}">${b ? `<b class="ph-bd">${b}</b>` : ''}<span class="box">${l.slice(0, 4).map(a => `<i style="background:${PH_APPS[a][0]}">${PH_APPS[a][1]}</i>`).join('')}</span>${n}</button>`; }).join('')}</div>
@@ -2261,7 +2262,7 @@ $('phHB').onclick = () => { if ($('phBody').classList.contains('inapp') || $('ph
 $('phDim').onclick = () => closePanels();
 setInterval(() => { if ($('phone').classList.contains('open')) $('phClk').textContent = phClock(); }, 2000);
 const back = '<button class="btn" id="phBack" style="margin-bottom:10px">‹ Wróć</button>';
-const bindBack = () => { $('phBody').classList.add('inapp'); $('phBack').onclick = () => phoneHome(); };
+const bindBack = () => { $('phBody').classList.remove('home'); $('phBody').classList.add('inapp'); $('phBack').onclick = () => phoneHome(); };
 function phoneTaxi() {
   $('phBody').innerHTML = `${back}<h2>Taxi</h2><p class="muted">Wozisz klientów po mieście. Szybki i bezpieczny kurs = większy napiwek. Taxi Kombi daje +25%.</p><p>Kursy: <b>${S.rides}</b></p>${taxi ? `<p>Status: <b>${taxi.stage === 'search' ? 'szukam klienta…' : taxi.stage === 'pickup' ? 'jedź po klienta ' + esc(taxi.name) : 'wieziesz ' + esc(taxi.name) + ' → ' + esc(taxi.dest.name)}</b></p><button class="btn r" id="txOff">Zakończ pracę</button>` : `<button class="btn y" id="txOn">Zacznij pracę</button>`}`;
   bindBack(); if ($('txOn')) $('txOn').onclick = () => { if (mode !== 'car') return toast('Wsiądź do auta'); if (mission) return toast('Najpierw skończ misję'); startTaxi(); closePanels(); }; if ($('txOff')) $('txOff').onclick = () => { stopTaxi(); phoneTaxi(); };
@@ -2907,11 +2908,12 @@ const cpRing = new THREE.Mesh(new THREE.TorusGeometry(5, 0.35, 8, 40), new THREE
 const pickups = [];
 function phoneMissions() {
   const l = curLvl();
-  $('phBody').innerHTML = `${back}<h2>Zlecenia</h2><p class="muted">${Object.keys(S.missions).length} / ${MISSIONS.length} ukończonych · powtórka płaci połowę. Nowe misje będą w aktualizacjach!</p>${mission ? `<div class="it"><div><div class="n">Trwa: ${esc(mission.def.title)}</div></div><button class="btn r" id="mAbort">Przerwij</button></div>` : ''}<div class="list">${MISSIONS.map(m => {
+  $('phBody').innerHTML = `${back}<h2>Zlecenia</h2><p class="muted">${MISSIONS.filter(m => S.missions[m.id]).length} / ${MISSIONS.length} ukończonych · powtórka płaci połowę. Nowe misje będą w aktualizacjach!</p>${tutListHTML()}${mission ? `<div class="it"><div><div class="n">Trwa: ${esc(mission.def.title)}</div></div><button class="btn r" id="mAbort">Przerwij</button></div>` : ''}<div class="list">${MISSIONS.map(m => {
     const lock = m.lvl > l, cash = m.cash && S.money < m.cash, done = S.missions[m.id];
     return `<div class="it ${lock ? 'lock' : ''} ${done ? 'done' : ''}"><div><div class="n">${esc(m.title)}${done ? '<span class="chip">✓ ' + done + '×</span>' : ''}</div><div class="d">${esc(m.giver)} · ${esc(m.desc)}<br>Nagroda ${fmtMoney(done ? m.money / 2 : m.money)} · ${m.xp} XP${m.cash ? ' · wymaga ' + fmtMoney(m.cash) + ' gotówki' : ''}${lock ? ' · od poziomu ' + m.lvl : ''}</div></div><button class="btn y" data-m="${m.id}" ${lock || cash || mission ? 'disabled' : ''}>${cash ? 'Za mało kasy' : 'Start'}</button></div>`; }).join('')}</div>`;
   bindBack(); if ($('mAbort')) $('mAbort').onclick = () => { failMission('Przerwano'); phoneMissions(); };
   $('phBody').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { startMission(MISSIONS.find(m => m.id === b.dataset.m)); closePanels(); });
+  $('phBody').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { startMission(TUTS.find(m => m.id === b.dataset.t)); closePanels(); });
 }
 function startMission(def) {
   if (mission || interior) return; if (taxi) stopTaxi(); if (courier) { courier = null; boxMesh.visible = false; }
@@ -2922,14 +2924,14 @@ function nextStep() {
   const m = mission; if (!m) return; cleanStep(); m.i++;
   if (m.i >= m.steps.length) return completeMission();
   const s = m.steps[m.i]; s.t = s.time || 0; s.done = false; m.cur = s; (STEP[s.type].start || (() => { }))(s);
-  if (s.x !== undefined && s.type !== 'collect') setGPS({ x: s.x, z: s.z, name: s.text }); else if (!['race', 'cps', 'follow', 'collect'].includes(s.type)) setGPS(null);
+  if (s.x !== undefined && s.type !== 'collect') setGPS({ x: s.x, z: s.z, name: s.text }); else if (!['race', 'cps', 'follow', 'collect', 'act'].includes(s.type)) setGPS(null);
   if (s.type === 'say') nextStep();
 }
 function cleanStep() { const s = mission?.cur; if (!s) return; STEP[s.type].end?.(s); cpRing.visible = false; for (const p of pickups) scene.remove(p.m); pickups.length = 0; mapMarks.length = 0; }
 function completeMission() {
   const d = mission.def, times = S.missions[d.id] || 0; if (mission.tow) scene.remove(mission.tow.g); mission = null; setGPS(null);
-  const pay = d.heist ? d.money : d.id.startsWith('wyscig') || d.id === 'obwodnica' || d.id === 'zaklad' ? 0 : (times ? d.money / 2 : d.money);
-  if (pay) addMoney(pay, d.heist ? 'łup' : 'misja'); addXP(times && !d.heist ? d.xp / 2 : d.xp, 'misja'); if (d.heist) heistDone(d); else S.missions[d.id] = times + 1;
+  const pay = d.tut ? (times ? 0 : d.money) : d.heist ? d.money : d.id.startsWith('wyscig') || d.id === 'obwodnica' || d.id === 'zaklad' ? 0 : (times ? d.money / 2 : d.money);
+  if (pay) addMoney(pay, d.heist ? 'łup' : 'misja'); const xp = d.tut ? (times ? 0 : d.xp) : times && !d.heist ? d.xp / 2 : d.xp; if (xp) addXP(xp, 'misja'); if (d.bonus && !times) d.bonus(); if (d.heist) heistDone(d); else S.missions[d.id] = times + 1;
   if (d.id === 'burmistrz' && !S.owned.includes('crown')) { S.owned.push('crown'); S.wear.hat = 'crown'; buildPerson(); }
   toast('✅ ' + d.title + (pay ? ' · ' + fmtMoney(pay) : '')); dialog(d.outro || missionOutro(d, pay)); save();
 }
@@ -3593,6 +3595,73 @@ function buildATMs() {
     g.position.set(x, 0, z); g.rotation.y = f; scene.add(g); ATMS.push({ x, z, p });
   }
 }
+
+// =================== SAMOUCZEK: opcjonalne misje szkoleniowe ===================
+STEP.act = {
+  start: s => { s.init?.(s); },
+  upd: (s, dt) => { if (s.infoF) s.info = s.infoF(s); if (s.check(s)) { sfxDing?.(1200); nextStep(); } },
+};
+const bagSum = () => Object.values(S.bag || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0);
+const nearestOf = ids => ids.map(id => ({ id, p: D(id) })).sort((a, b) => Math.hypot(a.p[0] - px(), a.p[1] - pz()) - Math.hypot(b.p[0] - px(), b.p[1] - pz()))[0];
+const curbNear = (a, b) => { const c = randomCurb(px(), pz(), a, b); return c ? { x: c.x, z: c.z } : { x: px() + a, z: pz() }; };
+const phoneOpen = () => $('phone').classList.contains('open');
+const M_ = 'Wujek Mietek';
+const TUTS = [
+  { id: 't_kroki', tut: true, title: 'Pierwsze kroki', giver: M_, money: 150, xp: 60, desc: 'Wysiadanie, chodzenie i jazda do celu.',
+    intro: [[M_, 'Zanim ruszysz w miasto, pokażę ci podstawy. Krok po kroku, bez stresu.'], [M_, 'Najpierw wysiądź z auta – przycisk „Wysiądź” po prawej albo klawisz F.'], ['Ty', 'Dobra, wujek, pokazuj.', '😎']],
+    steps: () => { const w = curbNear(10, 25), d = curbNear(140, 260); return [
+      { type: 'act', text: 'Wysiądź z auta (przycisk „Wysiądź” / klawisz F)', check: () => mode === 'foot' },
+      { type: 'goto', ...w, foot: true, r: 4, text: 'Przejdź się do znacznika – joystick po lewej, trzymaj „Biegnij”, żeby przyspieszyć' },
+      { type: 'act', text: 'Wróć do swojego auta i wsiądź (przycisk „Wsiądź”)', check: () => mode === 'car' && car === ownCar, infoF: () => mode === 'foot' ? Math.round(Math.hypot(foot.x - ownCar.x, foot.z - ownCar.z)) + ' m do auta' : '' },
+      { type: 'say', lines: [[M_, 'Teraz jedź do znacznika. Niebieska linia na mapie prowadzi cię jak po sznurku.']] },
+      { type: 'goto', ...d, stop: true, r: 10, text: 'Dojedź do znacznika i zatrzymaj się' },
+    ]; } },
+  { id: 't_tel', tut: true, title: 'Telefon i GPS', giver: M_, money: 200, xp: 80, desc: 'Jak korzystać z telefonu i nawigacji.',
+    intro: [[M_, 'Telefon to twoje centrum dowodzenia: zlecenia, pieniądze, auta – wszystko tam jest.'], [M_, 'Otwórz go przyciskiem 📱 w menu po prawej albo klawiszem P.']],
+    steps: () => [
+      { type: 'act', text: 'Otwórz telefon (📱 w menu / klawisz P)', check: () => phoneOpen() },
+      { type: 'act', text: 'Stuknij dowolny folder z aplikacjami, np. „Praca”', check: () => $('phFo').classList.contains('on') || $('phBody').classList.contains('inapp') },
+      { type: 'say', lines: [[M_, 'Aplikacje są w folderach, a najważniejsze masz zawsze w doku na dole: Zlecenia, GPS, Poczta, Plecak.']] },
+      { type: 'act', text: 'Otwórz GPS (dok na dole telefonu) i wybierz dowolne miejsce', check: () => !!gps },
+      { type: 'act', text: 'Zamknij telefon i jedź do wybranego miejsca', init: s => { s.tg = gps && { x: gps.x, z: gps.z }; },
+        check: s => { if (gps && (!s.tg || gps.x !== s.tg.x)) s.tg = { x: gps.x, z: gps.z }; return !!s.tg && near2(s.tg.x, s.tg.z, 18); },
+        infoF: s => s.tg ? Math.round(Math.hypot(px() - s.tg.x, pz() - s.tg.z)) + ' m do celu' : 'Ustaw cel w GPS' },
+    ] },
+  { id: 't_paliwo', tut: true, title: 'Stacja paliw', giver: M_, money: 200, xp: 80, bonus: () => { S.inv.kan = (S.inv.kan || 0) + 1; toast('🎁 Dostajesz kanister 10 l'); }, bonusTxt: '+ kanister 10 l', desc: 'Tankowanie, kanistry i naprawy w trasie.',
+    steps: () => { const g = nearestOf(['gas1', 'gas2', 'gas3']), nm = P(g.id).name; return [
+      { type: 'say', lines: [[M_, 'Auto bez paliwa to tylko kupa blachy. Zobacz wskaźnik paliwa na desce.']] },
+      { type: 'goto', ...pt(g.p), stop: true, r: 10, text: 'Jedź na najbliższą stację: ' + nm },
+      { type: 'act', text: 'Zatankuj do pełna (przycisk przy dystrybutorze)', check: () => S.fuel >= tankCap() - 0.6, infoF: () => `Bak: ${Math.round(S.fuel)} / ${Math.round(tankCap())} l` },
+      { type: 'say', lines: [[M_, 'Na stacji kupisz też kanistry i zestawy naprawcze – użyjesz ich w Plecaku, nawet na środku pustkowia. Jeden kanister masz ode mnie.']] },
+    ]; } },
+  { id: 't_sklep', tut: true, title: 'Jedzenie i picie', giver: M_, money: 150, xp: 70, desc: 'Głód, pragnienie i Plecak.',
+    steps: () => { const sh = nearestOf(['sklep1', 'sklep2', 'sklep3', 'sklep4']); return [
+      { type: 'say', lines: [[M_, 'Jak nie będziesz jadł i pił, zaczniesz słabnąć, a obraz się rozmaże. Paski głodu i picia masz przy pieniądzach.']] },
+      { type: 'goto', ...pt(sh.p), r: 12, text: 'Jedź do najbliższego Sklepiku Żabson' },
+      { type: 'act', text: 'Wysiądź i podejdź do wejścia sklepu', check: () => mode === 'foot' && near2(sh.p[0], sh.p[1], 4) },
+      { type: 'act', text: 'Kup coś do jedzenia albo picia', init: s => { s.b0 = bagSum(); s.h0 = S.hunger + S.thirst; }, check: s => bagSum() > s.b0 || S.hunger + S.thirst > s.h0 + 1 },
+      { type: 'act', text: 'Otwórz Telefon → Plecak (dok na dole) i zjedz lub wypij zakup', init: s => { s.b0 = bagSum(); s.h0 = S.hunger + S.thirst; }, check: s => bagSum() < s.b0 || S.hunger + S.thirst > s.h0 + 1 || s.b0 === 0 },
+    ]; } },
+  { id: 't_silka', tut: true, title: 'Siłownia', giver: M_, money: 250, xp: 90, desc: 'Trening podnosi siłę i kondycję.',
+    steps: () => [
+      { type: 'say', lines: [[M_, 'Silny chłopak szybciej biega, więcej uniesie i lepiej radzi sobie w bójkach. Chodź na siłkę.']] },
+      { type: 'goto', ...pt(D('silownia')), r: 12, text: 'Jedź do Siłowni Mocarz' },
+      { type: 'act', text: 'Podejdź do wejścia i zrób jeden trening', init: s => { s.s0 = (S.st.str || 0) + (S.st.sta || 0); }, check: s => (S.st.str || 0) + (S.st.sta || 0) > s.s0 + 0.001, infoF: () => `Siła ${Math.round(S.st.str || 0)} · Kondycja ${Math.round(S.st.sta || 0)}` },
+      { type: 'say', lines: [[M_, 'Postępy sprawdzisz w Telefon → Ja. Bieganie też podnosi kondycję.']] },
+    ] },
+  { id: 't_kasa', tut: true, title: 'Pierwsza inwestycja', giver: M_, money: 300, xp: 100, desc: 'Giełda krypto i finanse w telefonie.',
+    steps: () => [
+      { type: 'say', lines: [[M_, 'Pieniądz musi pracować. W telefonie, w folderze „Pieniądze”, jest giełda krypto. Kurs skacze – raz zarobisz, raz stracisz.']] },
+      { type: 'act', text: 'Telefon → Pieniądze → Krypto: kup dowolną monetę (choćby za 20 zł)', init: s => { s.c0 = Object.values(CX.hold).reduce((a, v) => a + (+v || 0), 0) + CX.trades; }, check: s => Object.values(CX.hold).reduce((a, v) => a + (+v || 0), 0) + CX.trades > s.c0 },
+      { type: 'say', lines: [[M_, 'Swoje monety i zysk widzisz w zakładce „Portfel”. Nie wkładaj wszystkiego naraz!']] },
+    ] },
+];
+function tutListHTML() {
+  const done = TUTS.filter(t => S.missions[t.id]).length;
+  return `<details class="tut" ${done < TUTS.length ? 'open' : ''}><summary><span>🎓 Samouczek</span><b>${done}/${TUTS.length}</b></summary><p class="muted" style="margin:4px 0 8px">Opcjonalne misje z wujkiem Mietkiem. Uczą podstaw i dają małą nagrodę (jednorazowo).</p><div class="list">${TUTS.map(t => { const d = S.missions[t.id];
+    return `<div class="it ${d ? 'done' : ''}"><div><div class="n">${esc(t.title)}${d ? '<span class="chip">✓</span>' : ''}</div><div class="d">${esc(t.desc)}<br>${d ? 'Ukończone – możesz powtórzyć bez nagrody' : `Nagroda ${fmtMoney(t.money)} · ${t.xp} XP${t.bonusTxt ? ' ' + t.bonusTxt : ''}`}</div></div><button class="btn ${d ? '' : 'y'}" data-t="${t.id}" ${mission ? 'disabled' : ''}>${d ? 'Powtórz' : 'Start'}</button></div>`; }).join('')}</div></details>`;
+}
+(() => { const st = document.createElement('style'); st.textContent = `details.tut{background:linear-gradient(135deg,#ffb54722,#ff2d7814);border:1px solid #ffb54755;border-radius:14px;padding:10px 12px;margin:6px 0 14px}details.tut summary{list-style:none;display:flex;align-items:center;gap:8px;font:800 17px var(--cond);letter-spacing:.04em;cursor:pointer}details.tut summary::-webkit-details-marker{display:none}details.tut summary span{flex:1}details.tut summary b{font:700 12px Barlow,sans-serif;background:#ffb547;color:#111;border-radius:10px;padding:2px 8px}details.tut summary::after{content:'▾';opacity:.6}details.tut[open] summary::after{content:'▴'}`; document.head.appendChild(st); })();
 
 // =================== MOTORY, GARAŻE ===================
 function mergeStrip(geos) { return mergeGeometries(geos.map(gg => { const n = gg.index ? gg.toNonIndexed() : gg; for (const a of Object.keys(n.attributes)) if (!['position', 'normal'].includes(a)) n.deleteAttribute(a); return n; })); }
@@ -4768,7 +4837,7 @@ function showMenu() {
     <div class="mlist">${has ? mi('cont', 'Kontynuuj', `Ostatni zapis · dzień ${S.day}`) : ''}${mi('new', 'Nowa gra', has ? 'Zacznij od zera z Kanciakiem wujka' : 'Przyjedź do miasta i zacznij od zera')}${mi('slots', 'Zapisy', '3 sloty + autozapis')}${mi('set', 'Ustawienia', 'Grafika, dźwięk, sterowanie')}${mi('help', 'Jak grać?', 'Poradnik krok po kroku')}${mi('about', 'Twórcy', 'O grze')}</div>`;
   M.querySelector('.mprof').innerHTML = has ? `Profil<b>Poziom ${curLvl()}</b><b style="color:#ffb547">${fmtMoney(S.money)}</b>` : '';
   M.querySelector('.mprof').style.display = has ? '' : 'none';
-  M.querySelector('.mfoot').innerHTML = `<span class="hint">${matchMedia('(pointer:coarse)').matches ? 'Dotknij, aby wybrać' : '<span class="k">↑↓</span>Wybierz &nbsp; <span class="k">Enter</span>Zatwierdź'}</span><span class="sp"></span><span class="st">${studioMark(22)}<span>GAMES</span></span><span>v11</span>`;
+  M.querySelector('.mfoot').innerHTML = `<span class="hint">${matchMedia('(pointer:coarse)').matches ? 'Dotknij, aby wybrać' : '<span class="k">↑↓</span>Wybierz &nbsp; <span class="k">Enter</span>Zatwierdź'}</span><span class="sp"></span><span class="st">${studioMark(22)}<span>GAMES</span></span><span>v11.2</span>`;
   M.style.display = 'block'; $('hud').style.display = 'none'; $('ctl').style.display = 'none';
   const box = menuItems({ cont: () => startPlay(false), new: newGame, slots: () => ovSlots(false), help: () => ovHelp(), set: ovSettings, about: ovAbout }, M); menuNav = () => $('menuUI').style.display === 'block' && $('ovUI').style.display !== 'block' ? box : null;
 }
@@ -4783,7 +4852,7 @@ function newGame() {
   startPlay(true);
 }
 function storyIntro() {
-  dialog([['Wujek Mietek', 'No i jesteś! Witaj w Dream City, młody.', '👴'], ['Wujek Mietek', 'Masz tu kluczyki do mojego Kanciaka. Stary, ale jeździ. I 5000 zł na start – więcej nie mam.', '👴'], ['Wujek Mietek', 'W telefonie znajdziesz Zlecenia, Taxi i Kuriera. Na początek uczciwa robota, potem zobaczysz, jak to miasto działa naprawdę.', '👴'], ['Wujek Mietek', 'I pamiętaj: jedz, pij i tankuj. A jak wpadniesz w kłopoty… nie znasz mnie.', '👴'], ['Ty', 'Dzięki, wujek. To miasto będzie moje.', '😎']]).then(() => toast('❓ Pomoc znajdziesz w ⏸ → Jak grać'));
+  dialog([['Wujek Mietek', 'No i jesteś! Witaj w Dream City, młody.', '👴'], ['Wujek Mietek', 'Masz tu kluczyki do mojego Kanciaka. Stary, ale jeździ. I 5000 zł na start – więcej nie mam.', '👴'], ['Wujek Mietek', 'W telefonie znajdziesz Zlecenia, Taxi i Kuriera. Na początek uczciwa robota, potem zobaczysz, jak to miasto działa naprawdę.', '👴'], ['Wujek Mietek', 'I pamiętaj: jedz, pij i tankuj. A jak wpadniesz w kłopoty… nie znasz mnie.', '👴'], ['Wujek Mietek', 'Jak chcesz, pokażę ci wszystko po kolei – zajrzyj w telefonie do Zleceń, na górze jest Samouczek. Za każdą lekcję coś ci dorzucę.', '👴'], ['Ty', 'Dzięki, wujek. To miasto będzie moje.', '😎']]).then(() => toast('🎓 Samouczek: Telefon → Zlecenia (opcjonalnie)'));
 }
 // ---------- nakładki ----------
 const ov = (html, cls = '') => { $('ovUI').className = cls; $('ovUI').querySelector('.card').innerHTML = `<button class="x" id="ovX">✕</button>` + html; $('ovUI').style.display = 'block'; $('ovX').onclick = ovClose; $('ovUI').scrollTop = 0; };
@@ -4814,7 +4883,7 @@ const HELP = [
   ['Zarabianie', `<p><b>Zlecenia</b> (telefon): 45 misji z historiami i scenkami. Niektóre wymagają gotówki lub poziomu.</p><p><b>Taxi</b> i <b>Kurier</b>: stała praca – wozisz ludzi i paczki.</p><p><b>Biznesy</b>: myjnia, kebab, klub. Zatrudniasz ludzi, ustawiasz ceny, menadżer pilnuje kasy.</p><p><b>Nieruchomości</b>: kupujesz mieszkania i lokale, dostajesz czynsz codziennie.</p><p><b>Auta z eksportu</b>: kupujesz tanio za granicą, naprawiasz, sprzedajesz z zyskiem.</p><p><b>Inwestycje</b>: maile z ofertami od artystów, startupów, restauratorów. <b>Krypto</b>: giełda z memecoinami i dźwignią.</p><p><b>Kasyno</b>: automaty, ruletka, blackjack i turnieje z innymi graczami (zapisy w aplikacji Turnieje).</p>`],
   ['Ryzyko i policja', `<p><b>Napady</b> (od bankomatu po bank) wymagają narzędzi z Czarnego rynku, czasem ekipy, IQ albo siły. Po napadzie trzeba uciec policji – złapany traci łup i trafia do więzienia.</p><p><b>Plantacja</b> i <b>Warsztat</b>: towar sprzedajesz na ulicy, klientom i gangsterom. Uważaj na tajniaków.</p><p>Brudna kasa i drogi majątek bez pokrycia w dochodach przyciągają <b>skarbówkę</b>. Pierz pieniądze w pralniach, płać podatki albo… dogaduj się. Łapówka, szantaż czy prawnik – każda opcja ma swoje ryzyko.</p><p>Z więzienia możesz uciec w minigrze z kopaniem tunelu.</p>`],
   ['Postać', `<p><b>Jedzenie i picie</b> spadają z czasem. Gdy jest ich mało, ekran się rozmywa – kup coś w sklepie, na stacji albo zjedz z plecaka.</p><p><b>Paliwo</b> i <b>stan auta</b> widzisz w liczniku. Stacje, serwis, kanistry i zestawy naprawcze ratują w trasie.</p><p><b>Cechy</b>: Siła (siłownia), Kondycja (bieganie), Jazda (kilometry), IQ (minigry w telefonie). Rosną od robienia i otwierają trudniejsze napady.</p><p><b>Poziom</b> rośnie z XP za misje, kilometry i sukcesy. Wyższy poziom odblokowuje auta, domy i biznesy.</p>`],
-  ['Telefon', `<p>Telefon wysuwa się z dołu ekranu. Aplikacje są pogrupowane w foldery: <b>Praca</b> (Zlecenia, Taxi, Kurier, Biznesy), <b>Pojazdy</b> (Garaż, Paliwo, Laweta, Eksport aut), <b>Pieniądze</b> (Krypto, Finanse, Nieruchomości, Poczta), <b>Półświatek</b> (Napady, Czarny rynek, Plantacja, Warsztat), <b>Rozrywka</b> (Gry, Turnieje) i <b>Ja</b> (postać, plecak, dom, statystyki, ustawienia).</p><p>Na dole jest dok z najczęstszymi: Zlecenia, GPS, Poczta, Plecak. Pasek na samym dole telefonu wraca do ekranu głównego, a stuknięcie obok telefonu go chowa.</p><p>Czerwone kropki to nowe wiadomości – zaglądaj do <b>Poczty</b>, bo tam przychodzą oferty inwestycji.</p>`],
+  ['Telefon', `<p>Nowy w mieście? W <b>Zleceniach</b> na górze jest <b>Samouczek</b> – 6 krótkich, opcjonalnych lekcji z nagrodami.</p><p>Telefon wysuwa się z dołu ekranu. Aplikacje są pogrupowane w foldery: <b>Praca</b> (Zlecenia, Taxi, Kurier, Biznesy), <b>Pojazdy</b> (Garaż, Paliwo, Laweta, Eksport aut), <b>Pieniądze</b> (Krypto, Finanse, Nieruchomości, Poczta), <b>Półświatek</b> (Napady, Czarny rynek, Plantacja, Warsztat), <b>Rozrywka</b> (Gry, Turnieje) i <b>Ja</b> (postać, plecak, dom, statystyki, ustawienia).</p><p>Na dole jest dok z najczęstszymi: Zlecenia, GPS, Poczta, Plecak. Pasek na samym dole telefonu wraca do ekranu głównego, a stuknięcie obok telefonu go chowa.</p><p>Czerwone kropki to nowe wiadomości – zaglądaj do <b>Poczty</b>, bo tam przychodzą oferty inwestycji.</p>`],
 ];
 function ovHelp(i = 0) {
   ov(`<h2>❓ Jak grać?</h2><div class="tabs">${HELP.map(([n], k) => `<button class="${k === i ? 'on' : ''}" data-h="${k}">${n}</button>`).join('')}</div>${HELP[i][1]}<div class="row" style="margin-top:12px">${i > 0 ? `<button class="btn" data-h="${i - 1}">‹ Wstecz</button>` : ''}${i < HELP.length - 1 ? `<button class="btn y" data-h="${i + 1}">Dalej ›</button>` : `<button class="btn y" id="hOk">Rozumiem!</button>`}</div>`);
@@ -4826,10 +4895,10 @@ function pauseMenu() {
   if (!running) return; running = false; hornUp?.();
   const mi = (k, l, s) => `<button class="mi" data-m="${k}"><span class="n"></span><span class="l">${l}</span><span class="s">${s}</span></button>`;
   ov(`<div class="ph">Gra wstrzymana</div><div class="pt">PAUZA</div><div class="pinfo"><span>Gotówka<b>${fmtMoney(S.money)}</b></span><span>Poziom<b>${curLvl()}</b></span><span>Dzień<b>${S.day}</b></span></div>
-    <div class="mlist" style="max-width:420px">${mi('res', 'Wznów grę', 'Wracasz tam, gdzie skończyłeś')}${mi('save', 'Zapisz / wczytaj', '3 sloty zapisu')}${mi('set', 'Ustawienia', 'Grafika, dźwięk, sterowanie')}${mi('help', 'Jak grać?', 'Poradnik')}${mi('menu', 'Menu główne', 'Postęp zapisze się automatycznie')}</div>`, 'pz');
+    <div class="mlist" style="max-width:420px">${mi('res', 'Wznów grę', 'Wracasz tam, gdzie skończyłeś')}${mi('save', 'Zapisz / wczytaj', '3 sloty zapisu')}${mi('set', 'Ustawienia', 'Grafika, dźwięk, sterowanie')}${mi('help', 'Jak grać?', 'Poradnik')}${typeof tReport === 'function' ? mi('rep', 'Zgłoś uwagę', 'Błąd, uwaga albo pomysł – ze zrzutem ekranu') : ''}${mi('menu', 'Menu główne', 'Postęp zapisze się automatycznie')}</div>`, 'pz');
   const resume = () => { running = true; last = performance.now(); $('ovUI').style.display = 'none'; $('ovUI').className = ''; menuNav = null; };
   $('ovX').onclick = resume;
-  const box = menuItems({ res: resume, save: () => ovSlots(true), set: ovSettings, help: () => ovHelp(), menu: () => { savePos(); save(); try { sessionStorage.setItem('tc.auto', 'menu'); } catch (e) { } location.reload(); } }, $('ovUI'), 0.02);
+  const box = menuItems({ rep: () => { resume(); setTimeout(() => tReport(), 60); }, res: resume, save: () => ovSlots(true), set: ovSettings, help: () => ovHelp(), menu: () => { savePos(); save(); try { sessionStorage.setItem('tc.auto', 'menu'); } catch (e) { } location.reload(); } }, $('ovUI'), 0.02);
   [...$('ovUI').querySelectorAll('.mi')].forEach((b, k) => { b.querySelector('.n').textContent = String(k + 1).padStart(2, '0'); b.id = { res: 'pRes', save: 'pSave', set: 'pSet', help: 'pHelp', menu: 'pMenu' }[b.dataset.m]; });
   menuNav = () => ($('ovUI').style.display === 'block' && $('ovUI').classList.contains('pz')) ? box : null;
 }
@@ -5069,6 +5138,7 @@ function loop() {
   for (const P of peds) if (P.danceT > 0) { P.danceT -= dt; animPerson(P.p, 0, dt, 'dance'); }
   updCamera(dt); updCut(dt);
   if (composer) composer.render(dt); else renderer.render(scene, camera);
+  if (window._shotCb) { const f = window._shotCb; window._shotCb = null; f(renderer.domElement); }
   saveT += dt; if (saveT > 10) { saveT = 0; savePos(); save(); }
 }
 addEventListener('visibilitychange', () => { if (document.hidden && ownCar) { savePos(); save(); } });
@@ -5096,7 +5166,7 @@ async function boot() {
   setLoad(1, 'Gotowe!'); $('startBtn').style.display = 'block'; $('ldbar').style.display = 'none';
 }
 $('startBtn').onclick = () => { audioInit(); try { applyVol(); } catch (e) { } try { const de = document.documentElement, rf = de.requestFullscreen || de.webkitRequestFullscreen; if (rf && !IN_CLAUDE && !navigator.standalone) { const r = rf.call(de, { navigationUI: 'hide' }); r && r.catch && r.catch(() => {}); } } catch (e) {} $('loading').style.display = 'none'; last = performance.now(); let auto = null; try { auto = sessionStorage.getItem('tc.auto'); sessionStorage.removeItem('tc.auto'); } catch (e) { } if (!S.showChat) $('chat').style.display = 'none'; if (auto === 'new') startPlay(true); else if (auto === 'load') startPlay(false); else if (auto === 'menu') showMenu(); else studioSplash(introStart); };
-window.__g = () => ({ scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
+window.__g = () => ({ closePanels, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
 loop();
 boot().catch(e => { $('ldtxt').textContent = 'Błąd ładowania: ' + e.message; console.error(e); });
 
