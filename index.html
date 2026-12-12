@@ -1084,6 +1084,7 @@ const POI_SPEC = [
   { id: 'biz_kebab', name: 'Kebab U Szefa', type: 'biz', at: [-250, -250], fw: 13, fd: 12, h: 9, kind: 'plaster', color: 0xf2d6a6, sign: '#c45c00' },
   { id: 'biz_klub', name: 'Klub Neon', type: 'biz', at: [-60, -330], fw: 30, fd: 24, h: 14, kind: 'office', sign: '#9b00ff' },
   { id: 'silownia', name: 'Siłownia Mocarz', type: 'gym', at: [300, -130], fw: 24, fd: 18, h: 9, kind: 'ware', sign: '#d62828' },
+  { id: 'pralnia', name: 'Stara Pralnia', type: 'place', at: [-470, -280], alt: [[-380, -420], [-300, 60], [-150, 250], [100, 420]], fw: 16, fd: 14, h: 8, kind: 'brick', sign: '#1f5a32' },
   { id: 'sklep4', name: 'Dinuś Market', type: 'food', menu: 'sklep', at: [-480, 270], fw: 12, fd: 11, h: 5, kind: 'office', sign: '#2a9d5c' },
 ];
 const signMeshes = [];
@@ -2135,7 +2136,7 @@ const MAPPX = 1000, MS = MAPPX / (BOUND * 2), w2m = v => (v + BOUND) * MS;
 const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = MAPPX;
 
 // ikony na mapie: emoji w kolorowym kółku, cache per (ikona,kolor)
-const POI_ICON = { salon: '🚗', mall: '🛍️', bank: '🏦', police: '🚓', szpital: '🏥', burger: '🍔', sklep1: '🛒', sklep2: '🛒', sklep3: '🛒', sklep4: '🛒', kino: '🎬', penthouse: '🏠', hotel: '🏨', ratusz: '🏛️', pierogarnia: '🥟', jubiler: '💎', kawalerka: '🏠', kebab: '🥙', biblio: '📚', akcesoria: '⌚', pets: '🐾', blok: '🏠', szkola: '🏫', dworzec: '🚉', srv1: '🔧', srv2: '🔧', gas1: '⛽', gas2: '⛽', gas3: '⛽', sortownia: '📦', magazyn: '🔨', dziupla: '🔩', tune: '🏁', meblex: '🛋️', fabryka: '🏭', dom: '🏠', kasyno: '🎰', garaze: '🅿️', biz_myjnia: '🧽', biz_kebab: '🥙', biz_klub: '🪩', silownia: '🏋️', kosciol: '⛪', willa: '🏠', plaza: '🏖️', park: '🌳', stadion: '🏟️', aukcje: '🔨' };
+const POI_ICON = { pralnia: '🌿', salon: '🚗', mall: '🛍️', bank: '🏦', police: '🚓', szpital: '🏥', burger: '🍔', sklep1: '🛒', sklep2: '🛒', sklep3: '🛒', sklep4: '🛒', kino: '🎬', penthouse: '🏠', hotel: '🏨', ratusz: '🏛️', pierogarnia: '🥟', jubiler: '💎', kawalerka: '🏠', kebab: '🥙', biblio: '📚', akcesoria: '⌚', pets: '🐾', blok: '🏠', szkola: '🏫', dworzec: '🚉', srv1: '🔧', srv2: '🔧', gas1: '⛽', gas2: '⛽', gas3: '⛽', sortownia: '📦', magazyn: '🔨', dziupla: '🔩', tune: '🏁', meblex: '🛋️', fabryka: '🏭', dom: '🏠', kasyno: '🎰', garaze: '🅿️', biz_myjnia: '🧽', biz_kebab: '🥙', biz_klub: '🪩', silownia: '🏋️', kosciol: '⛪', willa: '🏠', plaza: '🏖️', park: '🌳', stadion: '🏟️', aukcje: '🔨' };
 const ICON_C = {};
 function iconCanvas(em, col, ring = '#fff') {
   const k = em + col + ring; if (ICON_C[k]) return ICON_C[k];
@@ -4925,10 +4926,10 @@ function casStat(net) { if (net > 0) S.casino.won += net; else S.casino.lost -= 
 function shopCasino(tab = 'slots') {
   const tabs = `<div class="tabs">${[['slots', '🎰 Sloty'], ['rul', '🎡 Ruletka'], ['bj', '🃏 Blackjack']].map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-ct="${k}">${n}</button>`).join('')}</div>`;
   sh(`<h2>Kasyno Royal</h2><p class="muted">Żetony: <b id="casM">${fmtChips(S.chips)}</b> · wygrane ${fmtMoney(S.casino.won)} · przegrane ${fmtMoney(S.casino.lost)}. Graj odpowiedzialnie – kasyno zawsze ma przewagę.</p>${tabs}<div id="casBox"></div>`);
-  $('shBody').querySelectorAll('[data-ct]').forEach(b => b.onclick = () => shopCasino(b.dataset.ct));
+  setTimeout(() => typeof casBuffUI === 'function' && casBuffUI(), 0); $('shBody').querySelectorAll('[data-ct]').forEach(b => b.onclick = () => shopCasino(b.dataset.ct));
   ({ slots: casSlots, rul: casRoulette, bj: casBJ })[tab]();
 }
-const casM = () => { if ($('casM')) $('casM').textContent = fmtChips(S.chips); };
+const casM = () => { if ($('casM')) { $('casM').textContent = fmtChips(S.chips); if (typeof casBuffUI === 'function') casBuffUI(); } };
 const betRow = (bets, cur, attr) => `<div class="row" style="margin:8px 0">${bets.map(b => `<button class="btn ${b === cur ? 'y' : ''}" data-${attr}="${b}" style="min-height:38px;padding:6px 10px">${b >= 1000 ? b / 1000 + 'k' : b}</button>`).join('')}</div>`;
 // ---------- ruletka europejska ----------
 const RWH = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
@@ -4962,7 +4963,7 @@ function rulSpin() {
     if (!$('rulC')) { if (k < 1) return requestAnimationFrame(step); } else rlWheel($('rulC'), rulAng, RL.ball, k >= 1 ? res : null);
     if (k < 1) return requestAnimationFrame(step);
     let win = 0; for (const [k2, v] of Object.entries(rulBets)) if (rlWins(k2, res)) win += v * (k2 === 'green' || k2[0] === 'n' ? 36 : k2[0] === 'd' ? 3 : 2);
-    S.chips += win; casM(); casStat(win - tot); rulBusy = false; RL.hit = res; const red = RED.has(res), msg = `${res} ${res === 0 ? 'ZIELONE' : red ? 'CZERWONE' : 'CZARNE'} · ${win ? 'WYGRYWASZ ' + fmtMoney(win) : 'przegrana ' + fmtMoney(tot)}`; if (win) sfxCash();
+    win += casPerk(win, tot); S.chips += win; casM(); casStat(win - tot); rulBusy = false; RL.hit = res; const red = RED.has(res), msg = `${res} ${res === 0 ? 'ZIELONE' : red ? 'CZERWONE' : 'CZARNE'} · ${win ? 'WYGRYWASZ ' + fmtMoney(win) : 'przegrana ' + fmtMoney(tot)}`; if (win) sfxCash();
     const keep = rulBets; if ($('rulT')) { rlTable($('rulT'), keep, res); $('rulMsg').textContent = msg; } rulBets = {}; setTimeout(() => { if ($('rulT') && !rulBusy) { casRoulette(); $('rulMsg').textContent = msg; } }, 1800); };
   step();
 }
@@ -4989,7 +4990,7 @@ function bjEnd() {
   const b = bj, pv = bjVal(b.p), pbj = pv === 21 && b.p.length === 2; let dv = bjVal(b.d); const dbj = dv === 21 && b.d.length === 2;
   if (pv <= 21 && !pbj) while (dv < 17) { b.d.push(bjDraw()); dv = bjVal(b.d); }
   let pay = 0; if (pbj && !dbj) { pay = b.bet * 2.5; b.msg = 'BLACKJACK! Wygrana ' + fmtMoney(pay - b.bet); } else if (pv > 21) b.msg = 'Fura! Przegrana'; else if (dbj && !pbj) b.msg = 'Krupier ma blackjacka'; else if (dv > 21 || pv > dv) { pay = b.bet * 2; b.msg = 'Wygrana ' + fmtMoney(b.bet); } else if (pv === dv) { pay = b.bet; b.msg = 'Remis – zwrot'; } else b.msg = 'Krupier wygrywa';
-  S.chips += pay; casM(); casStat(pay - b.bet); if (pay > b.bet) sfxCash(); b.done = true; casBJ();
+  pay += casPerk(pay, b.bet); S.chips += pay; casM(); casStat(pay - b.bet); if (pay > b.bet) sfxCash(); b.done = true; casBJ();
 }
 
 // =================== AUTOMATY – LOGIKA (czysta, bez DOM) ===================
@@ -5067,7 +5068,7 @@ const jpAward = (k, bet) => Math.round(S.casino.jp[k] * Math.min(1, bet / 1000))
 const jpTicker = () => `<div class="row" style="justify-content:space-around;background:#000a;border:1px solid #d4af3788;border-radius:12px;padding:6px;margin-bottom:8px;font:800 13px var(--cond)"><span style="color:#7fd4ff">MINI ${fmtMoney(S.casino.jp.mini)}</span><span style="color:#ff8aa0">MAJOR ${fmtMoney(S.casino.jp.major)}</span><span style="color:#ffd166">GRAND ${fmtMoney(S.casino.jp.grand)}</span></div>`;
 function casSlots() {
   if (!slotM) {
-    $('casBox').innerHTML = `${jpTicker()}<p class="muted">Jackpoty rosną z każdym zakładem na sali. Pełny jackpot przy stawce 1000 zł, przy niższej – proporcjonalnie.</p><div class="list">${Object.entries(SLOTS).map(([id, M]) => `<button class="it" data-sm="${id}" style="background:linear-gradient(90deg,#3a0d14,#1a0508);border-color:#d4af3766"><span style="font-size:34px">${M.e}</span><span style="flex:1;margin-left:10px"><span class="n">${M.n}</span><br><span class="d">${M.d}</span></span></button>`).join('')}</div>`;
+    $('casBox').innerHTML = `${jpTicker()}<p class="muted">Jackpoty rosną z każdym zakładem na sali. Pełny jackpot przy stawce 1000 zł, przy niższej – proporcjonalnie.</p><div class="list">${Object.entries(SLOTS).map(([id, M]) => `<button class="it slc" data-sm="${id}" style="background:linear-gradient(90deg,#3a0d14,#1a0508);border-color:#d4af3766;flex-wrap:nowrap;align-items:stretch;gap:12px;text-align:left"><img src="${slotCover(id, M)}" alt="" style="width:86px;height:118px;flex:0 0 86px;border-radius:10px;box-shadow:0 6px 16px #000a"><span style="flex:1 1 auto;min-width:0;align-self:center"><span class="n">${M.n}</span><br><span class="d">${M.d}</span></span></button>`).join('')}</div>`;
     $('casBox').querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { slotM = b.dataset.sm; slotSt = { fs: 0, fsWin: 0 }; casSlots(); }); return;
   }
   const M = SLOTS[slotM], ch = M.rows > 3 ? 40 : 54, fs = slotSt.fs > 0;
@@ -5104,7 +5105,7 @@ async function slSpin2() {
     let hw = 0; for (const c of Object.values(res.hw.coins)) { if (c.v) hw += c.v; else if (c.jp) { hw += jpAward(c.jp, bet); S.casino.jp[c.jp] = c.jp === 'mini' ? 2000 : 20000; } }
     if (res.hw.grand) { hw += jpAward('grand', bet); S.casino.jp.grand = 200000; msg('💰 GRAND JACKPOT!'); await slSleep(1200); }
     win += Math.round(hw); msg(`Hold & Win: ${fmtMoney(Math.round(hw))}`); await slSleep(900); SV.hwMode = false; }
-  win = Math.round(win); if (win >= bet * 15 && !res.fs) await svBig(win, bet); S.chips += win; casM(); casStat(win - (free ? 0 : bet)); if (free) slotSt.fsWin += win;
+  win = Math.round(win); if (win >= bet * 15 && !res.fs) await svBig(win, bet); win += casPerk(win, free ? 0 : bet); S.chips += win; casM(); casStat(win - (free ? 0 : bet)); if (free) slotSt.fsWin += win;
   if (res.fs) { const first = !slotSt.fs; slotSt.fs += res.fs; if (first) slotSt.fsWin = free ? slotSt.fsWin : 0; msg(`🎉 ${res.fs} DARMOWYCH SPINÓW!`); sfxCash(); await slSleep(1300); casSlots(); }
   else if (win) { msg(win >= bet * 20 ? `💰 MEGA WYGRANA ${fmtMoney(win)}!` : `Wygrana ${fmtMoney(win)}`); sfxCash(); if (win >= bet * 50) addChat('Kasyno', ` 🎰 ${M.n}: ${fmtMoney(win)}!`, 'g'); }
   else msg(free ? `Darmowy spin · zostało ${slotSt.fs}` : 'Nic tym razem');
@@ -5112,6 +5113,25 @@ async function slSpin2() {
   if (free && slotSt.fs === 0) { await slSleep(600); const tw = slotSt.fsWin; casSlots(); if ($('slMsg')) $('slMsg').textContent = `Koniec darmowych spinów: ${fmtMoney(tw)}`; if (tw >= bet * 30) addChat('Kasyno', ` 🎰 Darmowe spiny: ${fmtMoney(tw)}!`, 'g'); return; }
   if (slotSt.fs > 0) { if (free || res.fs) casSlots(); await slSleep(500); if ($('slSpin')) slSpin2(); return; }
   if (slAutoN > 1) { slAutoN--; await slSleep(600); if ($('slSpin')) slSpin2(); } else slAutoN = 0;
+}
+
+// okładki automatów w lobby (rysowane na canvasie, w motywie danego automatu)
+const SLOT_COV = {};
+function slotCover(id, M) {
+  if (SLOT_COV[id]) return SLOT_COV[id]; const W = 172, H = 236, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), th = SV_THEME[id] || SV_THEME.klasyk;
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, th.bg[1]); bg.addColorStop(1, th.bg[0]); g.fillStyle = bg; rr(g, 0, 0, W, H, 18); g.fill();
+  const rg = g.createRadialGradient(W / 2, H * 0.45, 5, W / 2, H * 0.45, W * 0.75); rg.addColorStop(0, th.glow + '88'); rg.addColorStop(1, th.glow + '00'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 14; i++) { g.strokeStyle = th.glow + '22'; g.lineWidth = 6; g.beginPath(); g.moveTo(W / 2, H * 0.45); const a = i / 14 * Math.PI * 2; g.lineTo(W / 2 + Math.cos(a) * W, H * 0.45 + Math.sin(a) * W); g.stroke(); }
+  const fr = g.createLinearGradient(0, 0, W, H); fr.addColorStop(0, '#fff7d1'); fr.addColorStop(0.35, th.frame); fr.addColorStop(0.65, '#7a5200'); fr.addColorStop(1, th.frame); g.strokeStyle = fr; g.lineWidth = 6; rr(g, 3, 3, W - 6, H - 6, 15); g.stroke();
+  for (let i = 0; i < 10; i++) { const x = 14 + i * (W - 28) / 9; g.fillStyle = i % 2 ? '#fff6c4' : th.frame; g.beginPath(); g.arc(x, 13, 2.6, 0, 7); g.fill(); g.beginPath(); g.arc(x, H - 13, 2.6, 0, 7); g.fill(); }
+  const syms = M.sym.slice(0, 6), main = M.e;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#000c'; g.shadowBlur = 12;
+  g.font = `34px ${EMO}`; g.globalAlpha = 0.85; g.fillText(syms[1] || main, W * 0.24, H * 0.6); g.fillText(syms[2] || main, W * 0.76, H * 0.6); g.globalAlpha = 1;
+  g.font = `76px ${EMO}`; g.fillText(main, W / 2, H * 0.44);
+  const words = th.name.split(' '), lines = words.length > 1 ? [words.slice(0, -1).join(' '), words.at(-1)] : [th.name];
+  g.shadowColor = th.glow; g.shadowBlur = 10; const tg = g.createLinearGradient(0, H * 0.72, 0, H * 0.92); tg.addColorStop(0, '#fffbe6'); tg.addColorStop(0.5, '#ffd166'); tg.addColorStop(1, '#c98a00'); g.fillStyle = tg;
+  lines.forEach((L, i) => { let fs = i === lines.length - 1 && lines.length > 1 ? 34 : 24; g.font = `900 ${fs}px "Barlow Condensed",Impact,sans-serif`; while (g.measureText(L).width > W - 24 && fs > 12) { fs--; g.font = `900 ${fs}px "Barlow Condensed",Impact,sans-serif`; } g.fillText(L, W / 2, H * (lines.length > 1 ? 0.76 + i * 0.12 : 0.82)); });
+  g.shadowBlur = 0; return SLOT_COV[id] = c.toDataURL('image/png');
 }
 
 // =================== KASYNO: grafika gier (bębny na canvasie, karty, ruletka) ===================
@@ -5158,7 +5178,7 @@ function svSprite(sym, cs, th, special) {
   const c = document.createElement('canvas'); c.width = c.height = cs; const g = c.getContext('2d');
   if (special) { const rg = g.createRadialGradient(cs / 2, cs / 2, cs * 0.05, cs / 2, cs / 2, cs * 0.5); rg.addColorStop(0, special + 'aa'); rg.addColorStop(1, special + '00'); g.fillStyle = rg; g.fillRect(0, 0, cs, cs); }
   g.font = `${Math.round(cs * 0.62)}px ${EMO}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.shadowColor = th.dark ? 'rgba(0,0,0,.8)' : 'rgba(80,40,0,.45)'; g.shadowBlur = cs * 0.08; g.shadowOffsetY = cs * 0.04; g.fillText(sym, cs / 2, cs / 2 + cs * 0.03);
+  g.shadowColor = th.dark ? 'rgba(0,0,0,.8)' : 'rgba(80,40,0,.45)'; g.shadowBlur = cs * 0.08; g.shadowOffsetY = cs * 0.04; { const m = g.measureText(sym), L = m.actualBoundingBoxLeft, Rr = m.actualBoundingBoxRight, A = m.actualBoundingBoxAscent, D2 = m.actualBoundingBoxDescent, ok = [L, Rr, A, D2].every(v => isFinite(v)) && Rr + L > cs * 0.2 && Rr + L < cs * 1.2; const dx = ok ? (L - Rr) / 2 : 0, dy = ok ? (A - D2) / 2 : cs * 0.03; g.fillText(sym, cs / 2 + dx, cs / 2 + dy); }
   g.shadowColor = 'transparent'; g.globalCompositeOperation = 'source-atop'; const hl = g.createLinearGradient(0, 0, 0, cs); hl.addColorStop(0, 'rgba(255,255,255,.28)'); hl.addColorStop(0.45, 'rgba(255,255,255,0)'); g.fillStyle = hl; g.fillRect(0, 0, cs, cs);
   return SV.spr[k] = c;
 }
@@ -5190,10 +5210,10 @@ function svDraw() {
   const x0 = pad, y0 = head, RW = cell * cols, RH = cell * rows; g.save(); rr(g, x0 - 4, y0 - 4, RW + 8, RH + 8, 12); g.fillStyle = '#000'; g.fill(); g.strokeStyle = th.frame; g.lineWidth = 3; g.stroke(); rr(g, x0, y0, RW, RH, 9); g.clip();
   for (let c = 0; c < cols; c++) { const rg = g.createLinearGradient(0, y0, 0, y0 + RH); rg.addColorStop(0, th.reel[1]); rg.addColorStop(0.5, th.reel[0]); rg.addColorStop(1, th.reel[1]); g.fillStyle = rg; g.fillRect(x0 + c * cell, y0, cell, RH);
     const R = SV.reels[c];
-    if (R.spin) { const n = R.strip.length, fl = Math.floor(R.pos), fr2 = R.pos - fl, blur = Math.min(1, R.v / 30);
+    if (R.spin) { g.save(); g.beginPath(); g.rect(x0 + c * cell, y0, cell, RH); g.clip(); const n = R.strip.length, fl = Math.floor(R.pos), fr2 = R.pos - fl, blur = Math.min(1, R.v / 30);
       for (let r = -1; r <= rows; r++) { const si = R.strip[((fl + r) % n + n) % n]; const yy = y0 + (r - fr2) * cell;
         const sp = svSprite(M.sym[si], Math.round(cell * dpr), th, svSpecial(SV.id, M, si));
-        if (blur > 0.2) { g.globalAlpha = 0.35; for (let k = -2; k <= 2; k++) g.drawImage(sp, x0 + c * cell, yy + k * cell * 0.09 * blur, cell, cell * (1 + 0.25 * blur)); g.globalAlpha = 1; } else g.drawImage(sp, x0 + c * cell, yy, cell, cell); } }
+        if (blur > 0.2) { g.globalAlpha = 0.35; for (let k = -2; k <= 2; k++) g.drawImage(sp, x0 + c * cell, yy + k * cell * 0.09 * blur, cell, cell); g.globalAlpha = 1; } else g.drawImage(sp, x0 + c * cell, yy, cell, cell); } g.restore(); }
     else for (let r = 0; r < rows; r++) { const i = c * rows + r, co = SV.coins?.[i], yy = y0 + r * cell + (SV.drop ? -Math.max(0, SV.drop[i] || 0) * cell : 0);
       if (SV.hwMode && !co) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x0 + c * cell + 2, y0 + r * cell + 2, cell - 4, cell - 4); continue; }
       const hiOn = SV.hi.includes(i), sc = hiOn ? 1 + 0.07 * Math.sin(t * 9) : 1, img = co ? svCoin(Math.round(cell * dpr), co.t) : svSprite(M.sym[SV.grid[c][r]], Math.round(cell * dpr), th, svSpecial(SV.id, M, SV.grid[c][r]));
@@ -5219,12 +5239,12 @@ function svDraw() {
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function svSpin(grid, coins, opt = {}) {
   return new Promise(res => {
-    const { M, cols, rows } = SV; SV.hi = []; SV.lines = []; SV.hwMode = false; const t0 = performance.now(), turbo = opt.fast ? 0.55 : 1;
+    const { M, cols, rows } = SV; SV.hi = []; SV.lines = []; SV.hwMode = false; SV.grid = grid.map(col => col.slice()); SV.coins = null; SV.drop = null; const t0 = performance.now(), turbo = opt.fast ? 0.55 : 1;
     SV.reels.forEach((R, c) => { const n = 30 + c * 6; R.strip = Array.from({ length: n }, () => Math.random() * (M.sym.length - 1) | 0); for (let r = 0; r < rows; r++) R.strip[r] = grid[c][r]; R.pos = n - 8 - c * 3; R.spin = true; R.v = 0; R.stopT = t0 + (900 + c * 280) * turbo; R.target = n; R.bounce = 0; });
     const step = () => { const now = performance.now(); let all = true;
       SV.reels.forEach((R, c) => { if (!R.spin) return; all = false; const n = R.strip.length;
         if (now < R.stopT) { R.v = Math.min(38, R.v + 2.5); R.pos -= R.v / 60; if (R.pos < rows + 6) R.pos += n - rows - 12; }
-        else { if (!R.sT) { R.sT = now; R.from = rows + 3; } const k = Math.min(1, (now - R.sT) / 420), c1 = 1.9, c3 = c1 + 1, e = 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); R.pos = R.from * (1 - e); R.v = 38 * (1 - k);
+        else { if (!R.sT) { R.sT = now; R.from = rows + 4; } const k = Math.min(1, (now - R.sT) / 480), e = 1 - Math.pow(1 - k, 3), bo = k > 0.85 ? Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.06 : 0; R.pos = Math.max(0, R.from * (1 - e)) - bo; R.v = 38 * Math.pow(1 - k, 2);
           if (k >= 1) { R.pos = 0; R.spin = false; R.sT = 0; sfxTone(170 + c * 25, 0.07, 'square', 0.05); sfxNoise(0.05, 700, 0.06); } } });
       if (all) { SV.grid = grid.map(col => col.slice()); SV.coins = coins || null; return res(); }
       requestAnimationFrame(step); };
@@ -5605,11 +5625,30 @@ function buildCasino() {
   const bar = new THREE.Mesh(new RoundedBoxGeometry(6, 1.1, 0.8, 2, 0.05), wood); bar.position.set(10.5, 0.55, 3.5); bar.rotation.y = Math.PI / 2; g.add(bar); R2.cols.push(addOBB(R2.x0 + 10.5, R2.z0 + 3.5, 0.5, 3.1, 0, 'iw'));
   const btop = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 6.1), marble); btop.position.set(10.5, 1.12, 3.5); g.add(btop);
   const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.2, 6), wood); shelf.position.set(14.7, 1.6, 3.5); g.add(shelf);
-  for (let k = 0; k < 24; k++) { const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.32, 10), new THREE.MeshStandardMaterial({ color: [0x1f6b2a, 0x6b1a1a, 0xd4a017, 0x2a4a8a, 0xeeeeee][k % 5], transparent: true, opacity: 0.85, roughness: 0.1, emissive: 0x221100, emissiveIntensity: 0.3 })); bt.position.set(14.45, 1.1 + (k % 3) * 0.6, 1 + Math.floor(k / 3) * 0.7); g.add(bt); }
+  // półki z alkoholem: lustro, podświetlone półki i realistyczne butelki
+  { const mir = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.9), std({ color: 0x9fb4c4, metalness: 0.9, roughness: 0.08 })); mir.position.set(14.48, 1.75, 3.5); mir.rotation.y = -Math.PI / 2; g.add(mir);
+    const ledM = new THREE.MeshBasicMaterial({ color: 0xffb347, toneMapped: false });
+    for (const y of [0.95, 1.55, 2.15]) { const sb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 5.8), std({ color: 0x2a1a10, roughness: 0.35 })); sb.position.set(14.3, y, 3.5); g.add(sb); const led = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.015, 5.7), ledM); led.position.set(14.1, y - 0.03, 3.5); g.add(led); }
+    const prof = { wine: [[0, 0], [0.042, 0], [0.045, 0.01], [0.045, 0.2], [0.04, 0.24], [0.018, 0.29], [0.014, 0.33], [0.015, 0.36], [0, 0.36]], vodka: [[0, 0], [0.038, 0], [0.04, 0.01], [0.04, 0.24], [0.032, 0.27], [0.014, 0.3], [0.013, 0.36], [0, 0.36]], liq: [[0, 0], [0.05, 0], [0.058, 0.04], [0.058, 0.13], [0.045, 0.18], [0.016, 0.21], [0.015, 0.26], [0, 0.26]], gin: [[0, 0], [0.045, 0], [0.047, 0.01], [0.047, 0.2], [0.03, 0.235], [0.017, 0.25], [0.016, 0.3], [0, 0.3]] };
+    const geo = {}; for (const k in prof) geo[k] = new THREE.LatheGeometry(prof[k].map(([x, y]) => new THREE.Vector2(x, y)), 14);
+    const whisky = new THREE.Group(); { const body = new THREE.Mesh(new RoundedBoxGeometry(0.085, 0.19, 0.085, 2, 0.012)); body.position.y = 0.095; whisky.add(body); const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.022, 0.06, 10)); neck.position.y = 0.215; whisky.add(neck); }
+    const glassM = c => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: 0.78, roughness: 0.05, metalness: 0.1, emissive: c, emissiveIntensity: 0.18 });
+    const KINDS = [['wine', 0x2a0d12], ['vodka', 0xe8f2ff], ['whisky', 0xb5651d], ['liq', 0x6b2e0e], ['gin', 0x6fb3a0], ['wine', 0x3a5a2a], ['whisky', 0xd18a2c], ['vodka', 0xcfe3ff], ['liq', 0x8a1c3a], ['gin', 0x9ec9e6]];
+    const capM = std({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 }), capB = std({ color: 0x111111, roughness: 0.5 }), labM = [std({ color: 0xf3ead2, roughness: 0.8 }), std({ color: 0x1b1b1b, roughness: 0.6 }), std({ color: 0xd4af37, metalness: 0.6, roughness: 0.4 })];
+    let n = 0; for (const y of [0.97, 1.57, 2.17]) for (let z = 1.0; z <= 6.0; z += 0.32) { const [k, c] = KINDS[(n * 7 + (y * 10 | 0)) % KINDS.length]; n++; const m = glassM(c); let b;
+      if (k === 'whisky') { b = whisky.clone(); b.children.forEach(ch => ch.material = m); } else b = new THREE.Mesh(geo[k], m);
+      b.position.set(14.3 + (n % 2) * 0.06, y, z + Math.sin(n * 3.1) * 0.03); b.rotation.y = n * 0.9; g.add(b);
+      const top = k === 'whisky' ? 0.245 : k === 'liq' ? 0.26 : k === 'gin' ? 0.3 : 0.36, cap = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.035, 8), n % 3 ? capM : capB); cap.position.set(b.position.x, y + top, b.position.z); g.add(cap);
+      const lr = k === 'whisky' ? 0.05 : k === 'liq' ? 0.06 : 0.047, lab = new THREE.Mesh(new THREE.CylinderGeometry(lr, lr, 0.07, 12, 1, true, -1.2, 2.4), labM[n % 3]); lab.position.set(b.position.x, y + (k === 'liq' ? 0.08 : 0.11), b.position.z); lab.rotation.y = Math.PI / 2 + Math.PI; g.add(lab); }
+    // kieliszki i shaker na barze
+    const gm = glassM(0xdfefff); for (let i = 0; i < 4; i++) { const wg = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.035, 0], [0.035, 0.005], [0.004, 0.012], [0.004, 0.09], [0.03, 0.11], [0.04, 0.16], [0.038, 0.17]].map(([x, y]) => new THREE.Vector2(x, y)), 12), gm); wg.position.set(10.35, 1.15, 1.3 + i * 0.25); g.add(wg); }
+    const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.22, 12), std({ color: 0xcfd3d6, metalness: 0.95, roughness: 0.15 })); sk.position.set(10.5, 1.26, 5.6); g.add(sk);
+    const bs = labelSprite('🍸 Bar · cygara i drinki', '#ffd166', 'rgba(20,10,0,.8)', 0.5); bs.position.set(10.5, 2.75, 3.5); g.add(bs);
+    for (const z of [1.6, 3.5, 5.4]) { spots.push({ k: 'bar', x: 9.5, z }); } }
   // ludzie: krupierzy, goście (na krzesłach), gracze przy automatach (na stołkach)
   const npc = (x, z, h, sit, name, high) => { const p = makePed(); p.g.position.set(x, 0.05, z); p.g.rotation.y = h; if (sit) { p.legs.forEach(l => l.rotation.x = -1.4); p.knees.forEach(k => k.rotation.x = 1.4); p.hips.position.y = high ? 0.74 : 0.62; p.g.position.x -= Math.sin(h) * 0.05; p.g.position.z -= Math.cos(h) * 0.05; chair(x - Math.sin(h) * 0.08, z - Math.cos(h) * 0.08, h, high); }
     if (name) { const s = labelSprite(name, '#ffffff', 'rgba(0,0,0,.6)', 0.45); s.position.y = sit ? 1.9 : 2.2; p.g.add(s); } g.add(p.g); return p; };
-  npc(-9, -7.8, 0, false, 'Krupier'); npc(9, -8.1, 0, false, 'Krupier'); npc(12, 10, Math.PI, false, 'Kasjerka'); npc(2, 1.3, 0, false); npc(11.6, 3.5, -Math.PI / 2, false, 'Barman');
+  npc(-9, -7.8, 0, false, 'Krupier'); npc(9, -8.1, 0, false, 'Krupier'); npc(12, 10, Math.PI, false, 'Kasjerka'); npc(2, 1.3, 0, false); BARMAN.p = npc(11.6, 3.5, -Math.PI / 2, false, 'Barman · Zbyszek'); BARMAN.wait = 2;
   for (const [x, z, h] of [[-10.6, -5.2, 2.2], [-7.4, -5.2, -2.2], [7, -5, 2.4], [11, -5.2, -2.4], [9, -3.9, Math.PI], [-9, -0.1, Math.PI], [0.6, 4.4, 2.6], [3.6, 4.6, -2.6]]) npc(x, z, h, true);
   for (const z of [1.45, 3.75]) npc(-13.2, z, -Math.PI / 2, true, null, true);
   for (const z of [5.35, 7.65]) npc(-10.5, z, Math.PI / 2, true, null, true);
@@ -5640,7 +5679,7 @@ const hugoGift = (v, why) => { if (S.hugo.day === S.day) return false; S.hugo.da
 async function hugoTalk() {
   HUGO.talk = true; const H2 = 'Hugo', e = '💋', done = () => { HUGO.talk = false; }, gave = S.hugo.day === S.day; S.hugo.talks++;
   const topic = pick(['win', 'joint', 'flag', 'cookies', 'coin']);
-  if (gave && Math.random() < 0.6) { await dialog([[H2, pick(['Dziś już dostałeś ode mnie prezent, kochanie. Nie przesadzaj.', 'Znowu ty? Graj, graj, a nie gadasz.', 'Jutro pogadamy, dziś mam spotkanie z inwestorami.']), e]]); return done(); }
+  if (gave && !S.hugo.cookies && Math.random() < 0.6) { await dialog([[H2, pick(['Dziś już dostałeś ode mnie prezent, kochanie. Nie przesadzaj.', 'Znowu ty? Graj, graj, a nie gadasz.', 'Jutro pogadamy, dziś mam spotkanie z inwestorami.']), e]]); return done(); }
   if (topic === 'win') await dialog([[H2, 'O, nowa twarz… Ile dzisiaj wygrałeś? Tylko szczerze.', e]], { choices: [
     ['Rozbiłem bank, kasyno płacze 😎', async () => { await dialog([[H2, 'Hmm… ochrona, sprawdźcie go. Żartuję. Chyba.', e]]); done(); }],
     ['Przegrałem prawie wszystko…', async () => { await dialog([[H2, 'Ojej, biedactwo. Masz, na pocieszenie. Tylko nie mów nikomu.', e]]); hugoGift(Math.round(rand(300, 800)), 'na pocieszenie'); done(); }],
@@ -5653,7 +5692,8 @@ async function hugoTalk() {
     ['Dalej jest najlepsze w mieście', async () => { await dialog([[H2, 'Wiedziałam, że masz gust. Proszę, to dla ciebie.', e]]); hugoGift(Math.round(rand(400, 900)), 'za komplement'); done(); }],
     ['Automaty mogłyby więcej płacić', async () => { await dialog([[H2, 'Mogłyby. Ale nie będą. Hehe.', e]]); done(); }],
     ['Potrzebny remont i dobra muzyka', async () => { await dialog([[H2, 'Remont właśnie był! Kryształowe żyrandole, widziałeś? No dobra, masz coś za pomysł.', e]]); hugoGift(250, 'za pomysł'); done(); }]] });
-  else if (topic === 'cookies') await dialog([[H2, 'Zjadłabym ciastka… Masz może coś słodkiego?', e]], { choices: [
+  else if (topic === 'cookies' || S.hugo.cookies) await dialog([[H2, 'Zjadłabym ciastka… Masz może coś słodkiego?', e]], { choices: [
+    ...(S.hugo.cookies ? [['🍪 Mam ciastka z baru, proszę!', async () => { S.hugo.cookies = 0; await dialog([[H2, 'CIASTKA! Ty to jesteś skarb. Masz, zasłużyłeś.', e]]); if (!hugoGift(900, 'za ciastka')) { S.chips += 300; casM(); toast('🍪 Hugo: +300 żetonów za ciastka'); } done(); }]] : []),
     ['Mam batona, częstuj się', async () => { const k = Object.keys(S.bag || {}).find(k => S.bag[k] > 0 && ['baton', 'lody'].includes(k)); if (k) { S.bag[k]--; await dialog([[H2, 'Ratujesz mi życie! Trzymaj żetony.', e]]); hugoGift(700, 'za słodycze'); } else { await dialog([[H2, '…Nie masz żadnego batona. Kłamczuch.', e]]); } done(); }],
     ['Nie, ale kupię ci w Biedronexie', async () => { await dialog([[H2, 'Trzymam za słowo. Na razie masz zaliczkę.', e]]); hugoGift(200, 'zaliczka za ciastka'); done(); }],
     ['Dieta, szefowo', async () => { await dialog([[H2, 'Dieta w kasynie? Ty to masz poczucie humoru.', e]]); done(); }]] });
@@ -5676,6 +5716,7 @@ function casinoPrompts(L) {
     else if (s.k === 'slots') L.push({ t: '🎰 Automaty', fn: () => shopCasino('slots') });
     else if (s.k === 'bj') L.push({ t: '🃏 Blackjack', fn: () => shopCasino('bj') });
     else if (s.k === 'rul') L.push({ t: '🎡 Ruletka', fn: () => shopCasino('rul') });
+    else if (s.k === 'bar') L.push({ t: '🍸 Bar: cygara i drinki', fn: () => { barSay(pick(['Co podać, szefie?', 'Dobry wybór na wieczór.', 'Cygaro do gry? Mówią, że przynosi szczęście.'])); casBar(); } });
     else { const type = s.k.slice(5), t = tourNow(); if (t && t.type === type) L.push({ t: `🏆 Usiądź: ${TOURN[type].n} ${hh(t.h)}`, fn: () => sitTour(t) }); else { const nx = tourList(8).find(x => x.type === type); L.push({ t: `Stół turniejowy · następny ${nx ? hh(nx.h) : '—'}`, fn: () => toast(nx ? `${TOURN[type].n}: dzień ${nx.day}, ${hh(nx.h)} – zapisz się w telefonie (Turnieje)` : 'Brak turniejów') }); } }
     return; }
 }
@@ -5826,6 +5867,66 @@ function tourPoker(t, opp) {
   tourResume = () => draw(); newHand();
 }
 
+// ---------- BAR W KASYNIE: barman Zbyszek, cygara, drinki i drobiazgi ----------
+const BARMAN = { p: null, wait: 0, tz: 3.5, sayT: 6, bub: null, wipe: 0 };
+S.casBuff ??= { cig: null, drink: null, luck: 0, lighter: false };
+const BAR_LINES = ['Co podać?', 'Hugo znowu wypiła mi całe Martini…', 'Świeża dostawa Havany, polecam.', 'Na koszt firmy? Hahaha… nie.', 'Ta whisky jest starsza niż ty, kolego.', 'Kto pali Złotego Smoka, ten wygrywa. Podobno.', 'Shaker, lód, i gotowe.', 'Ruletka dziś gorąca, mówię ci.', 'Napiwki przyjmuję w żetonach.', 'Wstrząśnięte, niemieszane? Proszę bardzo.'];
+const CIGARS = [
+  { id: 'c1', n: 'Cygaretka Wiśniowa', e: '🚬', p: 300, pct: 3, g: 15, d: 'Lekka, słodka. Na rozgrzewkę.' },
+  { id: 'c2', n: 'Havana Classic', e: '🚬', p: 1200, pct: 5, g: 30, d: 'Klasyka z Kuby. Krupierzy patrzą z szacunkiem.' },
+  { id: 'c3', n: 'Złoty Smok Maduro', e: '🐉', p: 4000, pct: 8, g: 50, d: 'Ciemny tytoń, mocny aromat, duże wygrane.' },
+  { id: 'c4', n: 'Hugo Reserva', e: '👑', p: 12000, pct: 12, g: 80, d: 'Prywatna kolekcja szefowej. Tylko dla grubych ryb.' }];
+const DRINKS = [
+  { id: 'd1', n: 'Piwo kraftowe', e: '🍺', p: 80, pct: 1, g: 10, d: 'Zimne, gorzkie, na luzie.' },
+  { id: 'd2', n: 'Whisky z lodem', e: '🥃', p: 400, pct: 2, g: 20, d: '12-letnia, dwie kostki lodu.' },
+  { id: 'd3', n: 'Martini', e: '🍸', p: 900, pct: 3, g: 25, d: 'Wstrząśnięte, niemieszane.' }];
+function barSay(txt, dur = 4) { const p = BARMAN.p; if (!p) return; if (BARMAN.bub) p.g.remove(BARMAN.bub); const s = labelSprite(txt, '#fff', 'rgba(10,30,40,.88)', 0.45); s.position.y = 2.55; p.g.add(s); BARMAN.bub = s; clearTimeout(BARMAN.bt); BARMAN.bt = setTimeout(() => { if (BARMAN.bub === s) { p.g.remove(s); BARMAN.bub = null; } }, dur * 1000); }
+function updBarman(dt) {
+  const B = BARMAN, p = B.p; if (!interior?.casino || !p || !CAS) return; const R2 = CAS.R2, fx = foot.x - R2.x0, fz = foot.z - R2.z0, near = fx < 10.2 && fx > 8 && fz > 0.6 && fz < 6.4;
+  if (near && B.wait <= 0) B.tz = clamp(fz, 1.2, 5.8);
+  const dz = B.tz - p.g.position.z;
+  if (Math.abs(dz) > 0.08) { const s = Math.sign(dz) * Math.min(Math.abs(dz), 1.3 * dt); p.g.position.z += s; p.g.rotation.y = s > 0 ? 0 : Math.PI; animPerson(p, 1.3, dt); }
+  else { p.g.rotation.y = -Math.PI / 2; B.wait -= dt; B.wipe += dt; animPerson(p, 0, dt, B.wipe % 6 < 2.5 ? 'wave' : 'walk');
+    if (B.wait <= 0 && !near) { B.tz = rand(1.3, 5.7); B.wait = rand(3, 7); } }
+  B.sayT -= dt; if (B.sayT <= 0) { B.sayT = rand(12, 22); if (Math.hypot(fx - p.g.position.x, fz - p.g.position.z) < 14) barSay(near ? pick(['Co podać?', 'Cygaro? Drink?', 'Podejdź bliżej, nie gryzę.']) : pick(BAR_LINES)); }
+}
+const buffTxt = () => { const B = S.casBuff, a = []; if (B.cig) a.push(`🚬 +${B.cig.pct}% (${B.cig.left})`); if (B.drink) a.push(`${B.drink.e} +${B.drink.pct}% (${B.drink.left})`); if (B.luck) a.push(`🍀×${B.luck}`); return a.join(' · '); };
+function casBuffUI() { const m = $('casM'); if (!m) return; let b = $('casBf'); if (!b) { b = document.createElement('div'); b.id = 'casBf'; b.style.cssText = 'font:700 12px Barlow,sans-serif;color:#ffd166;margin-top:2px;white-space:normal'; m.parentElement.appendChild(b); } b.textContent = buffTxt(); }
+// wywoływane przy każdej grze: zwraca dodatkowe żetony (bonus od zysku albo zwrot stawki od złotego żetonu)
+function casPerk(win, bet) {
+  const B = S.casBuff; let pct = 0;
+  for (const k of ['cig', 'drink']) { const x = B[k]; if (!x) continue; pct += x.pct; if (--x.left <= 0) { toast(k === 'cig' ? `🚬 ${x.n} się wypaliło` : `${x.e} ${x.n} – szklanka pusta`); B[k] = null; } }
+  let extra = 0; const prof = win - bet; if (prof > 0 && pct) { extra = Math.max(1, Math.round(prof * pct / 100)); if (extra >= 25) toast(`🚬 Bonus +${pct}%: ${fmtChips(extra)}`); }
+  if (win <= 0 && bet > 0 && B.luck > 0) { B.luck--; extra += bet; toast(`🍀 Złoty żeton zwrócił stawkę: ${fmtChips(bet)}`); }
+  setTimeout(casBuffUI, 0); return extra;
+}
+function casBar() {
+  const B = S.casBuff, row = (x, kind) => { const on = B[kind]?.id === x.id, g = Math.round(x.g * (kind === 'cig' && B.lighter ? 1.5 : 1)); return `<div class="it"><div><div class="n">${x.e} ${x.n}${on ? ' · <span style="color:#7cf98a">aktywne</span>' : ''}</div><div class="d">${x.d}<br><b>+${x.pct}% do wygranych</b> przez ${g} gier</div></div><button class="btn" data-bb="${kind}:${x.id}">${fmtChips(x.p)}</button></div>`; };
+  sh(`<h2>🍸 Bar „U Zbyszka”</h2><p class="muted">Płacisz żetonami (masz <b>${fmtChips(S.chips)}</b>). Cygaro i drink działają razem, ale tylko po jednym naraz. Bonus liczy się od zysku w każdej grze: automaty, ruletka i blackjack.</p>
+  ${buffTxt() ? `<p style="color:#ffd166">Aktywne: ${buffTxt()}</p>` : ''}
+  <h3>Cygara</h3><div class="list">${CIGARS.map(x => row(x, 'cig')).join('')}</div>
+  <h3>Drinki</h3><div class="list">${DRINKS.map(x => row(x, 'drink')).join('')}</div>
+  <h3>Inne</h3><div class="list">
+   <div class="it"><div><div class="n">🍀 Złoty żeton na szczęście${B.luck ? ' ×' + B.luck : ''}</div><div class="d">Gdy następna gra skończy się przegraną, odzyskujesz stawkę. Maks. 3 naraz.</div></div><button class="btn" data-bx="luck">${fmtChips(1500)}</button></div>
+   <div class="it"><div><div class="n">🔥 Złota zapalniczka${B.lighter ? ' · masz' : ''}</div><div class="d">Na stałe: każde cygaro pali się 50% dłużej.</div></div>${B.lighter ? '' : `<button class="btn" data-bx="lighter">${fmtChips(6000)}</button>`}</div>
+   <div class="it"><div><div class="n">🍪 Ciastka dla Hugo${S.hugo?.cookies ? ' · masz' : ''}</div><div class="d">Szefowa uwielbia ciastka. Daj jej przy rozmowie.</div></div>${S.hugo?.cookies ? '' : `<button class="btn" data-bx="cookies">${fmtChips(150)}</button>`}</div>
+   <div class="it"><div><div class="n">☕ Espresso</div><div class="d">Szybki strzał kofeiny: +25 picia.</div></div><button class="btn" data-bx="espresso">${fmtChips(30)}</button></div>
+   <div class="it"><div><div class="n">🍾 Szampan dla całej sali</div><div class="d">Cała sala wiwatuje: +300 XP, a Hugo dziś znowu może rozdać prezent.</div></div><button class="btn" data-bx="champ">${fmtChips(5000)}</button></div>
+  </div>`);
+  const pay = v => { if (S.chips < v) { toast('Za mało żetonów – kup je w kasie'); return false; } S.chips -= v; casM(); sfxCash(); return true; };
+  $('shBody').querySelectorAll('[data-bb]').forEach(b => b.onclick = () => { const [kind, id] = b.dataset.bb.split(':'), x = (kind === 'cig' ? CIGARS : DRINKS).find(q => q.id === id); if (!pay(x.p)) return;
+    const g = Math.round(x.g * (kind === 'cig' && B.lighter ? 1.5 : 1)); B[kind] = { id: x.id, n: x.n, e: x.e, pct: x.pct, left: g };
+    barSay(kind === 'cig' ? pick(['Proszę, odpalone. Powodzenia!', 'Dobry wybór. Pachnie wygraną.', 'Tylko nie strząsaj popiołu na ruletkę.']) : pick(['Na zdrowie!', 'Proszę, zimne jak trzeba.', 'Smacznego, szefie.']));
+    showAlert(`${x.e} ${x.n}`, `+${x.pct}% do wygranych przez ${g} gier`, 2500); save(); casBar(); });
+  $('shBody').querySelectorAll('[data-bx]').forEach(b => b.onclick = () => { const k = b.dataset.bx;
+    if (k === 'luck') { if (B.luck >= 3) return toast('Masz już 3 złote żetony'); if (!pay(1500)) return; B.luck++; toast('🍀 Złoty żeton w kieszeni'); }
+    else if (k === 'lighter') { if (!pay(6000)) return; B.lighter = true; if (B.cig) B.cig.left = Math.round(B.cig.left * 1.5); toast('🔥 Złota zapalniczka – cygara palą się dłużej'); }
+    else if (k === 'cookies') { if (!pay(150)) return; S.hugo.cookies = 1; toast('🍪 Ciastka w kieszeni – pogadaj z Hugo'); }
+    else if (k === 'espresso') { if (!pay(30)) return; S.thirst = Math.min(100, S.thirst + 25); toast('☕ Espresso – od razu lepiej'); }
+    else if (k === 'champ') { if (!pay(5000)) return; addXP(300, 'szampan dla sali'); S.hugo.day = -1; hugoSay('Szampan?! Ty to wiesz, jak się bawić!', 4); barSay('Szampan dla wszystkich!', 4); showAlert('🍾 SZAMPAN DLA SALI', 'Cała sala wiwatuje!', 3000); }
+    save(); casBar(); });
+}
+
 // =================== NIERUCHOMOŚCI, AUTA Z EKSPORTU, LUDZIE NA PLANTACJI ===================
 S.re ??= { own: [], market: [], day: -1, idx: {} }; S.exp ??= { offers: [], yard: [], day: -1, flips: 0, profit: 0 };
 S.grow.crew ??= { gardener: null, dealers: [] };
@@ -5904,13 +6005,19 @@ const CEL = GW.cel; for (const k of ['light', 'water', 'feed', 'vent', 'co2', 'c
 GW.crew ??= {}; const CR = GW.crew; CR.dealers ??= []; CR.staff ??= {}; // staff: gardener, trimmer, packer, guard
 // stare rośliny z telefonu → do piwnicy
 if (GW.plants?.length && !CEL.migrated) { CEL.migrated = true; if (S.houses.length || GW.cellar) { CEL.lvl = Math.max(CEL.lvl, 1); for (const p of GW.plants.slice(0, 4)) CEL.pots.push({ s: p.s, p: Math.min(0.95, p.prog || 0), w: 80, n: 80, h: 90 }); } GW.plants = []; }
-if (GW.cellar && !CEL.lvl) { CEL.lvl = 1; CEL.rent = true; }
+if (GW.cellar && !CEL.lvl) { CEL.lvl = 1; }
+// v12.6: każda piwniczka jest teraz w Starej Pralni, bez czynszu
+if (!CEL.mig3) { CEL.mig3 = true; if (CEL.rent) { CEL.rent = false; CEL.wasRent = true; } }
 // v12.5.1: gracze, którzy mieli uprawę w starym systemie (lampy, piwnica, rośliny, sprzedaż) dostają piwniczkę
 if (!CEL.mig2) { CEL.mig2 = true; if (!CEL.lvl && (GW.cellar || GW.lamps > 0 || GW.plants?.length || GW.sold > 0 || GW.g > 0)) { CEL.lvl = 1; CEL.rent = !S.houses.length; CEL.free = CEL.rent; if (!CEL.pots.length) for (const p of (GW.plants || []).slice(0, 4)) CEL.pots.push({ s: p.s, p: Math.min(0.95, p.prog || 0), w: 80, n: 80, h: 90 }); } }
 // gdzie jest piwniczka: wynajęta → blok na osiedlu, inaczej → dom gracza
-function celLoc() { if (!CEL.lvl) return null; const id = CEL.rent ? 'blok' : (S.houses.includes(S.home) ? S.home : S.houses[0]); const p = POIS.find(q => q.id === id) || POIS.find(q => q.id === 'blok'); return p ? { x: p.x, z: p.z, name: '🌿 Piwniczka', p } : null; }
-const celMark = { x: 0, z: 0, i: '🌿', c: '#2f9e55', cel: true };
-function celGPS() { const L = celLoc(); if (!L) return toast('Nie masz jeszcze piwnicy'); setGPS({ x: L.x, z: L.z, name: L.name }); closePanels(); toast(CEL.rent ? '🌿 Piwniczka: blok „Mieszkanie na Osiedlu”' : '🌿 Piwniczka: pod twoim domem – wejdź do domu albo zejdź od razu przy wejściu'); }
+function celPOI() { return POIS.find(q => q.id === 'pralnia') || POIS.find(q => q.id === 'blok'); }
+function celLoc() { if (!CEL.lvl) return null; const p = celPOI(); return p ? { x: p.x, z: p.z, name: '🌿 Piwniczka – Stara Pralnia', p } : null; }
+function celGPS() { const p = celPOI(); if (!p) return; setGPS({ x: p.x, z: p.z, name: '🌿 Stara Pralnia' }); closePanels(); toast(CEL.lvl ? '🌿 Jedź do Starej Pralni – wejście do piwniczki przy zielonym kole' : '🌿 Stara Pralnia – tam kupisz piwniczkę pod uprawę'); }
+// zielone koło przy wejściu do Starej Pralni
+const celRing = (() => { const p = celPOI(); const gg = new THREE.Group(); if (!p) return gg; const m = new THREE.MeshBasicMaterial({ color: 0x3ddc84, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const r = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.4, 40), m); r.rotation.x = -Math.PI / 2; gg.add(r); const d = new THREE.Mesh(new THREE.CircleGeometry(1.1, 40), new THREE.MeshBasicMaterial({ color: 0x3ddc84, transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false })); d.rotation.x = -Math.PI / 2; d.position.y = -0.01; gg.add(d);
+  const s = labelSprite('🌿 Piwniczka', '#bfffd6', 'rgba(5,30,15,.8)', 0.55); s.position.y = 2.4; gg.add(s); gg.position.set(p.x, 0.17, p.z); scene.add(gg); return gg; })();
 if (!STRAINS.find(s => s.id === 'neon')) STRAINS.push({ id: 'neon', n: 'Neonowy Sen', seed: 650, grow: 12, yield: 18, q: 4, price: 90, lvl: 12 });
 const STR_C = { janusz: 0x8fcf6a, mgla: 0xa9c9a0, kebab: 0xb9c96a, neon: 0xa98fd0 };
 const CEL_LV = [null, { n: 4, w: 10, d: 8.5, cost: 4000, nm: 'Mała piwniczka' }, { n: 8, w: 13, d: 9.5, cost: 15000, nm: 'Odnowiona piwnica' }, { n: 14, w: 16, d: 11, cost: 40000, nm: 'Duża piwnica z boksami' }, { n: 20, w: 20, d: 13, cost: 100000, nm: 'Podziemna farma' }];
@@ -5935,7 +6042,7 @@ const live = () => CEL.pots.filter(p => p && p.s && !p.dead);
 // ---------- symulacja (co sekundę) ----------
 let celAcc = 0;
 function updCellar(dt) {
-  { const L = celLoc(), i = mapMarks.indexOf(celMark); if (L) { celMark.x = L.x; celMark.z = L.z; if (i < 0) mapMarks.push(celMark); } else if (i >= 0) mapMarks.splice(i, 1); }
+  celRing.visible = !interior; if (celRing.children[0]) celRing.children[0].material.opacity = 0.6 + 0.3 * Math.sin(performance.now() / 300);
   celAcc += dt; if (celAcc < 1) { if (interior?.cellar) celAnim(dt); return; } const st = celAcc; celAcc = 0; const U = CEL.up, W = CR.staff;
   const gard = W.gardener && !W.gardener.sick ? W.gardener : null;
   for (const P of CEL.pots) { if (!P || !P.s || P.dead) continue; const S0 = STRAINS.find(s => s.id === P.s);
@@ -5984,16 +6091,9 @@ function celRaid() {
 }
 // ---------- wejście do piwnicy ----------
 function cellarEntryPrompts(L) {
-  if (mode !== 'foot') return;
-  if (interior?.house && Math.hypot(foot.x - interior.R.door[0], foot.z - interior.R.door[1]) < 3.2) {
-    if (CEL.lvl) L.push({ t: '🪜 Zejdź do piwnicy', fn: () => enterCellar(interior.ret) }); else L.push({ t: `🔨 Przygotuj piwnicę pod uprawę (${fmtMoney(CEL_LV[1].cost)})`, fn: () => { if (S.money < CEL_LV[1].cost) return toast('Za mało kasy'); S.money -= CEL_LV[1].cost; CEL.lvl = 1; save(); showAlert('PIWNICA GOTOWA', 'Zejdź na dół i posadź pierwsze rośliny'); } });
-  }
-  if (!interior && !CEL.rent) { const h = POIS.find(p => p.type === 'house' && S.houses.includes(p.id) && Math.hypot(foot.x - p.x, foot.z - p.z) < Math.max(9, p.r || 0)); if (h) {
-    if (CEL.lvl) L.push({ t: '🪜 Zejdź do piwniczki', fn: () => enterCellar({ x: foot.x, z: foot.z, h: foot.h }) });
-    else L.push({ t: `🔨 Przygotuj piwnicę pod uprawę (${fmtMoney(CEL_LV[1].cost)})`, fn: () => { if (S.money < CEL_LV[1].cost) return toast('Za mało kasy'); S.money -= CEL_LV[1].cost; CEL.lvl = 1; save(); showAlert('PIWNICA GOTOWA', 'Zejdź do niej przy wejściu do domu', 3500); } }); } }
-  if (!interior) { const d = D('blok'); if (Math.hypot(foot.x - d[0], foot.z - d[1]) < 4) {
-    if (CEL.lvl && (CEL.rent || S.houses.length)) L.push({ t: '🪜 Wejdź do swojej piwnicy', fn: () => enterCellar({ x: foot.x, z: foot.z, h: foot.h }) });
-    else if (!CEL.lvl) L.push({ t: '🔑 Wynajmij piwnicę na osiedlu (5000 zł + 150 zł/dzień)', fn: () => { if (S.money < 5000) return toast('Za mało kasy'); S.money -= 5000; CEL.lvl = 1; CEL.rent = true; save(); showAlert('PIWNICA WYNAJĘTA', 'Wejście od klatki na osiedlu'); } }); } }
+  if (mode !== 'foot' || interior) return; const p = celPOI(); if (!p || Math.hypot(foot.x - p.x, foot.z - p.z) > 6) return;
+  if (CEL.lvl) L.unshift({ t: '🪜 Zejdź do piwniczki', fn: () => enterCellar({ x: foot.x, z: foot.z, h: foot.h }) });
+  else L.unshift({ t: `🔑 Kup piwniczkę · ${fmtMoney(CEL_LV[1].cost)}`, fn: () => { if (S.money < CEL_LV[1].cost) return toast('Za mało kasy'); S.money -= CEL_LV[1].cost; CEL.lvl = 1; CEL.rent = false; save(); showAlert('PIWNICZKA TWOJA', 'Stara Pralnia, wejście przy zielonym kole. Bez czynszu.', 4000); } });
 }
 let CELR = null;
 function enterCellar(ret) {
@@ -6104,9 +6204,9 @@ function celCands(r) { CEL.cands ??= {}; if (CEL.cands[r]?.day === S.day) return
 function phoneGrow(tab = 'sell') {
   const tabs = `<div class="tabs">${[['sell', '💬 Klienci'], ['cam', '📹 Kamery'], ['crew', '🧢 Dilerzy']].map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-tb="${k}">${n}</button>`).join('')}</div>`; let body = '';
   if (tab === 'sell') body = `<p class="muted">Towar w woreczkach: <b>${Math.round(GW.g)} g</b>${GW.g ? ' · jakość ' + '★'.repeat(Math.round(GW.q)) : ''}. Klienci piszą, gdy masz towar. Dowieź na miejsce i sprzedaj. Uwaga na tajniaków.</p><div class="list">${GW.orders?.length ? GW.orders.map((o, i) => `<div class="it"><div><div class="n">${esc(o.who)} · ${o.g} g</div><div class="d">${esc(o.place)} · płaci ${fmtMoney(o.pay)}</div></div><button class="btn y" data-or="${i}">GPS</button></div>`).join('') : '<p class="muted">Na razie cisza.</p>'}</div>`;
-  else if (tab === 'cam') body = !CEL.lvl ? '<p class="muted">Nie masz piwnicy. Kup dom i przygotuj w nim piwnicę albo wynajmij piwnicę na osiedlu (Mieszkanie na Osiedlu).</p>' : !CEL.up.cam ? '<p class="muted">Zamontuj kamery (laptop w piwnicy → Sprzęt), żeby podglądać rośliny z telefonu.</p>' : `<div class="list">${CEL.pots.slice(0, potCap()).map((P, i) => { if (!P.s) return `<div class="it"><div class="d">Doniczka ${i + 1}: pusta</div></div>`; const S0 = STRAINS.find(s => s.id === P.s); return `<div class="it"><div><div class="n">${potIcon(P) || '🌿'} ${S0.n}</div><div class="bar" style="height:6px;margin:4px 0;width:160px"><i style="width:${Math.round(P.p * 100)}%;background:${P.dead ? '#a33' : P.h < 50 ? '#ff9f43' : '#2fd27a'}"></i></div><div class="d">${P.dead ? 'Uschła' : P.p >= 1 ? 'Gotowa do ścięcia' : Math.round(P.p * 100) + '% · zdrowie ' + Math.round(P.h) + '%'}</div></div></div>`; }).join('')}</div><p class="muted">Suszy się ${Math.round(CEL.wet.reduce((a, x) => a + x.g, 0))} g · susz ${Math.round(CEL.dry.reduce((a, x) => a + x.g, 0))} g · wytrymowane ${Math.round(CEL.trim)} g</p>`;
+  else if (tab === 'cam') body = !CEL.lvl ? '<p class="muted">Nie masz piwniczki. Kupisz ją w Starej Pralni (🌿 na mapie).</p>' : !CEL.up.cam ? '<p class="muted">Zamontuj kamery (laptop w piwnicy → Sprzęt), żeby podglądać rośliny z telefonu.</p>' : `<div class="list">${CEL.pots.slice(0, potCap()).map((P, i) => { if (!P.s) return `<div class="it"><div class="d">Doniczka ${i + 1}: pusta</div></div>`; const S0 = STRAINS.find(s => s.id === P.s); return `<div class="it"><div><div class="n">${potIcon(P) || '🌿'} ${S0.n}</div><div class="bar" style="height:6px;margin:4px 0;width:160px"><i style="width:${Math.round(P.p * 100)}%;background:${P.dead ? '#a33' : P.h < 50 ? '#ff9f43' : '#2fd27a'}"></i></div><div class="d">${P.dead ? 'Uschła' : P.p >= 1 ? 'Gotowa do ścięcia' : Math.round(P.p * 100) + '% · zdrowie ' + Math.round(P.h) + '%'}</div></div></div>`; }).join('')}</div><p class="muted">Suszy się ${Math.round(CEL.wet.reduce((a, x) => a + x.g, 0))} g · susz ${Math.round(CEL.dry.reduce((a, x) => a + x.g, 0))} g · wytrymowane ${Math.round(CEL.trim)} g</p>`;
   else body = growCrewHTML();
-  $('phBody').innerHTML = `${back}<h2>Plantacja</h2>${CEL.lvl ? '<button class="btn" id="celNav" style="width:100%;margin:4px 0 8px">📍 Prowadź do piwniczki</button>' : '<p class="muted">Nie masz piwniczki: kup dom i przygotuj piwnicę albo wynajmij ją w bloku „Mieszkanie na Osiedlu”.</p>'}${tabs}${body}`; if ($('celNav')) $('celNav').onclick = celGPS; bindBack(); const R = () => phoneGrow(tab);
+  $('phBody').innerHTML = `${back}<h2>Plantacja</h2>${CEL.lvl ? '<button class="btn" id="celNav" style="width:100%;margin:4px 0 8px">📍 Prowadź do piwniczki</button>' : '<button class="btn" id="celNav" style="width:100%;margin:4px 0 8px">📍 Prowadź do Starej Pralni (kup piwniczkę)</button>'}${tabs}${body}`; if ($('celNav')) $('celNav').onclick = celGPS; bindBack(); const R = () => phoneGrow(tab);
   if (tab === 'crew') bindGrowCrew(R);
   $('phBody').querySelectorAll('[data-tb]').forEach(b => b.onclick = () => phoneGrow(b.dataset.tb));
   $('phBody').querySelectorAll('[data-or]').forEach(b => b.onclick = () => { const o = GW.orders[+b.dataset.or]; setGPS({ x: o.x, z: o.z, name: o.who }); closePanels(); toast('Klient czeka: ' + o.place); });
@@ -6251,8 +6351,9 @@ function studioSplash(next) {
 }
 
 // =================== CHANGELOG ===================
-const GAME_VER = '12.5';
+const GAME_VER = '12.6';
 const CHANGELOG = [
+  { v: '12.6', t: 'Bar i Stara Pralnia', e: '🍸', items: ['🌿 Piwniczka przeniesiona do nowego budynku: Stara Pralnia (🌿 na mapie, w GPS i zielone koło przy wejściu). Bez czynszu – stare piwniczki przeniesione automatycznie', '🍸 Bar w kasynie ożył: barman Zbyszek chodzi za barem, gada i sprzedaje', '🚬 Cygara (4 rodzaje) i drinki dają procent do wygranych przez określoną liczbę gier – nie są wieczne', '🍀 Złoty żeton (zwrot stawki po przegranej), 🔥 złota zapalniczka, ☕ espresso, 🍾 szampan dla sali i 🍪 ciastka dla Hugo', '🍾 Nowe, realistyczne butelki, lustro i podświetlane półki za barem', '🎰 Automaty: znaki nie zmieniają się już na końcu losowania i nie rozjeżdżają się na boki'] },
   { v: '12.5', t: 'Hugo i HUGO coin', e: '💋', items: ['💋 W kasynie pojawiła się Hugo – właścicielka Kasyna Royal. Chodzi po sali, rzuca tekstami i rozdaje żetony, jeśli dobrze z nią pogadasz', '🪙 Hugo ogłasza wejście na giełdę – HUGO coin jest w aplikacji Krypto', '🚓 Pościgi uczciwsze: radiowozy nie są już szybsze od twojego auta, rozbijają się przy mocnych zderzeniach', '🎨 Lakiernia w warsztatach: przemaluj auto i zmień tablice, gdy policja cię nie widzi', '🤝 Przy zatrzymaniu (do ★★★) możesz spróbować łapówki', '❓ Rzadkie wydarzenia od nowa: karta z opisem, cel w panelu, „Prowadź mnie” na GPS; złodziej ucieka po mieście, a torebkę możesz oddać albo zatrzymać', '🗺️ Duża mapa: przybliżanie (＋/－, dwa palce, kółko myszy) i przesuwanie palcem, ikonki dla wszystkiego', '⚙️ W ustawieniach można wyłączyć strzałki nawigacji na drodze', '🔤 Napisy w telefonie (np. księgowość w Finansach) nie wychodzą już poza ramki', '🌿 Piwniczka jest na mapie i w GPS, wchodzisz do niej też prosto przy wejściu do domu; stare zapisy z uprawą dostają piwniczkę', '🧭 GPS pokazuje ikonki zamiast „undefined”', '🎥 Poprawka: kamera w rozmowach we wnętrzach (np. z Hugo) nie wychodzi już za ściany'] },
   { v: '12.4', t: 'Piwniczka', e: '🌿', items: ['🌿 Uprawa od nowa: tylko w piwnicy pod własnym domem albo w wynajętej piwnicy na osiedlu – sadzisz, podlewasz, nawozisz, opryskujesz i ścinasz na miejscu, a rośliny rosną na twoich oczach', '🌬️ Pełny proces: ścinanie → suszenie → trymowanie → pakowanie w woreczki', '🛠️ 11 ulepszeń: lampy LED, automatyczne podlewanie, dozownik nawozów, wentylacja z filtrem, CO₂, robot tnący, suszarnia, trymer, pakowarka, kamery, fotowoltaika', '🏗️ 4 poziomy piwnicy: od 4 do 20 roślin', '👥 Ekipa: ogrodnik, trymer, pakowacz i ochroniarz – pracują na twoich oczach, awansują, proszą o podwyżki, czasem podbierają towar albo chorują', '⚡ Rachunki za prąd, zapach i energetyka – za duża uprawa ściąga uwagę, a nalot policji zabiera wszystko', '📹 Telefon pokazuje tylko klientów, dilerów i podgląd z kamer', '📍 Nowy znacznik celu na ziemi (koło ze strzałką) – przy kurierce widać, pod które drzwi podejść', '💡 Nowy wygląd Side Hustle', '⚽ DreamBet: pasek z dyscyplinami przewija się płynnie', '🎙️ Zapowiedzi DJ wyłączone'] },
   { v: '12.3', t: 'Dream Radio', e: '📻', items: ['📻 Nowy odtwarzacz radia: karty stacji z logo, wizualizer muzyki na żywo, pasek utworu, polubione utwory do ponownego odsłuchu, ulubione stacje', '🎙️ Zapowiedzi DJ: radio mówi, co gra, pozdrawia kierowców i ostrzega przed pościgami', '🎚️ Korektor: płasko, bass boost, wokal, nocny i „Kanciak”', '🔊 Wyrównana głośność stacji – Rock Garaż już nie urywa uszu', '🚗 Mini-odtwarzacz w aucie: stuknij ⏭, żeby zmienić stację (na klawiaturze , i .)', '🚕 Klient taxi zawsze stoi na chodniku z żółtym kółkiem i mówi z sensem – zależnie od tego, dokąd jedzie', '🧭 Trasa GPS na minimapie wyraźna: neonowa z obwódką, nie ginie na żółtych i białych drogach', '💡 Reflektory nie znikają już nagle z drogi i działają też w kradzionym aucie'] },
@@ -6340,7 +6441,7 @@ const HELP = [
   ['Witaj', `<p><b>DREAM CITY</b> to otwarty świat, w którym budujesz życie od zera. Przyjeżdżasz do miasta ze starym Kanciakiem od wujka i 5000 zł. Co dalej – zależy od ciebie.</p><p>Możesz iść uczciwą drogą: taxi, kurierka, zlecenia, własne biznesy, nieruchomości i inwestycje. Możesz też wejść w półświatek: napady, plantacja, interesy z gangsterami. Każda droga daje inne pieniądze i inne ryzyko.</p><p><b>Cel?</b> Zostać najbogatszym i najbardziej wpływowym człowiekiem w Dream City – kupić wymarzone auta, domy, firmy i nie skończyć za kratkami.</p>`],
   ['Sterowanie', `<p><b>Gałka</b> po lewej: skręcanie w aucie i chodzenie pieszo.</p><p><b>GAZ / HAMULEC</b> po prawej (hamulec przytrzymany = wsteczny). <b>RĘCZNY</b> do driftu, <b>KLAKSON</b> – przytrzymaj.</p><p>Pieszo: <b>BIEGNIJ</b> po prawej. Przeciągnij palcem po ekranie, żeby obrócić kamerę – podczas marszu sama wraca za plecy.</p><p><b>Menu</b> (prawy górny róg, pod mapą): wsiadanie/wysiadanie, widok z kabiny, muzyka, <b>plecak</b>, telefon, mapa. <b>⏸</b> u góry – pauza, zapisy i ustawienia.</p><p>Żółte przyciski pojawiające się na dole to akcje w pobliżu: wejdź, kup, porozmawiaj, odbierz.</p><p>Na komputerze: <kbd>W A S D</kbd> jazda, <kbd>Spacja</kbd> ręczny, <kbd>H</kbd> klakson, <kbd>E</kbd> akcja, <kbd>I</kbd> plecak, <kbd>P</kbd> telefon.</p><p>Gdy masz ustawiony cel w GPS, na drodze przed autem pojawiają się <b>strzałki</b>: niebieskie – jedź, żółte – zwolnij, czerwone – hamuj przed zakrętem.</p>`],
   ['Zarabianie', `<p><b>Zlecenia</b> (telefon): 45 misji z historiami i scenkami. Niektóre wymagają gotówki lub poziomu.</p><p><b>Taxi</b> i <b>Kurier</b>: stała praca – wozisz ludzi i paczki.</p><p><b>Biznesy</b>: myjnia, kebab, klub. Zatrudniasz ludzi, ustawiasz ceny, menadżer pilnuje kasy.</p><p><b>Nieruchomości</b>: kupujesz mieszkania i lokale, dostajesz czynsz codziennie.</p><p><b>Auta z eksportu</b>: kupujesz tanio za granicą, naprawiasz, sprzedajesz z zyskiem.</p><p><b>Inwestycje</b>: maile z ofertami od artystów, startupów, restauratorów. <b>Krypto</b>: giełda z memecoinami i dźwignią.</p><p><b>Kasyno</b>: automaty, ruletka, blackjack i turnieje z innymi graczami (zapisy w aplikacji Turnieje).</p><p><b>DreamBet</b> (telefon → Rozrywka): bukmacher ze sportem, e-sportem, MMA, żużlem i wyścigami konnymi. Wpłacasz na konto, stawiasz kupony pojedyncze albo AKO, także na żywo. Codziennie są inne promocje i darmowy Typer dnia. Pamiętaj: bukmacher zawsze ma przewagę.</p><p><b>Licytacje magazynów</b> przy Magazynie Portowym (9:00–18:00): licytujesz zawartość cudzych boksów w ciemno, widzisz tylko to, co z progu. Potem sprzedajesz w lombardzie albo z ogłoszeń.</p><p><b>Side Hustle</b> (telefon → Praca): automaty z przekąskami i kawą (dowozisz towar, odbierasz utarg, naprawiasz awarie), kanał z shortami, wdrożenia AI i strony WWW dla firm. Klienci chcą poprawek, coś się psuje, ktoś nie płaci – jak w prawdziwym życiu.</p>`],
-  ['Ryzyko i policja', `<p><b>Napady</b> (od bankomatu po bank) wymagają narzędzi z Czarnego rynku, czasem ekipy, IQ albo siły. Po napadzie trzeba uciec policji – złapany traci łup i trafia do więzienia.</p><p><b>Piwniczka</b>: uprawa tylko w piwnicy – pod własnym domem (w domu przy drzwiach „Zejdź do piwnicy”) albo w wynajętej piwnicy przy Mieszkaniu na Osiedlu. Na dole sadzisz, podlewasz i ścinasz, a przy stole trymujesz i pakujesz. Na laptopie kupujesz sprzęt, rozbudowujesz piwnicę i zatrudniasz ekipę. Uważaj na prąd i zapach – nalot policji zabiera wszystko.</p><p><b>Warsztat</b>: części i broń dla gangsterów. Towar sprzedajesz klientom z telefonu, dilerom i na ulicy. Uważaj na tajniaków.</p><p>Brudna kasa i drogi majątek bez pokrycia w dochodach przyciągają <b>skarbówkę</b>. Pierz pieniądze w pralniach, płać podatki albo… dogaduj się. Łapówka, szantaż czy prawnik – każda opcja ma swoje ryzyko.</p><p><b>Pościgi</b> mają poziomy ★. Radiowozy da się rozbić, w warsztatach jest <b>lakiernia</b> (przemalowanie gubi pościg, gdy nikt nie patrzy), a przy zatrzymaniu czasem przejdzie łapówka. Im dłużej uciekasz i im więcej rozwalasz, tym więcej policji: od jednego radiowozu, przez manewry PIT i <b>blokady z kolczatkami</b> (★3), po <b>helikopter</b> (★4) i szybkie nieoznakowane auta (★5). Gdy zgubisz radiowozy, zaczynają cię szukać w czerwonym kręgu na mapie. Wyjedź z niego i przeczekaj albo schowaj auto w garażu, myjni czy warsztacie. Potrącenie przechodnia też może ściągnąć policję.</p><p>Z więzienia możesz uciec w minigrze z kopaniem tunelu.</p>`],
+  ['Ryzyko i policja', `<p><b>Napady</b> (od bankomatu po bank) wymagają narzędzi z Czarnego rynku, czasem ekipy, IQ albo siły. Po napadzie trzeba uciec policji – złapany traci łup i trafia do więzienia.</p><p><b>Piwniczka</b>: uprawa w piwnicy Starej Pralni (🌿 na mapie, zielone koło przy wejściu). Kupujesz ją raz, bez czynszu. Na dole sadzisz, podlewasz i ścinasz, a przy stole trymujesz i pakujesz. Na laptopie kupujesz sprzęt, rozbudowujesz piwnicę i zatrudniasz ekipę. Uważaj na prąd i zapach – nalot policji zabiera wszystko.</p><p><b>Warsztat</b>: części i broń dla gangsterów. Towar sprzedajesz klientom z telefonu, dilerom i na ulicy. Uważaj na tajniaków.</p><p>Brudna kasa i drogi majątek bez pokrycia w dochodach przyciągają <b>skarbówkę</b>. Pierz pieniądze w pralniach, płać podatki albo… dogaduj się. Łapówka, szantaż czy prawnik – każda opcja ma swoje ryzyko.</p><p><b>Pościgi</b> mają poziomy ★. Radiowozy da się rozbić, w warsztatach jest <b>lakiernia</b> (przemalowanie gubi pościg, gdy nikt nie patrzy), a przy zatrzymaniu czasem przejdzie łapówka. Im dłużej uciekasz i im więcej rozwalasz, tym więcej policji: od jednego radiowozu, przez manewry PIT i <b>blokady z kolczatkami</b> (★3), po <b>helikopter</b> (★4) i szybkie nieoznakowane auta (★5). Gdy zgubisz radiowozy, zaczynają cię szukać w czerwonym kręgu na mapie. Wyjedź z niego i przeczekaj albo schowaj auto w garażu, myjni czy warsztacie. Potrącenie przechodnia też może ściągnąć policję.</p><p>Z więzienia możesz uciec w minigrze z kopaniem tunelu.</p>`],
   ['Postać', `<p><b>Jedzenie i picie</b> spadają z czasem. Gdy jest ich mało, ekran się rozmywa – kup coś w sklepie, na stacji albo zjedz coś z plecaka (Menu → Plecak albo klawisz I).</p><p><b>Paliwo</b> i <b>stan auta</b> widzisz w liczniku. Stacje, serwis, kanistry i zestawy naprawcze ratują w trasie.</p><p><b>Cechy</b>: Siła (siłownia), Kondycja (bieganie), Jazda (kilometry), IQ (minigry w telefonie). Rosną od robienia i otwierają trudniejsze napady.</p><p><b>Poziom</b> rośnie z XP za misje, kilometry i sukcesy. Wyższy poziom odblokowuje auta, domy i biznesy.</p>`],
   ['Telefon', `<p>Nowy w mieście? W <b>Zleceniach</b> na górze jest <b>Samouczek</b> – 6 krótkich, opcjonalnych lekcji z nagrodami.</p><p>Telefon wysuwa się z dołu ekranu. Aplikacje są pogrupowane w foldery: <b>Praca</b> (Zlecenia, Side Hustle, Taxi, Kurier, Biznesy), <b>Pojazdy</b> (Garaż, Paliwo, Laweta, Eksport aut), <b>Pieniądze</b> (Krypto, Finanse, Nieruchomości, Poczta), <b>Półświatek</b> (Napady, Czarny rynek, Plantacja, Warsztat), <b>Rozrywka</b> (Gry, Turnieje) i <b>Dom i inne</b> (dom, licytacje, ustawienia). Plecak, postać i statystyki nie są w telefonie – otwierasz je z Menu → Plecak.</p><p>Na dole jest dok z najczęstszymi: Zlecenia, GPS, Poczta, Garaż. Pasek na samym dole telefonu wraca do ekranu głównego, a stuknięcie obok telefonu go chowa.</p><p>Czerwone kropki to nowe wiadomości – zaglądaj do <b>Poczty</b>, bo tam przychodzą oferty inwestycji.</p>`],
 ];
@@ -6607,7 +6708,7 @@ function loop() {
   if (frameN % 15 === 0) for (const p of POIS) if (p.label) p.label.visible = !interior && Math.hypot(p.x - px(), p.z - pz()) < 140;
   if (beacon.visible) beacon.material.opacity = 0.16 + Math.sin(now / 300) * 0.06; gpsMark.visible = !!gps && !interior && gps.name !== 'Cel' && gps.name !== 'Punkt kontrolny'; if (gpsMark.visible) { if (gpsMark.position.x !== gps.x && !gps.raw) gpsMark.position.set(gps.x, 0, gps.z); const near = Math.hypot(px() - gpsMark.position.x, pz() - gpsMark.position.z); gpsMark.ring.scale.setScalar(1 + 0.12 * Math.sin(now / 250)); gpsMark.arrow.position.y = 2.6 + Math.sin(now / 300) * 0.3; gpsMark.arrow.rotation.y += 0.03; gpsMark.arrow.visible = near < 120; } if (cpRing.visible) cpRing.rotation.z += dt;
   if (gps && !interior && (gps.rt -= dt) < 0 && gps.name !== 'Cel' && gps.name !== 'Punkt kontrolny') { gps.rt = 3; gps.route = routeBetween(px(), pz(), gps.x, gps.z); }
-  updNav(dt); updAuc(); updBet(dt); updCellar(dt); updHugo(dt); if (typeof updHustle === 'function') updHustle(dt);
+  updNav(dt); updAuc(); updBet(dt); updCellar(dt); updHugo(dt); updBarman(dt); if (typeof updHustle === 'function') updHustle(dt);
   for (let g = 0; g < 2; g++) { const ls = lightState(g); TLM[g][0].emissiveIntensity = ls === 'r' ? 4 : 0.05; TLM[g][1].emissiveIntensity = ls === 'y' ? 4 : 0.05; TLM[g][2].emissiveIntensity = ls === 'g' ? 4 : 0.05; }
   for (const P of peds) if (P.danceT > 0) { P.danceT -= dt; animPerson(P.p, 0, dt, 'dance'); }
   updCamera(dt); updCut(dt);
@@ -6640,7 +6741,7 @@ async function boot() {
   setLoad(1, 'Gotowe!'); $('startBtn').style.display = 'block'; $('ldbar').style.display = 'none';
 }
 $('startBtn').onclick = () => { audioInit(); try { applyVol(); } catch (e) { } try { const de = document.documentElement, rf = de.requestFullscreen || de.webkitRequestFullscreen; if (rf && !IN_CLAUDE && !navigator.standalone) { const r = rf.call(de, { navigationUI: 'hide' }); r && r.catch && r.catch(() => {}); } } catch (e) {} $('loading').style.display = 'none'; last = performance.now(); let auto = null; try { auto = sessionStorage.getItem('tc.auto'); sessionStorage.removeItem('tc.auto'); } catch (e) { } if (!S.showChat) $('chat').style.display = 'none'; if (auto === 'new') startPlay(true); else if (auto === 'load') startPlay(false); else if (auto === 'menu') showMenu(); else studioSplash(introStart); };
-window.__g = () => ({ phoneGPS, openPanel, endEvent, HUGO, hugoTalk, get COINS() { return COINS; }, CEL, enterCellar, celPanel, celBuildVis, get celVis() { return celVis; }, cellarHourly, startTaxi, get taxi() { return taxi; }, get customer() { return customer; }, phoneBet, BK, bkGen, get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
+window.__g = () => ({ casBar, casPerk, phoneGPS, openPanel, endEvent, HUGO, hugoTalk, get COINS() { return COINS; }, CEL, enterCellar, celPanel, celBuildVis, get celVis() { return celVis; }, cellarHourly, startTaxi, get taxi() { return taxi; }, get customer() { return customer; }, phoneBet, BK, bkGen, get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
 loop();
 boot().catch(e => { $('ldtxt').textContent = 'Błąd ładowania: ' + e.message; console.error(e); });
 
