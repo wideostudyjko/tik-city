@@ -301,6 +301,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1882,9 +1884,10 @@ function makePerson(cl = {}, lite = false) {
   const legs = [], knees = [], arms = [], elbows = [];
   for (const [th, sh, s] of [['thL', 'shL', 1], ['thR', 'shR', -1]]) { const hp = new THREE.Group(); hp.position.set(s * 0.1, -0.02, 0); hips.add(hp); hp.add(mk(segs[th])); const kn = new THREE.Group(); kn.position.y = -0.46; hp.add(kn); kn.add(mk(segs[sh])); legs.push(hp); knees.push(kn); }
   for (const [up, fo, s] of [['upL', 'foL', 1], ['upR', 'foR', -1]]) { const sp = new THREE.Group(); sp.position.set(s * 0.285, 0.54, 0); hips.add(sp); sp.add(mk(segs[up])); const el = new THREE.Group(); el.position.y = -0.3; sp.add(el); el.add(mk(segs[fo])); const fm = met(fo); if (fm.length) el.add(mk(fm, VCMET)); arms.push(sp); elbows.push(el); }
-  return { g, hips, neck, legs, knees, arms, elbows, phase: Math.random() * 6, anim: 'walk' };
+  const P = { g, hips, neck, legs, knees, arms, elbows, phase: Math.random() * 6, anim: 'walk' }; humAttach(P, cl, lite); return P;
 }
-function animPerson(p, speed, dt, mode = 'walk') {
+function animPerson(p, speed, dt, mode = 'walk') { animPerson0(p, speed, dt, mode); if (p.hum) humAnim(p, speed, dt, mode); }
+function animPerson0(p, speed, dt, mode = 'walk') {
   const t = performance.now() / 1000;
   if (mode === 'dance') { p.hips.position.y = 0.95 + Math.abs(Math.sin(t * 6)) * 0.08; p.arms[0].rotation.set(0, 0, 2.4 + Math.sin(t * 6) * 0.4); p.arms[1].rotation.set(0, 0, -2.4 - Math.sin(t * 6) * 0.4); p.elbows[0].rotation.x = p.elbows[1].rotation.x = -0.6; p.legs[0].rotation.x = Math.sin(t * 6) * 0.3; p.legs[1].rotation.x = -Math.sin(t * 6) * 0.3; p.neck.rotation.z = Math.sin(t * 3) * 0.2; p.g.rotation.y += dt * 1.5; return; }
   p.neck.rotation.z = 0; p.arms[0].rotation.z = 0.06; p.arms[1].rotation.z = -0.06;
@@ -2059,6 +2062,252 @@ function pedHitUpd(P, dt, d) {
 }
 function pedShout(P) { const l = pick(['Ej! Patrz, jak jeździsz!', 'Wariat! Dzwonię na policję!', 'Moje plecy…', 'Prawo jazdy z chipsów?!', 'Zapisałem blachy!', 'Ała! Co ty robisz?!']); const s = labelSprite(l, '#fff', 'rgba(10,12,16,.8)', 0.55); s.position.set(0, 2.25, 0); P.p.g.add(s); setTimeout(() => { P.p.g.remove(s); s.material.map?.dispose(); s.material.dispose(); }, 2600); }
 
+// =================== POSTACIE 3D (Quaternius, CC0): ładowanie, składanie z części, animacje, usta i mruganie ===================
+// Wszystkie 21 postaci są w jednym pliku postacie/people.glb (wspólny szkielet i 24 animacje).
+// Każda osoba to JEDNA siatka (części sklejone, kolory w wierzchołkach) = 1 draw call.
+const HUM = globalThis.__HUM = globalThis.__HUM || { ready: false, failed: false, pend: [], all: [] };
+const HUM_SC = 0.95; // modele mają ~1,88 m
+const HUM_PARTS = ['Head', 'Body', 'Legs', 'Feet'];
+const HUM_LIST = {
+  m: ['Adventurer', 'Beach', 'Casual_2', 'Casual_Hoodie', 'Farmer', 'King', 'Punk', 'Spacesuit', 'Suit', 'Swat', 'Worker'],
+  f: ['Adventurer', 'Casual', 'Formal', 'Medieval', 'Punk', 'SciFi', 'Soldier', 'Suit', 'Witch', 'Worker'] };
+const HUM_NAMES = { Adventurer: 'Podróżnik', Beach: 'Plaża', Casual_2: 'Na luzie', Casual_Hoodie: 'Bluza z kapturem', Farmer: 'Farmer', King: 'Król', Punk: 'Punk', Spacesuit: 'Kosmonauta', Suit: 'Garnitur', Swat: 'SWAT', Worker: 'Budowlaniec', Casual: 'Na luzie', Formal: 'Sukienka', Medieval: 'Średniowiecze', SciFi: 'Sci-fi', Soldier: 'Żołnierka', Witch: 'Wiedźma' };
+// zestawy dla przechodniów (bez kostiumów)
+const HUM_PED = {
+  m: { head: ['Beach', 'Casual_2', 'Farmer', 'Punk', 'Suit', 'Adventurer', 'Worker'], body: ['Beach', 'Casual_2', 'Casual_Hoodie', 'Farmer', 'Punk', 'Suit', 'Worker'], legs: ['Beach', 'Casual_2', 'Casual_Hoodie', 'Punk', 'Suit', 'Worker', 'Farmer'], feet: ['Beach', 'Casual_2', 'Casual_Hoodie', 'Punk', 'Suit', 'Worker'] },
+  f: { head: ['Adventurer', 'Casual', 'Formal', 'Punk', 'Soldier', 'Suit'], body: ['Casual', 'Formal', 'Punk', 'Suit', 'Adventurer'], legs: ['Casual', 'Punk', 'Suit', 'Adventurer', 'Worker'], feet: ['Casual', 'Punk', 'Suit', 'Adventurer', 'Formal'] } };
+const HUM_SKINS = ['#f3d0b5', '#e8b796', '#d9a07a', '#c68a62', '#a86f4c', '#8a5536', '#63402a', '#f6dccb'];
+const HUM_HAIRS = ['#1b1410', '#3b2418', '#6b4a2b', '#8a6a3e', '#b8935a', '#e2c48a', '#8b2c1a', '#d8d8d8', '#5b2a86', '#1f4fd1'];
+const HUM_COLS = ['#111111', '#f4f4f2', '#d62828', '#1f5fd1', '#2a9d5c', '#f0c419', '#ff4fa3', '#7a5230', '#6c3fb5', '#8a8d92', '#e85d04', '#2b3a55', '#7a0f1a', '#c2b280', '#3b4a2e', '#0f766e'];
+
+function humLoad() {
+  if (HUM.loading) return HUM.loading;
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+  HUM.loading = new Promise(res => L.load('postacie/people.glb', g => { try { humPrep(g); HUM.ready = true; for (const p of HUM.pend.splice(0)) humAttach(p, p._cl, p._lite); } catch (e) { console.warn('postacie', e); HUM.failed = true; } res(HUM.ready); }, undefined, e => { console.warn('postacie: brak pliku', e); HUM.failed = true; res(false); }));
+  return HUM.loading;
+}
+// przygotowanie: części jako geometrie w pozie spoczynkowej, wspólny szkielet-szablon
+function humPrep(g) {
+  HUM.clips = {}; for (const c of g.animations) HUM.clips[c.name] = c;
+  HUM.parts = {}; let tpl = null;
+  for (const sc of g.scenes) {
+    sc.updateMatrixWorld(true); const id = sc.name;
+    if (!tpl) { const arm = sc.children.find(o => o.getObjectByName('Root')) || sc.children[0], root = arm.getObjectByName('Root'); tpl = { m: arm.matrix.clone(), root }; }
+    sc.traverse(o => {
+      if (!o.isSkinnedMesh) return; const RX = /_(Head|Body|Legs|Pants|Feet)(_\d+)?$/, nn = RX.test(o.name) ? o.name : o.parent?.name || ''; const mm = nn.match(RX); if (!mm) return;
+      const part = mm[1] === 'Pants' ? 'Legs' : mm[1], key = id + '|' + part, geo = o.geometry, P = geo.attributes.position, n = P.count, v = new THREE.Vector3(), pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z; }
+      const SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), bn = o.skeleton.bones.map(b => b.name);
+      for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { si[i * 4 + k] = SI.getComponent(i, k); sw[i * 4 + k] = SW.getComponent(i, k); }
+      const idx = geo.index ? Array.from(geo.index.array) : null, col = o.material.color.clone(), mat = o.material.name || '';
+      (HUM.parts[key] ||= []).push({ pos, si, sw, bn, idx, n, mat, col });
+    });
+  }
+  // szablon szkieletu
+  const T = new THREE.Group(); T.matrix.copy(tpl.m); T.matrix.decompose(T.position, T.quaternion, T.scale); const rb = tpl.root.clone(true); T.add(rb);
+  rb.traverse(o => { if (!o.isBone) o.parent?.remove(o); }); T.updateMatrixWorld(true);
+  const bones = []; rb.traverse(o => { if (o.isBone) bones.push(o); }); HUM.tpl = T; HUM.bIdx = {}; bones.forEach((b, i) => HUM.bIdx[b.name] = i);
+  HUM.inv = bones.map(b => b.matrixWorld.clone().invert());
+  HUM.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.78, metalness: 0.02 });
+  HUM.face = {}; // pozycje ust i oczu dla każdej głowy
+}
+// główny materiał części (największy poza skórą) – do niego trafia kolor wybrany przez gracza
+function humMain(arr, skip = /^Skin/) { let best = null, bn = -1; for (const p of arr) { if (skip.test(p.mat)) continue; const t = p.idx ? p.idx.length : p.n; if (t > bn) { bn = t; best = p.mat; } } return best; }
+function humGeo(cfg) {
+  const sx = cfg.sx || 'm', geos = [], C = cfg.c || {}, tmp = new THREE.Color();
+  for (const part of HUM_PARTS) {
+    const src = (cfg[part.toLowerCase()] || cfg.body || 'Casual'), arr = HUM.parts[sx + '_' + src + '|' + part] || HUM.parts[sx + '_' + HUM_LIST[sx][0] + '|' + part]; if (!arr) continue;
+    const main = humMain(arr), hairMat = part === 'Head' ? humMain(arr, /^(Skin|Eye|Eyebrows|Brown|Skin_Darker|Black|Earrings|Gold)$/) : null;
+    for (const p of arr) {
+      let c = p.col;
+      if (/^Skin/.test(p.mat) && C.skin) c = tmp.set(C.skin).multiplyScalar(/Darker/.test(p.mat) ? 0.8 : 1);
+      else if (part === 'Head' && (p.mat === hairMat || /^Hair/.test(p.mat)) && C.hair) c = tmp.set(C.hair);
+      else if (part === 'Body' && p.mat === main && C.top) c = tmp.set(C.top);
+      else if (part === 'Legs' && p.mat === main && C.bottom) c = tmp.set(C.bottom);
+      else if (part === 'Feet' && p.mat === main && C.shoes) c = tmp.set(C.shoes);
+      const g = new THREE.BufferGeometry(), col = new Float32Array(p.n * 3); for (let i = 0; i < p.n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+      const si = new Uint16Array(p.n * 4); for (let i = 0; i < p.n * 4; i++) si[i] = HUM.bIdx[p.bn[p.si[i]]] ?? 0;
+      g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(p.sw, 4));
+      g.setIndex(p.idx || [...Array(p.n).keys()]); geos.push(g);
+    }
+  }
+  if (!geos.length) throw new Error('brak części ' + JSON.stringify(cfg)); const m = mergeGeometries(geos); m.computeBoundingSphere(); m.boundingSphere.radius = 1.4; return m;
+}
+// twarz: usta i oczy liczone z geometrii głowy (raz na głowę)
+function humFace(sx, head) {
+  const k = sx + '_' + head; if (HUM.face[k]) return HUM.face[k]; const arr = HUM.parts[k + '|Head'] || []; const skin = arr.filter(p => /^Skin$/.test(p.mat));
+  let fz = -9, minY = 9, maxY = -9; for (const p of skin) for (let i = 0; i < p.n; i++) { const x = p.pos[i * 3], y = p.pos[i * 3 + 1], z = p.pos[i * 3 + 2]; if (Math.abs(x) < 0.03 && y > 1.45) { if (z > fz) fz = z; } if (y > 1.45) { minY = Math.min(minY, y); maxY = Math.max(maxY, y); } }
+  // oczy: ciemny materiał z przodu twarzy
+  const eyeM = arr.filter(p => /^(Eye|Brown|Black|DarkBrown)$/.test(p.mat)); const E = [[], []];
+  for (const p of eyeM) for (let i = 0; i < p.n; i++) { const x = p.pos[i * 3], y = p.pos[i * 3 + 1], z = p.pos[i * 3 + 2]; if (z > fz - 0.05 && Math.abs(x) > 0.008 && Math.abs(x) < 0.07 && y > 1.5) E[x < 0 ? 0 : 1].push([x, y, z]); }
+  const eyes = E.map(L => { if (!L.length) return null; const ys = L.map(q => q[1]).sort((a, b) => a - b), y0 = ys[0], low = L.filter(q => q[1] < y0 + 0.014); const c = low.reduce((a, q) => [a[0] + q[0], a[1] + q[1], a[2] + q[2]], [0, 0, 0]).map(s => s / low.length); const xs = low.map(q => q[0]); return { x: c[0], y: c[1], z: Math.max(...low.map(q => q[2])), w: Math.max(0.018, Math.max(...xs) - Math.min(...xs) + 0.006) }; });
+  // podbródek: najniższy punkt skóry z przodu twarzy
+  let chin = 9; for (const p of skin) for (let i = 0; i < p.n; i++) { const x = p.pos[i * 3], y = p.pos[i * 3 + 1], z = p.pos[i * 3 + 2]; if (Math.abs(x) < 0.02 && z > fz - 0.035 && y > 1.45) chin = Math.min(chin, y); }
+  if (eyes[0] && eyes[1]) { const ax = (Math.abs(eyes[0].x) + Math.abs(eyes[1].x)) / 2, ay = (eyes[0].y + eyes[1].y) / 2, w = (eyes[0].w + eyes[1].w) / 2; eyes[0].x = -ax; eyes[1].x = ax; eyes[0].y = eyes[1].y = ay; eyes[0].w = eyes[1].w = Math.min(0.03, w); }
+  const ey = eyes[0] && eyes[1] ? (eyes[0].y + eyes[1].y) / 2 : chin + 0.1, my = chin + (ey - chin) * 0.36;
+  let mz = -9; for (const p of skin) for (let i = 0; i < p.n; i++) { const x = p.pos[i * 3], y = p.pos[i * 3 + 1], z = p.pos[i * 3 + 2]; if (Math.abs(x) < 0.012 && Math.abs(y - my) < 0.012 && z > mz) mz = z; }
+  return HUM.face[k] = { mouth: [0, my, (mz > -9 ? mz : fz) + 0.002], eyes, w: Math.min(0.04, (ey - chin) * 0.5) };
+}
+function humBuild(cfg) {
+  const root = new THREE.Group(), arm = HUM.tpl.clone(true), bones = []; arm.traverse(o => { if (o.isBone) bones.push(o); }); root.add(arm);
+  const sk = new THREE.Skeleton(bones, HUM.inv), mesh = new THREE.SkinnedMesh(humGeo(cfg), HUM.mat); mesh.bind(sk, new THREE.Matrix4()); mesh.frustumCulled = false; root.add(mesh);
+  const B = {}; bones.forEach(b => B[b.name] = b);
+  const H = { root, mesh, B, mix: new THREE.AnimationMixer(root), cur: null, cfg, t: 0, talk: 0, blink: rand(1, 4) };
+  // usta
+  const F = humFace(cfg.sx || 'm', cfg.head || cfg.body), head = B.Head, toHead = p => head.worldToLocal(new THREE.Vector3(...p));
+  arm.updateMatrixWorld(true); root.updateMatrixWorld(true);
+  const lipM = new THREE.MeshStandardMaterial({ color: cfg.c?.lips || (cfg.sx === 'f' ? '#b8505a' : '#9a5a4c'), roughness: 0.5, flatShading: true }), inM = new THREE.MeshBasicMaterial({ color: 0x2a0d0d });
+  const mw = Math.min(0.05, F.w * 1.15), mo = new THREE.Group(); const hs = new THREE.Vector3(); head.getWorldScale(hs); const s = 1 / hs.x, fem = cfg.sx === 'f';
+  const up = new THREE.Mesh(new THREE.BoxGeometry(mw, fem ? 0.007 : 0.006, 0.012), lipM), lo = new THREE.Mesh(new THREE.BoxGeometry(mw * 0.8, fem ? 0.009 : 0.007, 0.012), lipM), inn = new THREE.Mesh(new THREE.BoxGeometry(mw * 0.82, 0.012, 0.004), inM);
+  up.position.y = 0.004; lo.position.y = -0.0045; inn.position.z = 0.002; inn.scale.y = 0.01; mo.add(up, lo, inn); mo.position.copy(toHead([0, F.mouth[1], F.mouth[2] + 0.002])); mo.scale.setScalar(s); head.add(mo);
+  H.lips = { up, lo, inn };
+  // powieki do mrugania
+  const lidM = new THREE.MeshStandardMaterial({ color: cfg.c?.skin || '#e0ad8a', roughness: 0.7, flatShading: true }); H.lids = [];
+  for (const e of F.eyes) if (e) { const l = new THREE.Mesh(new THREE.BoxGeometry(e.w, 0.016, 0.004), lidM); l.position.copy(toHead([e.x, e.y + 0.002, e.z + 0.0035])); l.scale.setScalar(s); l.visible = false; head.add(l); H.lids.push(l); }
+  // dodatki
+  const acc = cfg.acc || {};
+  if (acc.chain) { const ch = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.0065, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: acc.chain === 'silver' ? 0xd8dde3 : 0xd4af37, metalness: 0.9, roughness: 0.25 })); const nk = B.Neck; ch.position.copy(nk.worldToLocal(new THREE.Vector3(0, F.mouth[1] - 0.17, F.mouth[2] - 0.065))); ch.rotation.set(Math.PI * 0.58, 0, Math.PI); const ns = new THREE.Vector3(); nk.getWorldScale(ns); ch.scale.setScalar(1 / ns.x); nk.add(ch); }
+  if (acc.glasses) { const gm = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.2, metalness: 0.4 }), gl = new THREE.Group(); for (const e of F.eyes) if (e) { const r = new THREE.Mesh(new THREE.BoxGeometry(e.w + 0.012, 0.022, 0.004), gm); r.position.set(e.x, e.y + 0.004, e.z + 0.008); gl.add(r); } const br = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 0.004), gm); br.position.set(0, (F.eyes[0]?.y || 1.6) + 0.008, (F.eyes[0]?.z || 0.1) + 0.008); gl.add(br);
+    const holder = new THREE.Group(); holder.matrix.copy(head.matrixWorld.clone().invert()); holder.matrix.decompose(holder.position, holder.quaternion, holder.scale); holder.add(gl); head.add(holder); }
+  if (cfg.long) { // długie włosy do piersi
+    const hm = new THREE.MeshStandardMaterial({ color: cfg.c?.hair || '#8a6a3e', roughness: 0.6, flatShading: true }), holder = new THREE.Group(); holder.matrix.copy(head.matrixWorld.clone().invert()); holder.matrix.decompose(holder.position, holder.quaternion, holder.scale);
+    const cy = F.mouth[1] + 0.04, bk = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.3, 9, 1, true, Math.PI * 0.42, Math.PI * 1.16), hm); bk.material.side = THREE.DoubleSide; bk.position.set(0, cy - 0.08, F.mouth[2] - 0.12); holder.add(bk);
+    for (const sx2 of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.22, 0.05), hm); st.position.set(sx2 * 0.085, cy - 0.06, F.mouth[2] - 0.075); st.rotation.z = sx2 * 0.06; holder.add(st); }
+    head.add(holder); }
+  root.scale.setScalar(HUM_SC * (cfg.h || 1)); humPlay(H, 'Idle', 0); H.mix.update(Math.random());
+  return H;
+}
+function humPlay(H, name, fade = 0.25, ts = 1) {
+  if (H.cur?.name === name) { H.cur.a.timeScale = ts; return; } const c = HUM.clips[name]; if (!c) return; const a = H.mix.clipAction(c); a.reset(); a.timeScale = ts; a.enabled = true; a.setEffectiveWeight(1);
+  if (H.cur && fade > 0) a.crossFadeFrom(H.cur.a, fade, false); else if (H.cur) H.cur.a.stop(); a.play(); H.cur = { name, a };
+}
+// podpięcie do starej postaci (zostawia stary szkielet niewidoczny – reszta gry dalej z niego korzysta)
+function humAttach(p, cl, lite) {
+  if (!p || p.hum || cl?.noHum) return; if (!HUM.ready) { if (!HUM.failed) { p._cl = cl; p._lite = lite; HUM.pend.push(p); } return; }
+  const cfg = cl?.hum || humRandom(cl); let H; try { H = humBuild(cfg); } catch (e) { console.warn('postacie: błąd budowy', e, JSON.stringify(cfg), Object.keys(HUM.parts || {}).slice(0, 6)); return; } p.hum = H; H.mesh.castShadow = !lite;
+  p.hips.traverse(o => { if (o.isMesh && !o.userData.keep) o.visible = false; }); p.g.add(H.root); HUM.all.push(p);
+}
+function humRandom(cl = {}) {
+  const sx = cl.sx || (Math.random() < 0.5 ? 'f' : 'm'), P = HUM_PED[sx], body = pick(P.body);
+  const c = { skin: cl.skin || pick(HUM_SKINS), hair: cl.hair || pick(HUM_HAIRS) };
+  if (Math.random() < 0.65) c.top = cl.shirt || pick(HUM_COLS); if (Math.random() < 0.5) c.bottom = cl.pants || pick(HUM_COLS); if (Math.random() < 0.3) c.shoes = pick(HUM_COLS);
+  return { sx, head: pick(P.head), body, legs: body === 'Formal' ? 'Formal' : pick(P.legs), feet: pick(P.feet), c, h: rand(0.95, 1.05), acc: Math.random() < 0.08 ? { glasses: 1 } : {} };
+}
+// animacja: wywoływana z animPerson
+function humAnim(p, speed, dt, mode) {
+  const H = p.hum; if (!H) return; H.used = frameN;
+  if (p.humPose) { humPoseApply(p); H.posed = p.humPose; return; } if (H.posed) { H.posed = null; H.root.position.y = 0; }
+  let n = 'Idle', ts = 1;
+  if (mode === 'dance') { n = 'Wave'; ts = 1.6; }
+  else if (mode === 'wave') n = 'Wave';
+  else if (speed > 3.2) { n = 'Run'; ts = clamp(speed / 5.2, 0.7, 1.6); }
+  else if (speed > 0.15) { n = 'Walk'; ts = clamp(speed / 1.35, 0.6, 1.8); }
+  humPlay(H, n, 0.2, ts);
+  // dalekie postacie aktualizujemy rzadziej
+  const d = camera.position.distanceToSquared(p.g.getWorldPosition(_hv)); H.acc = (H.acc || 0) + dt;
+  if (d > 3600 && (frameN + H.root.id) % 3) return; H.mix.update(H.acc); H.acc = 0;
+  if (mode === 'carry') { for (const s of ['L', 'R']) { const a = H.B['UpperArm' + s]; if (a) a.rotation.x += -0.9; } }
+  if (mode === 'dance') { H.root.position.y = Math.abs(Math.sin(performance.now() / 160)) * 0.06; H.root.rotation.y = Math.sin(performance.now() / 500) * 0.5; } else if (H.root.position.y) { H.root.position.y = 0; H.root.rotation.y = 0; }
+}
+const _hv = new THREE.Vector3();
+// pozy specjalne: siedzenie (krzesła, stołki), jazda motorem
+function humPoseApply(p) {
+  const H = p.hum, B = H.B, P = p.humPose; humPlay(H, 'Idle', 0); H.mix.update(0);
+  if (P === 'sit' || P === 'sitHigh' || P === 'ride') {
+    for (const s of ['L', 'R']) { const ul = B['UpperLeg' + s], ll = B['LowerLeg' + s]; if (ul) ul.rotateX(P === 'ride' ? -1.35 : -1.5); if (ll) ll.rotateX(P === 'ride' ? 1.5 : 1.55); }
+    if (P === 'ride') for (const s of ['L', 'R']) { const a = B['UpperArm' + s]; if (a) a.rotateX(-1.0); }
+    H.root.position.y = P === 'sitHigh' ? -0.2 : P === 'sit' ? -0.38 : -0.32; H.root.position.z = P === 'ride' ? 0 : 0.1;
+  }
+}
+// co klatkę: postacie bez animacji stoją w pozie Idle, mówiące ruszają ustami, wszyscy mrugają
+function humTick(dt) {
+  if (!HUM.ready) return; const now = performance.now() / 1000, talker = humTalker();
+  for (let i = HUM.all.length - 1; i >= 0; i--) { const p = HUM.all[i], H = p.hum; if (!p.g.parent) { if (H.gone++ > 600) HUM.all.splice(i, 1); continue; } H.gone = 0;
+    if (!p.g.visible) continue; const d = camera.position.distanceToSquared(p.g.getWorldPosition(_hv)); if (d > 2500) continue;
+    if (p.humPose) { if (H.posed !== p.humPose) { humPoseApply(p); H.posed = p.humPose; } } else if (H.used !== frameN && H.used !== frameN - 1) { if (H.posed) { H.posed = null; H.root.position.y = 0; } humPlay(H, 'Idle', 0.3); H.mix.update(dt); }
+    if (d > 400) continue;
+    const t = p === talker ? 0.35 + 0.65 * Math.abs(Math.sin(now * 13 + Math.sin(now * 7))) : 0; H.talk += (t - H.talk) * Math.min(1, dt * 18);
+    H.lips.up.position.y = 0.004 + H.talk * 0.003; H.lips.lo.position.y = -0.0045 - H.talk * 0.008; H.lips.inn.scale.y = 0.01 + H.talk * 1.1;
+    H.blink -= dt; const bl = H.blink < 0.12; for (const l of H.lids) l.visible = bl; if (H.blink < 0) H.blink = rand(2.5, 6);
+  }
+}
+// kto mówi: podczas dialogu – najbliższa osoba (albo gracz, gdy mówi „Ty”)
+function humTalker() {
+  if (!cut || !(performance.now() < cut.talkUntil)) return null; const who = cut.who || '';
+  if (/^(Ty|Ja)$/.test(who)) return person;
+  if (who === 'Hugo' && HUGO?.p) return HUGO.p;
+  let best = null, bd = 30; for (const p of HUM.all) { if (p === person || !p.g.parent || !p.g.visible) continue; const d = p.g.getWorldPosition(_hv).distanceToSquared(camera.position); if (d < bd) { bd = d; best = p; } } return best;
+}
+humLoad();
+// wygląd gracza: kreator (S.look) + kolory ubrań kupionych w sklepach
+function humPlayerCfg() {
+  S.look ??= { sx: 'm', head: 'Casual_2', body: 'Casual_2', legs: 'Casual_2', feet: 'Casual_2', c: { skin: '#e8b796', hair: '#2b1d14' }, acc: {}, h: 1 };
+  const L = S.look, W = S.wear || {}, c = { ...L.c }, it = id => id && ITEMS.find(i => i.id === id);
+  if (!c.top && it(W.top)) c.top = it(W.top).c; if (!c.bottom && it(W.legs)) c.bottom = it(W.legs).c; if (!c.shoes && it(W.shoes)) c.shoes = it(W.shoes).c;
+  const acc = { ...L.acc }; if (!acc.chain && W.chain) acc.chain = /_s|silver|srebr/i.test(W.chain) ? 'silver' : 'gold'; if (!acc.glasses && W.glasses) acc.glasses = 1;
+  return { ...L, c, acc };
+}
+HUM.dbg = { humGeo, humBuild, humFace };
+// =================== KREATOR / EDYTOR POSTACI ===================
+const CRT = { on: false, yaw: 0, done: null, tab: 'cialo', drag: null };
+function crtOpen(first, done) {
+  if (!HUM.ready) { done?.(); return; }
+  CRT.on = true; CRT.first = first; CRT.done = done; CRT.yaw = 0; CRT.zoom = 0; humPlayerCfg(); if (mode === 'car') toggleCar?.();
+  let el = $('crt'); if (!el) { el = document.createElement('div'); el.id = 'crt'; document.body.appendChild(el);
+    const st = document.createElement('style'); st.textContent = `#crt{position:fixed;inset:0;z-index:58;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;font-family:Barlow,sans-serif;color:#fff}
+#crt .chd{pointer-events:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 10px;background:linear-gradient(#000c,#0000);display:flex;align-items:center;gap:10px}#crt .chd h2{margin:0;flex:1;font:900 26px "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em}
+#crt .zb{pointer-events:auto;border:0;border-radius:999px;background:#0008;color:#fff;font:700 13px Barlow;padding:8px 12px}
+#crt .cbt{pointer-events:auto;background:linear-gradient(#0000,#000e 18%);padding:22px 12px calc(env(safe-area-inset-bottom) + 12px);max-height:52vh;overflow:auto}
+#crt .ctb{display:flex;gap:6px;margin-bottom:10px}#crt .ctb button{flex:1;border:0;border-radius:12px;padding:9px 4px;background:#ffffff1a;color:#fff;font:800 13px Barlow}#crt .ctb button.on{background:#ffc531;color:#111}
+#crt .crw{display:flex;align-items:center;gap:8px;margin:8px 0}#crt .crw>span{width:74px;font:700 13px Barlow;opacity:.85;flex:0 0 74px}
+#crt .car{border:0;border-radius:10px;background:#ffffff22;color:#fff;font:900 18px Barlow;width:38px;height:36px}#crt .cnm{flex:1;text-align:center;font:800 15px Barlow;background:#ffffff12;border-radius:10px;padding:8px 4px;min-width:0;overflow-wrap:anywhere}
+#crt .csw{display:flex;flex-wrap:wrap;gap:6px;flex:1}#crt .csw b{width:28px;height:28px;border-radius:50%;border:2px solid #fff3;display:inline-block}#crt .csw b.on{border-color:#ffc531;box-shadow:0 0 0 2px #ffc531}#crt .csw b.org{background:repeating-linear-gradient(45deg,#888 0 4px,#444 4px 8px)}
+#crt .cseg{display:flex;gap:6px;flex:1}#crt .cseg button{flex:1;border:0;border-radius:10px;padding:8px;background:#ffffff1a;color:#fff;font:800 14px Barlow}#crt .cseg button.on{background:#ffc531;color:#111}
+#crt .cact{display:flex;gap:8px;margin-top:12px}#crt .cact button{flex:1;border:0;border-radius:14px;padding:13px;font:900 16px Barlow;background:#ffffff22;color:#fff}#crt .cact .ok{background:linear-gradient(#ffd35c,#f5a623);color:#111}
+#crt input[type=range]{flex:1;accent-color:#ffc531}`; document.head.appendChild(st);
+    // obracanie postaci palcem (poza panelem)
+    addEventListener('pointerdown', e => { if (CRT.on && !e.target.closest('#crt .cbt,#crt .chd')) CRT.drag = e.clientX; });
+    addEventListener('pointermove', e => { if (CRT.on && CRT.drag != null) { CRT.yaw += (e.clientX - CRT.drag) * 0.012; CRT.drag = e.clientX; } });
+    addEventListener('pointerup', () => { CRT.drag = null; }); }
+  el.style.display = 'flex'; document.body.classList.add('crt'); $('hud') && ($('hud').style.visibility = 'hidden'); $('ctl') && ($('ctl').style.visibility = 'hidden'); crtUI();
+}
+function crtClose() { CRT.on = false; $('crt').style.display = 'none'; document.body.classList.remove('crt'); $('hud') && ($('hud').style.visibility = ''); $('ctl') && ($('ctl').style.visibility = ''); save(); const d = CRT.done; CRT.done = null; d?.(); }
+function crtRebuild() { buildPerson(); }
+function crtUI() {
+  const L = S.look, sx = L.sx, list = HUM_LIST[sx], el = $('crt');
+  const sw = (key, cols, org) => `<div class="csw">${org ? `<b class="org ${!L.c[key] ? 'on' : ''}" data-cs="${key}:" title="oryginalny"></b>` : ''}${cols.map(c => `<b style="background:${c}" class="${L.c[key] === c ? 'on' : ''}" data-cs="${key}:${c}"></b>`).join('')}</div>`;
+  const pk = (lab, k) => `<div class="crw"><span>${lab}</span><button class="car" data-pp="${k}:-1">‹</button><div class="cnm">${HUM_NAMES[L[k]] || L[k]}</div><button class="car" data-pp="${k}:1">›</button></div>`;
+  let body = '';
+  if (CRT.tab === 'cialo') body = `<div class="crw"><span>Płeć</span><div class="cseg"><button class="${sx === 'm' ? 'on' : ''}" data-sx="m">♂ Mężczyzna</button><button class="${sx === 'f' ? 'on' : ''}" data-sx="f">♀ Kobieta</button></div></div>
+    <div class="crw"><span>Skóra</span>${sw('skin', HUM_SKINS)}</div><div class="crw"><span>Wzrost</span><input type="range" min="0.92" max="1.08" step="0.01" value="${L.h || 1}" id="crtH"></div>`;
+  else if (CRT.tab === 'twarz') body = `${pk('Twarz', 'head')}<div class="crw"><span>Włosy</span>${sw('hair', HUM_HAIRS)}</div>
+    <div class="crw"><span>Długie</span><div class="cseg"><button class="${!L.long ? 'on' : ''}" data-lg="0">Nie</button><button class="${L.long ? 'on' : ''}" data-lg="1">Do ramion</button></div></div>
+    <div class="crw"><span>Usta</span>${sw('lips', ['#9a5a4c', '#b8505a', '#c2185b', '#e0457b', '#7a0f1a', '#5b2a86'])}</div>`;
+  else if (CRT.tab === 'ubranie') body = `${pk('Góra', 'body')}<div class="crw"><span>Kolor</span>${sw('top', HUM_COLS, 1)}</div>${pk('Dół', 'legs')}<div class="crw"><span>Kolor</span>${sw('bottom', HUM_COLS, 1)}</div>${pk('Buty', 'feet')}<div class="crw"><span>Kolor</span>${sw('shoes', HUM_COLS, 1)}</div>`;
+  else body = `<div class="crw"><span>Łańcuch</span><div class="cseg"><button class="${!L.acc?.chain ? 'on' : ''}" data-ac="chain:">Brak</button><button class="${L.acc?.chain === 'gold' ? 'on' : ''}" data-ac="chain:gold">Złoty</button><button class="${L.acc?.chain === 'silver' ? 'on' : ''}" data-ac="chain:silver">Srebrny</button></div></div>
+    <div class="crw"><span>Okulary</span><div class="cseg"><button class="${!L.acc?.glasses ? 'on' : ''}" data-ac="glasses:">Bez</button><button class="${L.acc?.glasses ? 'on' : ''}" data-ac="glasses:1">Czarne</button></div></div>
+    <p style="opacity:.7;font-size:13px;margin:8px 2px">Ubrania kupione w sklepach w mieście zmieniają kolory (jeśli zostawisz kolor „oryginalny”).</p>`;
+  el.innerHTML = `<div class="chd"><h2>${CRT.first ? 'STWÓRZ POSTAĆ' : 'EDYTOR POSTACI'}</h2><button class="zb" id="crtZ">${CRT.zoom ? '🧍 Cała' : '🔍 Twarz'}</button></div>
+  <div class="cbt"><div class="ctb">${[['cialo', 'Ciało'], ['twarz', 'Twarz'], ['ubranie', 'Ubranie'], ['dodatki', 'Dodatki']].map(([k, n]) => `<button class="${CRT.tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>${body}
+  <div class="cact"><button id="crtR">🎲 Losuj</button><button class="ok" id="crtOk">✔ ${CRT.first ? 'Graj' : 'Gotowe'}</button></div></div>`;
+  const q = s => el.querySelectorAll(s), R = () => { crtRebuild(); crtUI(); };
+  q('[data-tab]').forEach(b => b.onclick = () => { CRT.tab = b.dataset.tab; CRT.zoom = CRT.tab === 'twarz' ? 1 : 0; crtUI(); });
+  q('[data-sx]').forEach(b => b.onclick = () => { const s = b.dataset.sx; if (s === L.sx) return; const d = s === 'm' ? 'Casual_2' : 'Casual'; Object.assign(L, { sx: s, head: d, body: d, legs: d, feet: d, long: false }); L.c.lips = undefined; R(); });
+  q('[data-cs]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.cs.split(':'); L.c[k] = v || undefined; R(); });
+  q('[data-pp]').forEach(b => b.onclick = () => { const [k, d] = b.dataset.pp.split(':'); const i = list.indexOf(L[k]); L[k] = list[(i + +d + list.length) % list.length]; R(); });
+  q('[data-lg]').forEach(b => b.onclick = () => { L.long = b.dataset.lg === '1'; R(); });
+  q('[data-ac]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.ac.split(':'); L.acc ||= {}; L.acc[k] = v || 0; R(); });
+  $('crtH') && ($('crtH').oninput = e => { L.h = +e.target.value; crtRebuild(); });
+  $('crtZ').onclick = () => { CRT.zoom = CRT.zoom ? 0 : 1; crtUI(); };
+  $('crtR').onclick = () => { const r = humRandom({ sx: L.sx }); Object.assign(L, { head: pick(list), body: pick(list), legs: pick(list), feet: pick(list), c: { skin: r.c.skin, hair: r.c.hair, top: Math.random() < 0.6 ? pick(HUM_COLS) : undefined, bottom: Math.random() < 0.5 ? pick(HUM_COLS) : undefined }, long: L.sx === 'f' && Math.random() < 0.4 }); R(); };
+  $('crtOk').onclick = () => { sfxCash?.(); crtClose(); };
+}
+function crtTick(dt) {
+  if (!CRT.on || !person) return; foot.v = 0; const h = foot.h + CRT.yaw, z = CRT.zoom, d = z ? 1.15 : 3.4, y = z ? 1.6 : 1.05, ly = z ? 1.55 : 0.95, off = z ? 0 : 0.0;
+  camera.position.set(foot.x + Math.sin(h) * d, y, foot.z + Math.cos(h) * d); camera.lookAt(foot.x, ly - (innerHeight > innerWidth ? (z ? 0.12 : 0.45) : 0), foot.z);
+  if (person.hum && frameN % 2 === 0) { humPlay(person.hum, 'Idle', 0.2); person.hum.mix.update(dt * 2); }
+}
+
 // =================== STAN GRY ===================
 let mode = 'car', camMode = 'tp', car = null, ownCar = null, person = null, pet = null, running = false, jail = null, interior = null;
 const foot = { x: 0, z: 0, h: 0, v: 0, yaw: 0, anim: 'walk', carry: null };
@@ -2080,7 +2329,7 @@ function spawnPlayerCar(x, z, h) {
 }
 function buildPerson() {
   const vis = person ? person.g.visible : mode === 'foot'; if (person) scene.remove(person.g);
-  person = makePerson({ ...S.wear, skin: '#e0ad8a', hair: '#2b1d14' }); applyBuild(person); scene.add(person.g); person.g.visible = vis; attachPet();
+  person = makePerson({ ...S.wear, skin: '#e0ad8a', hair: '#2b1d14', hum: humPlayerCfg() }); applyBuild(person); scene.add(person.g); person.g.visible = vis; attachPet();
 }
 function attachPet() {
   if (pet) pet.g.parent?.remove(pet.g); pet = S.pet ? makePet(S.pet) : null; if (!pet) return;
@@ -4706,11 +4955,11 @@ function updRider() {
   if (mode !== 'car' || interior) return;
   person.g.visible = camMode !== 'fp'; if (!person.g.visible) return;
   car.g.updateMatrixWorld(true); _rm.copy(car.bodyG.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(0, car.ride.y - 0.97, car.ride.z)); _rm.decompose(_rp, _rq, _rs); person.g.position.copy(_rp); person.g.quaternion.copy(_rq);
-  const P = person, R = car.ride; P.hips.position.y = 0.95; P.hips.rotation.x = R.lean; P.neck.rotation.x = -R.lean * 0.8;
+  const P = person, R = car.ride; P.humPose = 'ride'; P.hips.position.y = 0.95; P.hips.rotation.x = R.lean; P.neck.rotation.x = -R.lean * 0.8;
   P.legs.forEach((l, i) => { l.rotation.set(-1.25 - R.lean * 0.4, 0, (i ? -1 : 1) * 0.16); }); P.knees.forEach(k => k.rotation.x = 1.55 + R.lean * 0.3);
   const reach = car.def.type === 'chopper' ? -1.45 : -1.05 - R.lean * 0.5; P.arms.forEach((a, i) => a.rotation.set(reach, 0, (i ? -1 : 1) * 0.12 + (i ? 1 : -1) * car.steerA * 0.3)); P.elbows.forEach(e => e.rotation.x = car.def.type === 'chopper' ? -0.1 : -0.35);
 }
-function unRide() { if (!person) return; person.g.quaternion.identity(); person.hips.rotation.set(0, 0, 0); person.neck.rotation.set(0, 0, 0); person.legs.forEach(l => l.rotation.set(0, 0, 0)); person.knees.forEach(k => k.rotation.set(0, 0, 0)); person.arms.forEach(a => a.rotation.set(0, 0, 0)); person.elbows.forEach(e => e.rotation.set(0, 0, 0)); }
+function unRide() { if (!person) return; person.humPose = null; person.g.quaternion.identity(); person.hips.rotation.set(0, 0, 0); person.neck.rotation.set(0, 0, 0); person.legs.forEach(l => l.rotation.set(0, 0, 0)); person.knees.forEach(k => k.rotation.set(0, 0, 0)); person.arms.forEach(a => a.rotation.set(0, 0, 0)); person.elbows.forEach(e => e.rotation.set(0, 0, 0)); }
 
 // ---------- garaże ----------
 S.garages ??= [];
@@ -4777,7 +5026,7 @@ function dlgLine() {
   const [who, text, emo] = L[c.i], last = c.i === L.length - 1, ch = last && c.job.opt.choices;
   DLG.querySelector('.pf').textContent = emo || '🗨️'; DLG.querySelector('.wn').textContent = who; const tx = DLG.querySelector('.tx'); tx.textContent = '';
   DLG.querySelector('.ch').innerHTML = ''; DLG.querySelector('.nx').style.display = ch ? 'none' : ''; DLG.querySelector('.sk').style.display = c.block && !ch ? '' : 'none';
-  let k = 0; c.typing = true; c.timer = setInterval(() => { k += 2; tx.textContent = text.slice(0, k); if (k >= text.length) { clearInterval(c.timer); c.typing = false; if (ch) showChoices(ch); else if (!c.block) c.auto = setTimeout(dlgLine, 2200 + text.length * 25); } }, 22);
+  c.who = who; c.talkUntil = performance.now() + Math.min(4500, 400 + text.length * 45); let k = 0; c.typing = true; c.timer = setInterval(() => { k += 2; tx.textContent = text.slice(0, k); if (k >= text.length) { clearInterval(c.timer); c.typing = false; if (ch) showChoices(ch); else if (!c.block) c.auto = setTimeout(dlgLine, 2200 + text.length * 25); } }, 22);
   sfxTone(520 + (c.i % 3) * 60, 0.04, 'triangle', 0.03);
 }
 function showChoices(ch) { const box = DLG.querySelector('.ch'); box.innerHTML = ch.map(([t], i) => `<button data-c="${i}">${esc(t)}</button>`).join(''); box.querySelectorAll('[data-c]').forEach(b => b.onclick = e => { e.stopPropagation(); const fn = ch[+b.dataset.c][1]; const r = cut.job.res; dlgEnd(); r(); fn && fn(); }); }
@@ -5646,7 +5895,7 @@ function buildCasino() {
     const bs = labelSprite('🍸 Bar · cygara i drinki', '#ffd166', 'rgba(20,10,0,.8)', 0.5); bs.position.set(10.5, 2.75, 3.5); g.add(bs);
     for (const z of [1.6, 3.5, 5.4]) { spots.push({ k: 'bar', x: 9.5, z }); } }
   // ludzie: krupierzy, goście (na krzesłach), gracze przy automatach (na stołkach)
-  const npc = (x, z, h, sit, name, high) => { const p = makePed(); p.g.position.set(x, 0.05, z); p.g.rotation.y = h; if (sit) { p.legs.forEach(l => l.rotation.x = -1.4); p.knees.forEach(k => k.rotation.x = 1.4); p.hips.position.y = high ? 0.74 : 0.62; p.g.position.x -= Math.sin(h) * 0.05; p.g.position.z -= Math.cos(h) * 0.05; chair(x - Math.sin(h) * 0.08, z - Math.cos(h) * 0.08, h, high); }
+  const npc = (x, z, h, sit, name, high) => { const p = /Krupier|Barman/.test(name || '') ? makePerson({ hum: { sx: 'm', head: pick(['Suit', 'Casual_2', 'Beach']), body: 'Suit', legs: 'Suit', feet: 'Suit', c: { skin: pick(HUM_SKINS), hair: pick(HUM_HAIRS), top: '#111111' } } }, true) : /Kasjerka/.test(name || '') ? makePerson({ hum: { sx: 'f', head: 'Suit', body: 'Suit', legs: 'Suit', feet: 'Suit', c: { skin: pick(HUM_SKINS), hair: pick(HUM_HAIRS) } } }, true) : makePed(); if (sit) p.humPose = high ? 'sitHigh' : 'sit'; p.g.position.set(x, 0.05, z); p.g.rotation.y = h; if (sit) { p.legs.forEach(l => l.rotation.x = -1.4); p.knees.forEach(k => k.rotation.x = 1.4); p.hips.position.y = high ? 0.74 : 0.62; p.g.position.x -= Math.sin(h) * 0.05; p.g.position.z -= Math.cos(h) * 0.05; chair(x - Math.sin(h) * 0.08, z - Math.cos(h) * 0.08, h, high); }
     if (name) { const s = labelSprite(name, '#ffffff', 'rgba(0,0,0,.6)', 0.45); s.position.y = sit ? 1.9 : 2.2; p.g.add(s); } g.add(p.g); return p; };
   npc(-9, -7.8, 0, false, 'Krupier'); npc(9, -8.1, 0, false, 'Krupier'); npc(12, 10, Math.PI, false, 'Kasjerka'); npc(2, 1.3, 0, false); BARMAN.p = npc(11.6, 3.5, -Math.PI / 2, false, 'Barman · Zbyszek'); BARMAN.wait = 2;
   for (const [x, z, h] of [[-10.6, -5.2, 2.2], [-7.4, -5.2, -2.2], [7, -5, 2.4], [11, -5.2, -2.4], [9, -3.9, Math.PI], [-9, -0.1, Math.PI], [0.6, 4.4, 2.6], [3.6, 4.6, -2.6]]) npc(x, z, h, true);
@@ -5656,7 +5905,7 @@ function buildCasino() {
   R2.light.intensity = 6; R2.light.color.setHex(0xffd9b0); for (const [x, z] of [[-9, -4.5], [9, -4.5], [2, 3]]) { const l = new THREE.PointLight(0xffe2b0, 6, 13, 1.4); l.position.set(x, R2.H - 1.4, z); g.add(l); }
   { const l = new THREE.PointLight(0xb06cff, 4, 9, 1.6); l.position.set(-12, 2.6, 3); g.add(l); }
   // właścicielka kasyna: Hugo
-  { const p = makePerson({ shirt: '#0b0b0f', pants: '#0b0b0f', shoeC: '#7a0f1a', skin: '#f1c9ab', hair: '#7a5a35', longHair: true, lips: true, chain: 'ch_g', _t: 'long' }, true); p.g.position.set(0, 0.05, 6); g.add(p.g);
+  { const p = makePerson({ shirt: '#0b0b0f', pants: '#0b0b0f', shoeC: '#7a0f1a', skin: '#f1c9ab', hair: '#7a5a35', longHair: true, lips: true, chain: 'ch_g', _t: 'long', hum: { sx: 'f', head: 'Suit', body: 'Suit', legs: 'Suit', feet: 'Suit', long: true, c: { skin: '#e6b99c', hair: '#8a6a3e', lips: '#c2185b', top: '#111111', bottom: '#111111', shoes: '#7a0f1a' }, acc: { chain: 'gold' } } }, true); p.g.position.set(0, 0.05, 6); g.add(p.g);
     const nm = labelSprite('👑 Hugo · właścicielka', '#ffd166', 'rgba(20,10,0,.8)', 0.42); nm.position.y = 2.2; p.g.add(nm);
     HUGO.p = p; HUGO.path = [[0, 6], [-6, 2], [-11.5, 1.5], [-11, 7.5], [-6, 8.5], [2, 7.5], [7, 6.5], [9.5, 0.5], [6, -2], [0, -3], [-4, -1.5], [0, 3]]; HUGO.i = 0; HUGO.wait = 2; HUGO.sayT = 4; }
   CAS = { R2, spots }; return CAS;
@@ -6351,8 +6600,9 @@ function studioSplash(next) {
 }
 
 // =================== CHANGELOG ===================
-const GAME_VER = '12.6';
+const GAME_VER = '12.7';
 const CHANGELOG = [
+  { v: '12.7', t: 'Nowi ludzie', e: '🧍', items: ['🧍 Wszyscy ludzie w mieście od nowa: 21 postaci 3D (10 kobiet, 11 mężczyzn) z prawdziwymi animacjami chodzenia, biegania i machania', '🎨 Przechodnie składają się z części (głowa, góra, dół, buty) w losowych kolorach – nikt nie wygląda tak samo', '👄 Usta, które ruszają się w rozmowach, i mruganie', '🪞 Kreator postaci przy nowej grze i Edytor postaci w pauzie: płeć, skóra, wzrost, twarz, włosy (też długie), usta, ubrania, kolory i dodatki', '💋 Hugo, barman i krupierzy w nowej odsłonie; goście kasyna siedzą na krzesłach', '🛍️ Kolory ubrań kupionych w sklepach przechodzą na nową postać'] },
   { v: '12.6', t: 'Bar i Stara Pralnia', e: '🍸', items: ['🌿 Piwniczka przeniesiona do nowego budynku: Stara Pralnia (🌿 na mapie, w GPS i zielone koło przy wejściu). Bez czynszu – stare piwniczki przeniesione automatycznie', '🍸 Bar w kasynie ożył: barman Zbyszek chodzi za barem, gada i sprzedaje', '🚬 Cygara (4 rodzaje) i drinki dają procent do wygranych przez określoną liczbę gier – nie są wieczne', '🍀 Złoty żeton (zwrot stawki po przegranej), 🔥 złota zapalniczka, ☕ espresso, 🍾 szampan dla sali i 🍪 ciastka dla Hugo', '🍾 Nowe, realistyczne butelki, lustro i podświetlane półki za barem', '🎰 Automaty: znaki nie zmieniają się już na końcu losowania i nie rozjeżdżają się na boki'] },
   { v: '12.5', t: 'Hugo i HUGO coin', e: '💋', items: ['💋 W kasynie pojawiła się Hugo – właścicielka Kasyna Royal. Chodzi po sali, rzuca tekstami i rozdaje żetony, jeśli dobrze z nią pogadasz', '🪙 Hugo ogłasza wejście na giełdę – HUGO coin jest w aplikacji Krypto', '🚓 Pościgi uczciwsze: radiowozy nie są już szybsze od twojego auta, rozbijają się przy mocnych zderzeniach', '🎨 Lakiernia w warsztatach: przemaluj auto i zmień tablice, gdy policja cię nie widzi', '🤝 Przy zatrzymaniu (do ★★★) możesz spróbować łapówki', '❓ Rzadkie wydarzenia od nowa: karta z opisem, cel w panelu, „Prowadź mnie” na GPS; złodziej ucieka po mieście, a torebkę możesz oddać albo zatrzymać', '🗺️ Duża mapa: przybliżanie (＋/－, dwa palce, kółko myszy) i przesuwanie palcem, ikonki dla wszystkiego', '⚙️ W ustawieniach można wyłączyć strzałki nawigacji na drodze', '🔤 Napisy w telefonie (np. księgowość w Finansach) nie wychodzą już poza ramki', '🌿 Piwniczka jest na mapie i w GPS, wchodzisz do niej też prosto przy wejściu do domu; stare zapisy z uprawą dostają piwniczkę', '🧭 GPS pokazuje ikonki zamiast „undefined”', '🎥 Poprawka: kamera w rozmowach we wnętrzach (np. z Hugo) nie wychodzi już za ściany'] },
   { v: '12.4', t: 'Piwniczka', e: '🌿', items: ['🌿 Uprawa od nowa: tylko w piwnicy pod własnym domem albo w wynajętej piwnicy na osiedlu – sadzisz, podlewasz, nawozisz, opryskujesz i ścinasz na miejscu, a rośliny rosną na twoich oczach', '🌬️ Pełny proces: ścinanie → suszenie → trymowanie → pakowanie w woreczki', '🛠️ 11 ulepszeń: lampy LED, automatyczne podlewanie, dozownik nawozów, wentylacja z filtrem, CO₂, robot tnący, suszarnia, trymer, pakowarka, kamery, fotowoltaika', '🏗️ 4 poziomy piwnicy: od 4 do 20 roślin', '👥 Ekipa: ogrodnik, trymer, pakowacz i ochroniarz – pracują na twoich oczach, awansują, proszą o podwyżki, czasem podbierają towar albo chorują', '⚡ Rachunki za prąd, zapach i energetyka – za duża uprawa ściąga uwagę, a nalot policji zabiera wszystko', '📹 Telefon pokazuje tylko klientów, dilerów i podgląd z kamer', '📍 Nowy znacznik celu na ziemi (koło ze strzałką) – przy kurierce widać, pod które drzwi podejść', '💡 Nowy wygląd Side Hustle', '⚽ DreamBet: pasek z dyscyplinami przewija się płynnie', '🎙️ Zapowiedzi DJ wyłączone'] },
@@ -6392,7 +6642,7 @@ function showMenu() {
   const has = hasSave() && S.played, M = $('menuUI'); let n = 0; const num = () => String(++n).padStart(2, '0');
   const mi = (k, l, s = '') => `<button class="mi" data-m="${k}"><span class="n">${num()}</span><span class="l">${l}</span>${s ? `<span class="s">${s}</span>` : '<span class="s"></span>'}</button>`;
   M.querySelector('.wrap').innerHTML = `<div class="mlogo"><span class="d">DREAM</span><span class="c">CITY</span><div class="ln">Otwarty świat · życie w mieście</div></div>
-    <div class="mlist">${has ? mi('cont', 'Kontynuuj', `Ostatni zapis · dzień ${S.day}`) : ''}${mi('new', 'Nowa gra', has ? 'Zacznij od zera z Kanciakiem wujka' : 'Przyjedź do miasta i zacznij od zera')}${mi('slots', 'Zapisy', '3 sloty + autozapis')}${mi('set', 'Ustawienia', 'Grafika, dźwięk, sterowanie')}${mi('help', 'Jak grać?', 'Poradnik krok po kroku')}${mi('log', 'Co nowego', 'Changelog · wersja ' + GAME_VER)}${mi('about', 'Twórcy', 'O grze')}</div>`;
+    <div class="mlist">${has ? mi('cont', 'Kontynuuj', `Ostatni zapis · dzień ${S.day}`) : ''}${mi('new', 'Nowa gra', has ? 'Zacznij od zera z Kanciakiem wujka' : 'Przyjedź do miasta i zacznij od zera')}${mi('slots', 'Zapisy', '3 sloty + autozapis')}${mi('look', 'Edytor postaci', 'Wygląd, ubrania, dodatki')}${mi('set', 'Ustawienia', 'Grafika, dźwięk, sterowanie')}${mi('help', 'Jak grać?', 'Poradnik krok po kroku')}${mi('log', 'Co nowego', 'Changelog · wersja ' + GAME_VER)}${mi('about', 'Twórcy', 'O grze')}</div>`;
   M.querySelector('.mprof').innerHTML = has ? `Profil<b>Poziom ${curLvl()}</b><b style="color:#ffb547">${fmtMoney(S.money)}</b>` : '';
   M.querySelector('.mprof').style.display = has ? '' : 'none';
   M.querySelector('.mfoot').innerHTML = `<span class="hint">${matchMedia('(pointer:coarse)').matches ? 'Dotknij, aby wybrać' : '<span class="k">↑↓</span>Wybierz &nbsp; <span class="k">Enter</span>Zatwierdź'}</span><span class="sp"></span><span class="st">${studioMark(22)}<span>GAMES</span></span><span>v${GAME_VER}</span>`;
@@ -6404,7 +6654,7 @@ function startPlay(fresh) {
   menuNav = null; $('menuUI').style.display = 'none'; $('ovUI').style.display = 'none'; $('hud').style.display = ''; $('ctl').style.display = ''; menuCam = null;
   car.g.visible = true; if (mode === 'foot') person.g.visible = true; document.body.classList.add('ingame');
   running = true; last = performance.now(); if (!S.radio?.userOff) radioStart(S.radio?.last ?? 0); renderStations(); S.played = true; save();
-  if (fresh) setTimeout(storyIntro, 600);
+  if (fresh) setTimeout(() => { let skip = false; try { skip = !!sessionStorage.getItem('tc.nocrt'); } catch (e) { } if (HUM.ready && !skip) crtOpen(true, storyIntro); else storyIntro(); }, 600);
 }
 function newGame() {
   if (hasSave() && S.played) return ovConfirm('Nowa gra', 'Obecny postęp przepadnie, chyba że zapiszesz go wcześniej w jednym z 3 slotów (Zapisy).', 'Zacznij od nowa', () => { try { localStorage.removeItem(SAVE_KEY); sessionStorage.setItem('tc.auto', 'new'); } catch (e) { } location.reload(); });
@@ -6458,7 +6708,7 @@ function pauseMenu() {
     <div class="mlist" style="max-width:420px">${mi('res', 'Wznów grę', 'Wracasz tam, gdzie skończyłeś')}${mi('save', 'Zapisz / wczytaj', '3 sloty zapisu')}${mi('set', 'Ustawienia', 'Grafika, dźwięk, sterowanie')}${mi('help', 'Jak grać?', 'Poradnik')}${mi('log', 'Co nowego', 'Changelog')}${typeof tReport === 'function' ? mi('rep', 'Zgłoś uwagę', 'Błąd, uwaga albo pomysł – ze zrzutem ekranu') : ''}${mi('menu', 'Menu główne', 'Postęp zapisze się automatycznie')}</div>`, 'pz');
   const resume = () => { running = true; last = performance.now(); $('ovUI').style.display = 'none'; $('ovUI').className = ''; menuNav = null; };
   $('ovX').onclick = resume;
-  const box = menuItems({ log: ovChangelog, rep: () => { resume(); setTimeout(() => tReport(), 60); }, res: resume, save: () => ovSlots(true), set: ovSettings, help: () => ovHelp(), menu: () => { savePos(); save(); try { sessionStorage.setItem('tc.auto', 'menu'); } catch (e) { } location.reload(); } }, $('ovUI'), 0.02);
+  const box = menuItems({ look: () => { resume(); setTimeout(() => crtOpen(false), 60); }, log: ovChangelog, rep: () => { resume(); setTimeout(() => tReport(), 60); }, res: resume, save: () => ovSlots(true), set: ovSettings, help: () => ovHelp(), menu: () => { savePos(); save(); try { sessionStorage.setItem('tc.auto', 'menu'); } catch (e) { } location.reload(); } }, $('ovUI'), 0.02);
   [...$('ovUI').querySelectorAll('.mi')].forEach((b, k) => { b.querySelector('.n').textContent = String(k + 1).padStart(2, '0'); b.id = { res: 'pRes', save: 'pSave', set: 'pSet', help: 'pHelp', menu: 'pMenu', log: 'pLog' }[b.dataset.m] || ''; });
   menuNav = () => ($('ovUI').style.display === 'block' && $('ovUI').classList.contains('pz')) ? box : null;
 }
@@ -6467,7 +6717,7 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && !document.querySel
 document.addEventListener('visibilitychange', () => { if (document.hidden && running && !cut) pauseMenu(); });
 
 // =================== WERSJA TESTOWA: zgłaszanie błędów i uwag ===================
-const TEST_VER = 'v12.6-test', TESTER_DEF = 'Michał';
+const TEST_VER = 'v12.7-test', TESTER_DEF = 'Michał';
 const FEEDBACK_HOOK = 'https://discord.com/api/webhooks/1581322021139259419/4NFwy1kmqJ-GPCOqThUkEZaDvCuQmgBu2AwnkhwmRWWHywhPtbY0MW0FRyu0dv_eJwIC'; // adres webhooka Discorda (kanał na zgłoszenia)
 const TQ_KEY = 'dreamtest.queue', TN_KEY = 'dreamtest.name';
 const testErrs = []; let autoSent = 0; const autoSeen = new Set();
@@ -6800,7 +7050,7 @@ function loop() {
   updNav(dt); updAuc(); updBet(dt); updCellar(dt); updHugo(dt); updBarman(dt); if (typeof updHustle === 'function') updHustle(dt);
   for (let g = 0; g < 2; g++) { const ls = lightState(g); TLM[g][0].emissiveIntensity = ls === 'r' ? 4 : 0.05; TLM[g][1].emissiveIntensity = ls === 'y' ? 4 : 0.05; TLM[g][2].emissiveIntensity = ls === 'g' ? 4 : 0.05; }
   for (const P of peds) if (P.danceT > 0) { P.danceT -= dt; animPerson(P.p, 0, dt, 'dance'); }
-  updCamera(dt); updCut(dt);
+  updCamera(dt); updCut(dt); humTick(dt); if (typeof crtTick === 'function') crtTick(dt);
   if (composer) composer.render(dt); else renderer.render(scene, camera);
   if (window._shotCb) { const f = window._shotCb; window._shotCb = null; f(renderer.domElement); }
   saveT += dt; if (saveT > 10) { saveT = 0; savePos(); save(); }
@@ -6830,7 +7080,7 @@ async function boot() {
   setLoad(1, 'Gotowe!'); $('startBtn').style.display = 'block'; $('ldbar').style.display = 'none';
 }
 $('startBtn').onclick = () => { audioInit(); try { applyVol(); } catch (e) { } try { const de = document.documentElement, rf = de.requestFullscreen || de.webkitRequestFullscreen; if (rf && !IN_CLAUDE && !navigator.standalone) { const r = rf.call(de, { navigationUI: 'hide' }); r && r.catch && r.catch(() => {}); } } catch (e) {} $('loading').style.display = 'none'; last = performance.now(); let auto = null; try { auto = sessionStorage.getItem('tc.auto'); sessionStorage.removeItem('tc.auto'); } catch (e) { } if (!S.showChat) $('chat').style.display = 'none'; if (auto === 'new') startPlay(true); else if (auto === 'load') startPlay(false); else if (auto === 'menu') showMenu(); else studioSplash(introStart); };
-window.__g = () => ({ casBar, casPerk, phoneGPS, openPanel, endEvent, HUGO, hugoTalk, get COINS() { return COINS; }, CEL, enterCellar, celPanel, celBuildVis, get celVis() { return celVis; }, cellarHourly, startTaxi, get taxi() { return taxi; }, get customer() { return customer; }, phoneBet, BK, bkGen, get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
+window.__g = () => ({ get person() { return person; }, casBar, casPerk, phoneGPS, openPanel, endEvent, HUGO, hugoTalk, get COINS() { return COINS; }, CEL, enterCellar, celPanel, celBuildVis, get celVis() { return celVis; }, cellarHourly, startTaxi, get taxi() { return taxi; }, get customer() { return customer; }, phoneBet, BK, bkGen, get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
 loop();
 boot().catch(e => { $('ldtxt').textContent = 'Błąd ładowania: ' + e.message; console.error(e); });
 
