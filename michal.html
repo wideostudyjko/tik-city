@@ -29,6 +29,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 input{font:16px Barlow,sans-serif;-webkit-user-select:text;user-select:text}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.pc #ctl{display:none!important}
 </style>
 </head>
 <body>
@@ -2251,7 +2252,7 @@ HUM.dbg = { humGeo, humBuild, humFace };
 // =================== KREATOR / EDYTOR POSTACI ===================
 const CRT = { on: false, yaw: 0, done: null, tab: 'cialo', drag: null };
 function crtOpen(first, done) {
-  if (!HUM.ready) { done?.(); return; }
+  if (!HUM.ready) { showAlert('🪞 EDYTOR NIEDOSTĘPNY', HUM.failed ? 'Nie wczytały się postacie 3D – na GitHubie musi być plik postacie/people.glb' : 'Postacie 3D jeszcze się wczytują – spróbuj za chwilę', 4500); done?.(); return; }
   CRT.on = true; CRT.first = first; CRT.done = done; CRT.yaw = 0; CRT.zoom = 0; humPlayerCfg(); if (mode === 'car') toggleCar?.();
   let el = $('crt'); if (!el) { el = document.createElement('div'); el.id = 'crt'; document.body.appendChild(el);
     const st = document.createElement('style'); st.textContent = `#crt{position:fixed;inset:0;z-index:58;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;font-family:Barlow,sans-serif;color:#fff}
@@ -6601,7 +6602,7 @@ function studioSplash(next) {
 }
 
 // =================== CHANGELOG ===================
-const GAME_VER = '12.7';
+const GAME_VER = '12.7.2';
 const CHANGELOG = [
   { v: '12.7', t: 'Nowi ludzie', e: '🧍', items: ['🧍 Wszyscy ludzie w mieście od nowa: 21 postaci 3D (10 kobiet, 11 mężczyzn) z prawdziwymi animacjami chodzenia, biegania i machania', '🪞 Edytor postaci znajdziesz w pauzie, w telefonie (folder „Dom i inne” → Wygląd) i w panelu postaci (zakładka Postać)', '🦵 Poprawka: postacie ruszają nogami przy chodzeniu i bieganiu (wcześniej się ślizgały)', '🎨 Przechodnie składają się z części (głowa, góra, dół, buty) w losowych kolorach – nikt nie wygląda tak samo', '👄 Usta, które ruszają się w rozmowach, i mruganie', '🪞 Kreator postaci przy nowej grze i Edytor postaci w pauzie: płeć, skóra, wzrost, twarz, włosy (też długie), usta, ubrania, kolory i dodatki', '💋 Hugo, barman i krupierzy w nowej odsłonie; goście kasyna siedzą na krzesłach', '🛍️ Kolory ubrań kupionych w sklepach przechodzą na nową postać'] },
   { v: '12.6', t: 'Bar i Stara Pralnia', e: '🍸', items: ['🌿 Piwniczka przeniesiona do nowego budynku: Stara Pralnia (🌿 na mapie, w GPS i zielone koło przy wejściu). Bez czynszu – stare piwniczki przeniesione automatycznie', '🍸 Bar w kasynie ożył: barman Zbyszek chodzi za barem, gada i sprzedaje', '🚬 Cygara (4 rodzaje) i drinki dają procent do wygranych przez określoną liczbę gier – nie są wieczne', '🍀 Złoty żeton (zwrot stawki po przegranej), 🔥 złota zapalniczka, ☕ espresso, 🍾 szampan dla sali i 🍪 ciastka dla Hugo', '🍾 Nowe, realistyczne butelki, lustro i podświetlane półki za barem', '🎰 Automaty: znaki nie zmieniają się już na końcu losowania i nie rozjeżdżają się na boki'] },
@@ -6649,12 +6650,14 @@ function showMenu() {
   M.querySelector('.mfoot').innerHTML = `<span class="hint">${matchMedia('(pointer:coarse)').matches ? 'Dotknij, aby wybrać' : '<span class="k">↑↓</span>Wybierz &nbsp; <span class="k">Enter</span>Zatwierdź'}</span><span class="sp"></span><span class="st">${studioMark(22)}<span>GAMES</span></span><span>v${GAME_VER}</span>`;
   M.style.display = 'block'; $('hud').style.display = 'none'; $('ctl').style.display = 'none';
   if (clSeen() !== GAME_VER) M.querySelector('.mi[data-m="log"] .l')?.insertAdjacentHTML('beforeend', '<span class="badgeN">NOWE</span>');
-  const box = menuItems({ log: ovChangelog, cont: () => startPlay(false), new: newGame, slots: () => ovSlots(false), help: () => ovHelp(), set: ovSettings, about: ovAbout }, M); menuNav = () => $('menuUI').style.display === 'block' && $('ovUI').style.display !== 'block' ? box : null; if (has && clSeen() !== GAME_VER) setTimeout(() => { if ($('menuUI').style.display === 'block' && $('ovUI').style.display !== 'block') ovChangelog(); }, 1800);
+  const box = menuItems({ look: () => { if (!hasSave()) return newGame(); startPlay(false); setTimeout(() => crtOpen(false), 400); }, log: ovChangelog, cont: () => startPlay(false), new: newGame, slots: () => ovSlots(false), help: () => ovHelp(), set: ovSettings, about: ovAbout }, M); menuNav = () => $('menuUI').style.display === 'block' && $('ovUI').style.display !== 'block' ? box : null; if (has && clSeen() !== GAME_VER) setTimeout(() => { if ($('menuUI').style.display === 'block' && $('ovUI').style.display !== 'block') ovChangelog(); }, 1800);
 }
+const IS_PC = (() => { try { return navigator.maxTouchPoints === 0 && !('ontouchstart' in window) && matchMedia('(pointer:fine)').matches; } catch (e) { return false; } })(); if (IS_PC) document.body.classList.add('pc');
 function startPlay(fresh) {
   menuNav = null; $('menuUI').style.display = 'none'; $('ovUI').style.display = 'none'; $('hud').style.display = ''; $('ctl').style.display = ''; menuCam = null;
   car.g.visible = true; if (mode === 'foot') person.g.visible = true; document.body.classList.add('ingame');
   running = true; last = performance.now(); if (!S.radio?.userOff) radioStart(S.radio?.last ?? 0); renderStations(); S.played = true; save();
+  if (IS_PC && !startPlay.hinted) { startPlay.hinted = true; setTimeout(() => showAlert('⌨️ STEROWANIE NA KOMPUTERZE', 'WASD/strzałki – ruch · Shift – bieg · F – wsiądź/wysiądź · E – akcja · Spacja – ręczny · H – klakson · C – kamera · M – mapa · P – telefon · T – radio · I – postać · Esc – pauza', 9000), 1500); }
   if (fresh) setTimeout(() => { let skip = false; try { skip = !!sessionStorage.getItem('tc.nocrt'); } catch (e) { } if (HUM.ready && !skip) crtOpen(true, storyIntro); else storyIntro(); }, 600);
 }
 function newGame() {
@@ -6706,7 +6709,7 @@ function pauseMenu() {
   if (!running) return; running = false; hornUp?.();
   const mi = (k, l, s) => `<button class="mi" data-m="${k}"><span class="n"></span><span class="l">${l}</span><span class="s">${s}</span></button>`;
   ov(`<div class="ph">Gra wstrzymana</div><div class="pt">PAUZA</div><div class="pinfo"><span>Gotówka<b>${fmtMoney(S.money)}</b></span><span>Poziom<b>${curLvl()}</b></span><span>Dzień<b>${S.day}</b></span></div>
-    <div class="mlist" style="max-width:420px">${mi('res', 'Wznów grę', 'Wracasz tam, gdzie skończyłeś')}${mi('save', 'Zapisz / wczytaj', '3 sloty zapisu')}${mi('set', 'Ustawienia', 'Grafika, dźwięk, sterowanie')}${mi('help', 'Jak grać?', 'Poradnik')}${mi('log', 'Co nowego', 'Changelog')}${typeof tReport === 'function' ? mi('rep', 'Zgłoś uwagę', 'Błąd, uwaga albo pomysł – ze zrzutem ekranu') : ''}${mi('menu', 'Menu główne', 'Postęp zapisze się automatycznie')}</div>`, 'pz');
+    <div class="mlist" style="max-width:420px">${mi('res', 'Wznów grę', 'Wracasz tam, gdzie skończyłeś')}${mi('save', 'Zapisz / wczytaj', '3 sloty zapisu')}${mi('look', 'Edytor postaci', 'Wygląd, ubrania, dodatki')}${mi('set', 'Ustawienia', 'Grafika, dźwięk, sterowanie')}${mi('help', 'Jak grać?', 'Poradnik')}${mi('log', 'Co nowego', 'Changelog')}${typeof tReport === 'function' ? mi('rep', 'Zgłoś uwagę', 'Błąd, uwaga albo pomysł – ze zrzutem ekranu') : ''}${mi('menu', 'Menu główne', 'Postęp zapisze się automatycznie')}</div>`, 'pz');
   const resume = () => { running = true; last = performance.now(); $('ovUI').style.display = 'none'; $('ovUI').className = ''; menuNav = null; };
   $('ovX').onclick = resume;
   const box = menuItems({ look: () => { resume(); setTimeout(() => crtOpen(false), 60); }, log: ovChangelog, rep: () => { resume(); setTimeout(() => tReport(), 60); }, res: resume, save: () => ovSlots(true), set: ovSettings, help: () => ovHelp(), menu: () => { savePos(); save(); try { sessionStorage.setItem('tc.auto', 'menu'); } catch (e) { } location.reload(); } }, $('ovUI'), 0.02);
@@ -6718,7 +6721,7 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && !document.querySel
 document.addEventListener('visibilitychange', () => { if (document.hidden && running && !cut) pauseMenu(); });
 
 // =================== WERSJA TESTOWA: zgłaszanie błędów i uwag ===================
-const TEST_VER = 'v12.7-test', TESTER_DEF = 'Michał';
+const TEST_VER = 'v12.7.2-test', TESTER_DEF = 'Michał';
 const FEEDBACK_HOOK = 'https://discord.com/api/webhooks/1581322021139259419/4NFwy1kmqJ-GPCOqThUkEZaDvCuQmgBu2AwnkhwmRWWHywhPtbY0MW0FRyu0dv_eJwIC'; // adres webhooka Discorda (kanał na zgłoszenia)
 const TQ_KEY = 'dreamtest.queue', TN_KEY = 'dreamtest.name';
 const testErrs = []; let autoSent = 0; const autoSeen = new Set();
@@ -6746,6 +6749,7 @@ function tInfo() {
   const pos = mode === 'car' ? car : foot;
   return { Tester: tName(), Wersja: TEST_VER, Urządzenie: dev.slice(0, 80), Przeglądarka: (ua.match(/(SamsungBrowser|Firefox|EdgA?|OPR|CriOS|Chrome|Version)\/[\d.]+/) || ['?'])[0].replace('Version', 'Safari'), Ekran: `${innerWidth}×${innerHeight} @${devicePixelRatio}x`, Grafika: QN, FPS: `${tFps.v} (min ${tFps.min === 999 ? '-' : tFps.min})`,
     Miejsce: `${mode === 'car' ? '🚗 ' + (car?.def?.name || 'auto') : '🚶 pieszo'}${interior ? ' · w środku' : ''} · x ${Math.round(pos?.x || 0)}, z ${Math.round(pos?.z || 0)}`, Gra: `poziom ${curLvl()} · ${fmtMoney(S.money)} · dzień ${S.day} · ${String(Math.floor(gameH)).padStart(2, '0')}:${String(Math.floor(gameH % 1 * 60)).padStart(2, '0')} · ${WNAME[S.weather] || ''}`,
+    GPU: (() => { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 120); } catch (e) { return '?'; } })(), Postacie3D: HUM?.ready ? 'tak (' + HUM.all.length + ')' : HUM?.failed ? 'nie – brak pliku' : 'ładują się',
     Misja: mission ? `${mission.def.title} (krok ${mission.i + 1})` : '—' };
 }
 // --- wysyłka (Discord webhook) + kolejka offline ---
