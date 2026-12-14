@@ -322,6 +322,7 @@ const setLoad = (p, t) => { $('ldfill').style.width = Math.round(p * 100) + '%';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // ---------- jakość ----------
+function safeCap(el, id) { try { el.setPointerCapture(id); } catch (e) { } }
 const isMobile = matchMedia('(pointer:coarse)').matches;
 const QL = {
   niska: { pr: 1, sh: 1024, post: false, fxaa: false, traffic: 10, peds: 16, mirror: false, rainN: 900 },
@@ -551,11 +552,11 @@ const input = { steer: 0, thr: 0, brk: 0, hb: 0, jx: 0, jy: 0, mx: 0, my: 0, key
 {
   const joy = $('joy'), knob = $('knob'); let jid = null, cx = 0, cy = 0; const R = 50;
   const mv = (x, y) => { let dx = x - cx, dy = y - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; input.jx = dx / R; input.jy = dy / R; };
-  joy.addEventListener('pointerdown', e => { e.preventDefault(); jid = e.pointerId; try { joy.setPointerCapture(jid); } catch (er) { } const r = joy.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; mv(e.clientX, e.clientY); audioInit(); });
+  joy.addEventListener('pointerdown', e => { e.preventDefault(); jid = e.pointerId; try { safeCap(joy, jid); } catch (er) { } const r = joy.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; mv(e.clientX, e.clientY); audioInit(); });
   joy.addEventListener('pointermove', e => { if (e.pointerId === jid) mv(e.clientX, e.clientY); });
   const jup = e => { if (e.pointerId !== jid) return; jid = null; knob.style.transform = ''; input.jx = input.jy = 0; };
   joy.addEventListener('pointerup', jup); joy.addEventListener('pointercancel', jup); joy.addEventListener('lostpointercapture', jup);
-  const hold = (id, key) => { const el = $(id); const on = e => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); input[key] = 1; el.classList.add('on'); audioInit(); }; const off = () => { input[key] = 0; el.classList.remove('on'); };
+  const hold = (id, key) => { const el = $(id); const on = e => { e.preventDefault(); safeCap(el, e.pointerId); input[key] = 1; el.classList.add('on'); audioInit(); }; const off = () => { input[key] = 0; el.classList.remove('on'); };
     el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off); };
   hold('gas', 'gasB'); hold('brk', 'brkB'); hold('hb', 'hbB');
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; input.keys[e.code] = 1; audioInit(); if (e.repeat) return; onKey(e.code); });
@@ -564,14 +565,14 @@ const input = { steer: 0, thr: 0, brk: 0, hb: 0, jx: 0, jy: 0, mx: 0, my: 0, key
 const camCtl = { yaw: 0, pitch: 0.18, lastTouch: -10 };
 {
   const el = renderer.domElement; let id = null, lx = 0, ly = 0;
-  el.addEventListener('pointerdown', e => { id = e.pointerId; lx = e.clientX; ly = e.clientY; el.setPointerCapture(id); audioInit(); });
+  el.addEventListener('pointerdown', e => { id = e.pointerId; lx = e.clientX; ly = e.clientY; safeCap(el, id); audioInit(); });
   el.addEventListener('pointermove', e => { if (e.pointerId !== id) return; camCtl.yaw -= (e.clientX - lx) * 0.008 * (S.camSens || 1); camCtl.pitch = clamp(camCtl.pitch + (e.clientY - ly) * 0.005, -0.3, 1.1); lx = e.clientX; ly = e.clientY; camCtl.lastTouch = performance.now() / 1000; });
   const up = e => { if (e.pointerId === id) id = null; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
 // PC: kamera myszką bez trzymania (blokada kursora po kliknięciu w grę, Esc zwalnia)
 {
   const el = renderer.domElement, pc = () => document.body.classList.contains('pc') && document.body.classList.contains('ingame');
-  el.addEventListener('click', () => { if (pc() && running && !document.pointerLockElement && !document.querySelector('.panel.open') && !(typeof CRT !== 'undefined' && CRT.on)) el.requestPointerLock?.(); });
+  el.addEventListener('click', () => { if (pc() && running && !document.pointerLockElement && !document.querySelector('.panel.open') && !(typeof CRT !== 'undefined' && CRT.on)) try { const pr = el.requestPointerLock?.(); pr?.catch?.(() => { }); } catch (e) { } });
   addEventListener('mousemove', e => { if (document.pointerLockElement !== el) return; camCtl.yaw -= e.movementX * 0.0045 * (S.camSens || 1); camCtl.pitch = clamp(camCtl.pitch + e.movementY * 0.003, -0.3, 1.1); camCtl.lastTouch = performance.now() / 1000; });
   setInterval(() => { if (document.pointerLockElement === el && (!running || document.querySelector('.panel.open') || (typeof cut !== 'undefined' && cut) || (typeof CRT !== 'undefined' && CRT.on) || $('shop')?.style.display === 'flex' || $('ovUI')?.style.display === 'flex')) document.exitPointerLock(); }, 200);
 }
@@ -1095,6 +1096,9 @@ const POI_SPEC = [
   { id: 'biz_kebab', name: 'Kebab U Szefa', type: 'biz', at: [-250, -250], fw: 13, fd: 12, h: 9, kind: 'plaster', color: 0xf2d6a6, sign: '#c45c00' },
   { id: 'biz_klub', name: 'Klub Neon', type: 'biz', at: [-60, -330], fw: 30, fd: 24, h: 14, kind: 'office', sign: '#9b00ff' },
   { id: 'silownia', name: 'Siłownia Mocarz', type: 'gym', at: [300, -130], fw: 24, fd: 18, h: 9, kind: 'ware', sign: '#d62828' },
+  { id: 'hala', name: 'Dream Arena', type: 'arena', at: [520, -120], alt: [[-480, 240], [420, 380], [-380, -520]], fw: 44, fd: 36, h: 16, kind: 'glass', sign: '#c1121f' },
+  { id: 'klubwalki', name: 'Klub Walki „Żelazo”', type: 'arena', at: [-260, 120], alt: [[180, -260], [-120, 300], [300, 60]], fw: 18, fd: 14, h: 7, kind: 'brick', sign: '#c1121f' },
+  { id: 'wiezienie', name: 'Zakład Karny', type: 'prison', at: [-640, 380], alt: [[640, 420], [-700, -460], [700, -500], [-200, 640]], fw: 36, fd: 26, h: 13, kind: 'ware', sign: '#3a3c40' },
   { id: 'gogo', name: 'Club Velvet', type: 'gogo', at: [330, 160], alt: [[-260, 300], [420, -120], [-120, -520], [160, 520]], fw: 26, fd: 20, h: 11, kind: 'ware', sign: '#ff2d95' },
   { id: 'pralnia', name: 'Stara Pralnia', type: 'place', at: [-470, -280], alt: [[-380, -420], [-300, 60], [-150, 250], [100, 420]], fw: 16, fd: 14, h: 8, kind: 'brick', sign: '#1f5a32' },
   { id: 'sklep4', name: 'Dinuś Market', type: 'food', menu: 'sklep', at: [-480, 270], fw: 12, fd: 11, h: 5, kind: 'office', sign: '#2a9d5c' },
@@ -1155,7 +1159,7 @@ function buildPOIs() {
     if (sp.type === 'service' || sp.type === 'tuning') { const [gx, gz] = toW(pl.cx, pl.cz, pl.a, 0, -sp.fd / 2 - 0.05); put(G.dark, boxG(10, 5.4, 0.2, gx, 2.7, gz, -pl.a), 0x202326); }
     const [sx, sz] = toW(pl.cx, pl.cz, pl.a, 0, -sp.fd / 2 - 0.12);
     if (sp.sign) bigSign(sp.name.toUpperCase(), sx, Math.min(sp.h - 1.5, sp.type === 'house' ? 3 : 6.5), sz, pl.face, sp.sign, Math.min(sp.fw * 0.85, 16));
-    const p = addPOI({ id: sp.id, name: sp.name, type: sp.type, menu: sp.menu, x: pl.front[0], z: pl.front[1], door: pl.door, interior: sp.interior, face: pl.face });
+    const p = addPOI({ id: sp.id, name: sp.name, type: sp.type, menu: sp.menu, x: pl.front[0], z: pl.front[1], door: pl.door, interior: sp.interior, face: pl.face, bx: pl.cx, bz: pl.cz, ba: pl.a, fw: sp.fw, fd: sp.fd });
     if (sp.type === 'house' || sp.type === 'biz') { p.sale = bigSign('NA SPRZEDAŻ', sx, 3.2, sz, pl.face, '#0a7d3b', 6); }
   }
   // willa nad jeziorem
@@ -1267,7 +1271,7 @@ function streetFurniture() {
     if (['old', 'bloki', 'sub', 'down', 'south'].includes(e.style) && e.type === 'street' && !e.closed && e.pts.length === 2) for (let s = e.a.r + 7; s < e.len - e.b.r - 7; s += 7.2) for (const side of [1, -1]) {
       if (srand() > 0.32) continue; const p = edgeAt(e, s), nx = -p.tz * side, nz = p.tx * side, off = e.w / 2 - 0.95;
       const x = p.x + nx * off, z = p.z + nz * off, h = Math.atan2(p.tx * side, p.tz * side);
-      if (!clearOf(x, z, e, 1.6) || Math.abs(z - riverZ(x)) < RIVER_HW + 3) continue; parked.push({ x, z, h, t: Math.floor(srand() * 7), col: srand() }); addOBB(x, z, 2.2, 0.88, Math.atan2(p.tz, p.tx), 'car');
+      if (!clearOf(x, z, e, 1.6) || Math.abs(z - riverZ(x)) < RIVER_HW + 3) continue; parked.push({ x, z, h, t: Math.floor(srand() * 7), col: srand() }); parked.at(-1).ob = addOBB(x, z, 2.2, 0.88, Math.atan2(p.tz, p.tx), 'car');
     }
   }
   // światła drogowe
@@ -1306,8 +1310,12 @@ function buildRoadMeshes() {
     if (e.bridge || e.type === 'highway') continue;
     const s0 = e.a.edges.length > 2 ? e.a.r + 0.5 : 0, s1 = e.len - (e.b.edges.length > 2 ? e.b.r + 0.5 : 0);
     if (s1 - s0 < 2) continue;
-    const sp = subPts(e, s0, s1);
-    for (const side of [1, -1]) { const o0 = side * e.w / 2, o1 = side * (e.w / 2 + 3.2); put(G.walk, ribbon(sp, Math.min(o0, o1), Math.max(o0, o1), 0.09, 3.2)); put(G.curb, wallStrip(sp, o0, 0.02, 0.1), 0xbdbab2); }
+    // chodnik tylko tam, gdzie nie leży na innej jezdni (skośne skrzyżowania)
+    for (const side of [1, -1]) { const o0 = side * e.w / 2, o1 = side * (e.w / 2 + 3.2), runs = []; let ra = null;
+      for (let sv = s0; sv <= s1 + 0.01; sv += 1.5) { const q = edgeAt(e, Math.min(sv, s1)); let ok = true; for (const off of [e.w / 2 + 0.4, e.w / 2 + 1.6, e.w / 2 + 2.9]) { const x = q.x - q.tz * side * off, z = q.z + q.tx * side * off, r = roadNear(x, z, [], e); if (r && r.d < r.e.w / 2 + 0.2) { ok = false; break; } }
+        if (ok && ra == null) ra = sv; if (!ok && ra != null) { runs.push([ra, sv - 1.5]); ra = null; } }
+      if (ra != null) runs.push([ra, s1]);
+      for (const [a0, b0] of runs) { if (b0 - a0 < 1.5) continue; const sp = subPts(e, a0, b0); put(G.walk, ribbon(sp, Math.min(o0, o1), Math.max(o0, o1), 0.09, 3.2)); put(G.curb, wallStrip(sp, o0, 0.02, 0.1), 0xbdbab2); } }
     // zebry
     if (e.type !== 'alley') for (const [n, s] of [[e.a, e.a.r + 2.5], [e.b, e.len - e.b.r - 2.5]]) if (n.edges.length >= 3 && !n.rondo && e.len > n.r * 2 + 10) {
       const p = edgeAt(e, s); for (let k = -e.w / 2 + 1; k < e.w / 2 - 0.5; k += 1.2) { const x = p.x - p.tz * k, z = p.z + p.tx * k; zebra.push(new THREE.PlaneGeometry(0.6, 3).rotateX(-Math.PI / 2).rotateY(-Math.atan2(p.tz, p.tx) + Math.PI / 2).translate(x, 0.072, z)); }
@@ -1324,8 +1332,11 @@ function buildRoadMeshes() {
     }
     if (n.edges.length < 2) continue;
     if (n.edges.filter(e => !e.closed).length < 2) { put(G.walk, new THREE.CircleGeometry(n.r + 3.2, 24).rotateX(-Math.PI / 2).translate(n.x, 0.086, n.z)); continue; }
-    put(G.asph, new THREE.CircleGeometry(n.r + 0.4, 24).rotateX(-Math.PI / 2).translate(n.x, 0.064, n.z));
-    if (n.edges.length >= 3 && n.edges[0].type !== 'highway') put(G.walk, new THREE.RingGeometry(n.r + 0.4, n.r + 3.2, 24).rotateX(-Math.PI / 2).translate(n.x, 0.088, n.z));
+    { put(G.asph, new THREE.CircleGeometry(n.r + 0.4, 32).rotateX(-Math.PI / 2).translate(n.x, 0.064, n.z)); }
+    if (n.edges.length >= 3 && n.edges[0].type !== 'highway') { // chodnik wokół skrzyżowania z przerwami na wjazdy
+      const ang = n.edges.map(e => { const q = e.a === n ? e.pts[1] : e.pts[e.pts.length - 2]; return { a: Math.atan2(-(q[1] - n.z), q[0] - n.x), w: e.w }; }).sort((p, q) => p.a - q.a);
+      for (const [r0, r1] of [[n.r + 0.4, n.r + 1.8], [n.r + 1.8, n.r + 3.2]]) for (let i = 0; i < ang.length; i++) { const A = ang[i], B = ang[(i + 1) % ang.length], hA = Math.asin(Math.min(0.99, (A.w / 2 + 0.1) / r0)), hB = Math.asin(Math.min(0.99, (B.w / 2 + 0.1) / r0));
+        let st = A.a + hA, en = B.a - hB; if (i === ang.length - 1) en += Math.PI * 2; if (en - st > 0.02) put(G.walk, new THREE.RingGeometry(r0, r1, Math.max(3, Math.ceil((en - st) * 8)), 1, st, en - st).rotateX(-Math.PI / 2).translate(n.x, 0.088, n.z)); } }
   }
 }
 function buildRiver() {
@@ -1456,7 +1467,7 @@ function buildInstanced() {
   inst(new THREE.ConeGeometry(0.22, 0.7, 10).translate(0, 0.35, 0), std({ color: 0xff6a00 }), props.cone, o => at(o.x, 0, o.z));
   // zaparkowane auta (modele lite, instancje)
   const byT = {}; for (const p of parked) (byT[p.t] ||= []).push(p);
-  for (const t in byT) { const def = CARS[+t]; const geo = carLiteGeo(def, 0xffffff); const m = inst(geo, M.vc, byT[t], p => at(p.x, 0.03, p.z, p.h)); byT[t].forEach((p, i) => { col.set(TCOL[Math.floor(p.col * TCOL.length)]); m.setColorAt(i, col); }); }
+  for (const t in byT) { const def = CARS[+t]; const geo = carLiteGeo(def, 0xffffff); const m = inst(geo, M.vc, byT[t], p => at(p.x, 0.03, p.z, p.h)); byT[t].forEach((p, i) => { col.set(TCOL[Math.floor(p.col * TCOL.length)]); m.setColorAt(i, col); p.im = m; p.ii = i; }); }
   // tabliczki
   for (const s of signs) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.6), new THREE.MeshStandardMaterial({ map: textTex([s.text, 'Gra będzie rozbudowywana'], { bg: '#f2b705', fg: '#111', border: '#111', fs: 50, fs2: 26 }), side: THREE.DoubleSide, roughness: 0.6 })); m.position.set(s.x, 2.6, s.z); m.rotation.y = s.ry; scene.add(m); }
 }
@@ -1472,8 +1483,8 @@ function finishWorld() {
 }
 // znaczniki POI
 const poiMarks = [];
-const POIC = { gogo: '#ff2d95', gas: '#2fd27a', service: '#2f7bff', salon: '#ffc531', tuning: '#b14cff', clothes: '#ff4fa3', acc: '#ffd166', pets: '#46e0c8', house: '#8fe36a', food: '#ff8c42', furniture: '#4cc9f0', courier: '#ff7a00', gym: '#ff4d4d', casino: '#ffd700', garage: '#9aa3ad', biz: '#00e5a0', place: '#ffffff' };
-const POIL = { gogo: 'G', gas: 'P', service: 'S', salon: 'A', tuning: 'T', clothes: 'C', acc: 'Z', pets: 'Z', house: 'D', food: 'J', furniture: 'M', courier: 'K', place: '•' };
+const POIC = { arena: '#c1121f', prison: '#8a8f98', gogo: '#ff2d95', gas: '#2fd27a', service: '#2f7bff', salon: '#ffc531', tuning: '#b14cff', clothes: '#ff4fa3', acc: '#ffd166', pets: '#46e0c8', house: '#8fe36a', food: '#ff8c42', furniture: '#4cc9f0', courier: '#ff7a00', gym: '#ff4d4d', casino: '#ffd700', garage: '#9aa3ad', biz: '#00e5a0', place: '#ffffff' };
+const POIL = { arena: 'F', prison: 'W', gogo: 'G', gas: 'P', service: 'S', salon: 'A', tuning: 'T', clothes: 'C', acc: 'Z', pets: 'Z', house: 'D', food: 'J', furniture: 'M', courier: 'K', place: '•' };
 function buildPOIMarks() {
   for (const p of POIS) {
     if (p.type === 'place' && !p.interior) continue;
@@ -1943,7 +1954,7 @@ function placeTraffic(T, nearX, nearZ, minD = 0, maxD = 1e9) {
 function spawnTraffic(n) {
   const defs = CARS.filter(c => !c.bike && c.price < 300000 && c.id !== 'truck');
   for (let k = 0; k < n; k++) {
-    const def = defs[Math.floor(Math.random() * defs.length)], c = makeLiteCar(def, pick(TCOL)); scene.add(c.g);
+    const def = defs[Math.floor(Math.random() * defs.length)], col0 = pick(TCOL), c = makeLiteCar(def, col0); c.def = def; c.col0 = col0; scene.add(c.g);
     const T = { c, outer: Math.random() < 0.5, v: 0, wait: 0, turn: null }; placeTraffic(T, 0, -100, 0, 500); traffic.push(T);
   }
 }
@@ -2021,12 +2032,16 @@ function spawnPeds(n) { for (let k = 0; k < n; k++) { const p = makePed(); scene
 function updPeds(dt, px, pz, danger) {
   for (const P of peds) {
     const d = Math.hypot(P.x - px, P.z - pz);
-    if (d > 240 && !P.event) { placePed(P, px, pz, 60, 200); continue; }
+    if (d > 240 && !P.event) { P.cross = null; placePed(P, px, pz, 60, 200); continue; }
     if (P.event) { if (P.eventUpd) P.eventUpd(P, dt); P.p.g.visible = true; continue; }
+    if (P.cross && !P.hit) { const C = P.cross, vis2 = d < 150; P.p.g.visible = vis2; // przejście przez jezdnię: czeka na światłach, potem idzie po pasach
+      if (C.wait > 0) { C.wait -= dt; if (C.light && lightState(C.grp) !== 'r') C.wait = Math.max(C.wait, 0.25); P.x = C.x0; P.z = C.z0; if (vis2) { P.p.g.position.set(C.x0, 0.09, C.z0); P.p.g.rotation.y = Math.atan2(C.x1 - C.x0, C.z1 - C.z0); animPerson(P.p, 0, dt); } continue; }
+      C.t = Math.min(1, C.t + dt * P.v * 1.15 / C.L); P.x = lerp(C.x0, C.x1, C.t); P.z = lerp(C.z0, C.z1, C.t); if (vis2) { P.p.g.position.set(P.x, 0.09, P.z); P.p.g.rotation.y = Math.atan2(C.x1 - C.x0, C.z1 - C.z0); animPerson(P.p, P.v * 1.15, dt); } if (C.t >= 1) P.cross = null; continue; }
     P.s += P.v * P.dir * dt;
     const e = P.e; if (P.s < e.a.r + 1 || P.s > e.len - e.b.r - 1) {
       const node = P.s < e.a.r + 1 ? e.a : e.b; const opts = node.edges.filter(x => x !== e && x.type !== 'highway' && !x.bridge && !x.closed && x.style);
-      if (opts.length) { const ne = pick(opts); P.e = ne; if (ne.a === node) { P.s = ne.a.r + 1.2; P.dir = 1; } else { P.s = ne.len - ne.b.r - 1.2; P.dir = -1; } } else P.dir *= -1;
+      if (opts.length) { const o = pedXY(P), oe = e, ne = pick(opts); P.e = ne; if (ne.a === node) { P.s = ne.a.r + 1.2; P.dir = 1; } else { P.s = ne.len - ne.b.r - 1.2; P.dir = -1; }
+        const n2 = pedXY(P), L = Math.hypot(n2.x - o.x, n2.z - o.z); if (L > 2.5 && L < 60) { const grp = oe.a === node ? oe.grpA : oe.grpB; P.cross = { x0: o.x, z0: o.z, x1: n2.x, z1: n2.z, L, t: 0, wait: node.light ? rand(0.5, 2) : rand(0.4, 1.2), light: !!node.light, grp: grp ?? 0 }; } } else P.dir *= -1;
     }
     if (P.hit) { pedHitUpd(P, dt, d); continue; }
     const p = pedXY(P); P.ox ??= 0; P.oz ??= 0;
@@ -2409,7 +2424,7 @@ const MAPPX = 1000, MS = MAPPX / (BOUND * 2), w2m = v => (v + BOUND) * MS;
 const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = MAPPX;
 
 // ikony na mapie: emoji w kolorowym kółku, cache per (ikona,kolor)
-const POI_ICON = { gogo: '💃', pralnia: '🌿', salon: '🚗', mall: '🛍️', bank: '🏦', police: '🚓', szpital: '🏥', burger: '🍔', sklep1: '🛒', sklep2: '🛒', sklep3: '🛒', sklep4: '🛒', kino: '🎬', penthouse: '🏠', hotel: '🏨', ratusz: '🏛️', pierogarnia: '🥟', jubiler: '💎', kawalerka: '🏠', kebab: '🥙', biblio: '📚', akcesoria: '⌚', pets: '🐾', blok: '🏠', szkola: '🏫', dworzec: '🚉', srv1: '🔧', srv2: '🔧', gas1: '⛽', gas2: '⛽', gas3: '⛽', sortownia: '📦', magazyn: '🔨', dziupla: '🔩', tune: '🏁', meblex: '🛋️', fabryka: '🏭', dom: '🏠', kasyno: '🎰', garaze: '🅿️', biz_myjnia: '🧽', biz_kebab: '🥙', biz_klub: '💿', silownia: '🏋️', kosciol: '⛪', willa: '🏠', plaza: '🏖️', park: '🌳', stadion: '🏟️', aukcje: '🔨' };
+const POI_ICON = { wiezienie: '🔒', hala: '🏟️', klubwalki: '🥊', gogo: '💃', pralnia: '🌿', salon: '🚗', mall: '🛍️', bank: '🏦', police: '🚓', szpital: '🏥', burger: '🍔', sklep1: '🛒', sklep2: '🛒', sklep3: '🛒', sklep4: '🛒', kino: '🎬', penthouse: '🏠', hotel: '🏨', ratusz: '🏛️', pierogarnia: '🥟', jubiler: '💎', kawalerka: '🏠', kebab: '🥙', biblio: '📚', akcesoria: '⌚', pets: '🐾', blok: '🏠', szkola: '🏫', dworzec: '🚉', srv1: '🔧', srv2: '🔧', gas1: '⛽', gas2: '⛽', gas3: '⛽', sortownia: '📦', magazyn: '🔨', dziupla: '🔩', tune: '🏁', meblex: '🛋️', fabryka: '🏭', dom: '🏠', kasyno: '🎰', garaze: '🅿️', biz_myjnia: '🧽', biz_kebab: '🥙', biz_klub: '💿', silownia: '🏋️', kosciol: '⛪', willa: '🏠', plaza: '🏖️', park: '🌳', stadion: '🏟️', aukcje: '🔨' };
 const ICON_C = {};
 function iconCanvas(em, col, ring = '#fff') {
   const k = em + col + ring; if (ICON_C[k]) return ICON_C[k];
@@ -2468,7 +2483,7 @@ function drawRoute(g, sc, lw) {
   g.setLineDash([lw * 1.2, lw * 2.6]); g.lineDashOffset = -performance.now() / 40; path(); g.strokeStyle = '#ffffffcc'; g.lineWidth = lw * 0.3; g.stroke(); g.setLineDash([]); }
 { const cvs = $('bigmap'), pts = new Map(); let moved = false, pinch0 = 0, z0 = 1;
   const toMap = (cx, cy) => { const r = cvs.getBoundingClientRect(), sx = (cx - r.left) / r.width * MAPPX, sy = (cy - r.top) / r.height * MAPPX; return [BMV.cx + (sx - MAPPX / 2) / BMV.z, BMV.cy + (sy - MAPPX / 2) / BMV.z]; };
-  cvs.addEventListener('pointerdown', e => { cvs.setPointerCapture?.(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = BMV.z; } });
+  cvs.addEventListener('pointerdown', e => { safeCap(cvs, e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = BMV.z; } });
   cvs.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const pr = pts.get(e.pointerId), r = cvs.getBoundingClientRect(), k = MAPPX / r.width; pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) BMV.z = z0 * d / pinch0; moved = true; BMV.follow = false; bmClamp(); drawBigMap(); return; }
     const dx = e.clientX - pr[0], dy = e.clientY - pr[1]; if (Math.abs(dx) + Math.abs(dy) > 2) moved = true; BMV.cx -= dx * k / BMV.z; BMV.cy -= dy * k / BMV.z; BMV.follow = false; bmClamp(); drawBigMap(); });
@@ -2526,7 +2541,7 @@ function showChoice(title, text, opts) {
 
 // =================== PANELE ===================
 function openPanel(id) { closePanels(); $(id).classList.add('open'); if (id === 'tablet') radioUI(); if (id === 'phone') { $('phDim').classList.add('on'); if (!$('phBody').innerHTML) phoneHome(true); } if (id === 'mapPanel') drawBigMap(); if (id === 'tablet') { $('ytBox').classList.remove('mini'); renderStations(); } }
-function closePanels() { document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open')); $('shop')?.classList.remove('cas'); $('phDim')?.classList.remove('on'); if (typeof charClose === 'function') charClose(); if (musicSrc === 'yt') $('ytBox').classList.add('mini'); }
+function closePanels() { SHOP_P = null; document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open')); $('shop')?.classList.remove('cas'); $('phDim')?.classList.remove('on'); if (typeof charClose === 'function') charClose(); if (musicSrc === 'yt') $('ytBox').classList.add('mini'); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closePanels);
 $('bMap').onclick = () => openPanel('mapPanel'); $('bTab').onclick = () => openPanel('tablet'); $('bPhone').onclick = () => { phoneHome(true); openPanel('phone'); }; $('bHorn').onclick = () => { audioInit(); hornBeep(0.5); };
 $('bExit').onclick = () => toggleCar(); $('exitP').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); toggleCar(); }); $('bCam').onclick = () => toggleCam();
@@ -2543,8 +2558,11 @@ const fuelPrice = id => S.fuelP[id] || 6.49;
 const tankCap = () => 60 + ((S.cars[S.car] && S.cars[S.car].tank) || 0) * 30;
 
 // =================== SKLEPY ===================
+let SHOP_P = null;
 function openShop(p) {
-  ({ gas: shopGas, service: shopService, salon: shopSalon, tuning: shopTuning, clothes: () => shopClothes('top'), acc: () => shopAcc('watch'), pets: shopPets, house: () => shopHouse(p), food: () => shopFood(p.menu, p.name), furniture: () => shopFurn(), courier: () => courierOpen(), gym: shopGym, casino: p2 => goIn('🎰', 'Kasyno Royal', () => enterCasino(p2)), gogo: p2 => goIn('💃', 'Club Velvet', () => enterGogo(p2)), garage: shopGarage, biz: shopBiz })[p.type]?.(p);
+  if (['casino', 'gogo'].includes(p.type) && mode === 'car') return toast('Najpierw wysiądź z auta (F)');
+  SHOP_P = interior ? null : p;
+  ({ gas: shopGas, service: shopService, salon: shopSalon, tuning: shopTuning, clothes: () => shopClothes('top'), acc: () => shopAcc('watch'), pets: shopPets, house: () => shopHouse(p), food: () => shopFood(p.menu, p.name), furniture: () => shopFurn(), courier: () => courierOpen(), gym: shopGym, casino: p2 => goIn('🎰', 'Kasyno Royal', () => enterCasino(p2)), gogo: p2 => goIn('💃', 'Club Velvet', () => enterGogo(p2)), arena: p2 => fcEnter(p2), prison: () => toast('🔒 Zakład Karny „Dream”. Lepiej tu nie trafiać…'), garage: shopGarage, biz: shopBiz })[p.type]?.(p);
 }
 function shopGas(p) {
   const pr = fuelPrice(p.id), need = tankCap() - S.fuel, cost = Math.ceil(need * pr);
@@ -2642,8 +2660,8 @@ function shopHouse(p) {
 function markHouses() { for (const p of POIS) if (p.sale) p.sale.visible = !S.houses.includes(p.id); }
 
 // =================== TELEFON ===================
-const PH_APPS = { 'Wygląd': ['#ff6ad5', '💇', () => { closePanels(); setTimeout(() => crtOpen(false), 50); }], Zlecenia: ['#f5a623', '📋', () => phoneMissions()], Taxi: ['#f2c94c', '🚕', () => phoneTaxi()], Kurier: ['#ff8a3d', '📦', () => phoneCourier()], GPS: ['#27ae60', '🧭', () => phoneGPS()], 'Garaż': ['#2f80ed', '🚗', () => phoneGarage()], Plecak: ['#e67e22', '🎒', () => phoneBag()], Paliwo: ['#2ecc71', '⛽', () => phoneFuel()], Laweta: ['#eb5757', '🚚', () => phoneTow()], Dom: ['#6fcf97', '🏠', () => phoneHomeApp()], Statystyki: ['#9b51e0', '📊', () => phoneStats()], Ustawienia: ['#8e95a3', '⚙️', () => phoneSettings()], Krypto: ['#f7931a', '📈', () => phoneCrypto()], Ja: ['#7c5cff', '💪', () => phoneMe()], Gry: ['#00a8e8', '🎮', () => phoneGames()], Napady: ['#c0392b', '🦹', () => phoneHeists()], 'Czarny rynek': ['#2d3139', '🕶️', () => phoneBlack()], Plantacja: ['#2f9e55', '🌿', () => phoneGrow()], Warsztat: ['#5c636e', '🔩', () => phoneArms()], Biznesy: ['#11998e', '💼', () => phoneBiz()], Poczta: ['#3b82f6', '✉️', () => phoneMail()], Finanse: ['#34495e', '🏛️', () => phoneFin()], Turnieje: ['#8e0e2f', '🏆', () => phoneTour()], 'Nieruchomości': ['#3d7a4a', '🏘️', () => phoneRE()], 'Eksport aut': ['#1f5fd1', '🚢', () => phoneExport()], 'Side Hustle': ['#7c3aed', '💡', () => phoneHustle()], 'Wojny magazynów': ['#b45309', '🔨', () => phoneAuctionInfo()], 'DreamBet': ['#0b8f55', '⚽', () => phoneBet()] };
-const PH_FOLD = [['Praca', ['Zlecenia', 'Side Hustle', 'Taxi', 'Kurier', 'Biznesy']], ['Pojazdy', ['Garaż', 'Paliwo', 'Laweta', 'Eksport aut']], ['Pieniądze', ['Krypto', 'Finanse', 'Nieruchomości', 'Poczta']], ['Półświatek', ['Napady', 'Czarny rynek', 'Plantacja', 'Warsztat']], ['Rozrywka', ['DreamBet', 'Gry', 'Turnieje']], ['Dom i inne', ['Wygląd', 'Dom', 'Wojny magazynów', 'Ustawienia']]];
+const PH_APPS = { Kariera: ['#c1121f', '🥊', () => phoneFight()], 'Wygląd': ['#ff6ad5', '💇', () => { closePanels(); setTimeout(() => crtOpen(false), 50); }], Zlecenia: ['#f5a623', '📋', () => phoneMissions()], Taxi: ['#f2c94c', '🚕', () => phoneTaxi()], Kurier: ['#ff8a3d', '📦', () => phoneCourier()], GPS: ['#27ae60', '🧭', () => phoneGPS()], 'Garaż': ['#2f80ed', '🚗', () => phoneGarage()], Plecak: ['#e67e22', '🎒', () => phoneBag()], Paliwo: ['#2ecc71', '⛽', () => phoneFuel()], Laweta: ['#eb5757', '🚚', () => phoneTow()], Dom: ['#6fcf97', '🏠', () => phoneHomeApp()], Statystyki: ['#9b51e0', '📊', () => phoneStats()], Ustawienia: ['#8e95a3', '⚙️', () => phoneSettings()], Krypto: ['#f7931a', '📈', () => phoneCrypto()], Ja: ['#7c5cff', '💪', () => phoneMe()], Gry: ['#00a8e8', '🎮', () => phoneGames()], Napady: ['#c0392b', '🦹', () => phoneHeists()], 'Czarny rynek': ['#2d3139', '🕶️', () => phoneBlack()], Plantacja: ['#2f9e55', '🌿', () => phoneGrow()], Warsztat: ['#5c636e', '🔩', () => phoneArms()], Biznesy: ['#11998e', '💼', () => phoneBiz()], Poczta: ['#3b82f6', '✉️', () => phoneMail()], Finanse: ['#34495e', '🏛️', () => phoneFin()], Turnieje: ['#8e0e2f', '🏆', () => phoneTour()], 'Nieruchomości': ['#3d7a4a', '🏘️', () => phoneRE()], 'Eksport aut': ['#1f5fd1', '🚢', () => phoneExport()], 'Side Hustle': ['#7c3aed', '💡', () => phoneHustle()], 'Wojny magazynów': ['#b45309', '🔨', () => phoneAuctionInfo()], 'DreamBet': ['#0b8f55', '⚽', () => phoneBet()] };
+const PH_FOLD = [['Praca', ['Kariera', 'Zlecenia', 'Side Hustle', 'Taxi', 'Kurier', 'Biznesy']], ['Pojazdy', ['Garaż', 'Paliwo', 'Laweta', 'Eksport aut']], ['Pieniądze', ['Krypto', 'Finanse', 'Nieruchomości', 'Poczta']], ['Półświatek', ['Napady', 'Czarny rynek', 'Plantacja', 'Warsztat']], ['Rozrywka', ['DreamBet', 'Gry', 'Turnieje']], ['Dom i inne', ['Wygląd', 'Dom', 'Wojny magazynów', 'Ustawienia']]];
 const PH_DOCK = ['Zlecenia', 'GPS', 'Poczta', 'Garaż'];
 let phFold = null;
 const phBadge = n => n === 'Poczta' ? unreadMail() : n === 'Krypto' ? Math.min(cryUnread || 0, 99) : n === 'Side Hustle' ? (S.hus?.ev?.length || 0) : n === 'DreamBet' ? (S.bk?.promo?.day !== S.day ? 1 : 0) : 0;
@@ -2674,7 +2692,8 @@ function phoneTaxi() {
   bindBack(); if ($('txOn')) $('txOn').onclick = () => { if (mode !== 'car') return toast('Wsiądź do auta'); if (mission) return toast('Najpierw skończ misję'); startTaxi(); closePanels(); }; if ($('txOff')) $('txOff').onclick = () => { stopTaxi(); phoneTaxi(); };
 }
 function phoneGPS() {
-  const groups = { Sklepy: ['clothes', 'acc', 'furniture', 'pets', 'salon', 'tuning'], Jedzenie: ['food'], Auto: ['gas', 'service'], Domy: ['house'], Praca: ['courier', 'gym', 'biz', 'casino', 'garage'], Miejsca: ['place'] };
+  const groups = { Sklepy: ['clothes', 'acc', 'furniture', 'pets', 'salon', 'tuning'], Jedzenie: ['food'], Auto: ['gas', 'service'], Domy: ['house'], Rozrywka: ['casino', 'gogo', 'arena'], Praca: ['courier', 'gym', 'biz', 'garage'], Miejsca: ['place', 'prison', 'street', 'alley'] };
+  const known = new Set(Object.values(groups).flat()), rest = [...new Set(POIS.map(p => p.type).filter(t => !known.has(t)))]; if (rest.length) groups.Inne = rest;
   $('phBody').innerHTML = `${back}<h2>GPS</h2>${gps ? '<button class="btn r" id="gOff">Wyłącz nawigację</button>' : ''}${typeof celLoc === 'function' && celLoc() ? '<h3>Moje miejsca</h3><div class="list"><button class="it" id="gCel"><span><span class="n">Piwniczka</span><br><span class="d">' + Math.round(Math.hypot(celLoc().x - px(), celLoc().z - pz())) + ' m</span></span><span class="p" style="font-size:20px">🌿</span></button></div>' : ''}${Object.entries(groups).map(([n, types]) => `<h3>${n}</h3><div class="list">${POIS.filter(p => types.includes(p.type)).map(p => `<button class="it" data-g="${POIS.indexOf(p)}"><span><span class="n">${esc(p.name)}</span><br><span class="d">${Math.round(Math.hypot(p.x - px(), p.z - pz()))} m</span></span><span class="p" style="font-size:20px">${POI_ICON[p.id] || (p.type === 'house' ? '🏠' : '📍')}</span></button>`).join('')}</div>`).join('')}`;
   bindBack(); if ($('gOff')) $('gOff').onclick = () => { setGPS(null); phoneGPS(); }; if ($('gCel')) $('gCel').onclick = celGPS;
   $('phBody').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const p = POIS[+b.dataset.g]; setGPS({ x: p.x, z: p.z, name: p.name }); closePanels(); });
@@ -2805,7 +2824,7 @@ function updPylons() { for (const p of POIS) if (p.pylon) { p.pylon.material.map
 let lastHour = Math.floor(gameH);
 function hourTick() {
   const h = Math.floor(gameH); if (h === lastHour) return; lastHour = h;
-  if (h === 0) S.day++;
+  if (h === 0) { S.day++; fcDay(); }
   const shock = Math.random() < 0.06 ? rand(-0.5, 0.6) : 0;
   for (const id in S.fuelP) S.fuelP[id] = +clamp(S.fuelP[id] + rand(-0.12, 0.12) + shock, 5.29, 8.49).toFixed(2);
   if (shock > 0.3) showAlert('PALIWO DROŻEJE!', 'Sprawdź ceny w telefonie (Paliwo)'); if (shock < -0.3) showAlert('PALIWO TANIEJE!', 'Dobry moment na tankowanie');
@@ -3020,11 +3039,11 @@ function buildRoom(key, w, d, style) {
   if (ROOMS[key]) return ROOMS[key];
   const x0 = 3200 + (roomN % 5) * 120, z0 = 3200 + Math.floor(roomN / 5) * 120; roomN++;
   const g = new THREE.Group(); g.position.set(x0, 0, z0); scene.add(g); g.visible = false;
-  const H = style === 'magazyn' ? 7 : style === 'ratusz' ? 6 : style === 'casino' ? 4.5 : style === 'gogo' ? 4.4 : style === 'cellar' ? 2.8 : 3;
+  const H = style === 'magazyn' ? 7 : style === 'ratusz' ? 6 : style === 'casino' ? 4.5 : style === 'gogo' ? 4.4 : style === 'arena' ? 9 : style === 'fightgym' ? 4.2 : style === 'cellar' ? 2.8 : 3;
   const floorM = style === 'magazyn' || style === 'cellar' ? std({ color: style === 'cellar' ? 0x5f5d58 : 0x8d8a84, roughness: 0.95 }) : style === 'jubiler' || style === 'ratusz' ? std({ color: 0xe8e4dc, roughness: 0.15, metalness: 0.05 }) : std({ map: T.wood.t, normalMap: T.wood.n, roughness: 0.55 });
   if (floorM.map) { floorM.map = floorM.map.clone(); floorM.map.repeat.set(w / 4, d / 4); floorM.map.needsUpdate = true; }
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorM); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.01; fl.receiveShadow = true; g.add(fl);
-  const wc = { gogo: 0x140a20, cellar: 0x8a8781, casino: 0x3a0a12, house: 0xf1ece2, magazyn: 0xa7a8a3, jubiler: 0x1f2a3a, ratusz: 0xf2e6c9, mieszkanie: 0xd9e4d2 }[style] || 0xf1ece2;
+  const wc = { prison: 0xb9c2b4, arena: 0x15171c, fightgym: 0x2a2d33, gogo: 0x140a20, cellar: 0x8a8781, casino: 0x3a0a12, house: 0xf1ece2, magazyn: 0xa7a8a3, jubiler: 0x1f2a3a, ratusz: 0xf2e6c9, mieszkanie: 0xd9e4d2 }[style] || 0xf1ece2;
   for (const [ww, x, z, ry] of [[w, 0, -d / 2, 0], [w, 0, d / 2, Math.PI], [d, -w / 2, 0, Math.PI / 2], [d, w / 2, 0, -Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(ww, H), wallMat(wc)); m.position.set(x, H / 2, z); m.rotation.y = ry; g.add(m); const sk = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.12, 0.03), std({ color: 0xffffff })); sk.position.set(x, 0.06, z); sk.rotation.y = ry; sk.translateZ(0.015); g.add(sk); }
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), wallMat(0xf8f8f6)); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; g.add(ceil);
   for (let k = -1; k <= 1; k += 2) { const lp = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.4), std({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.9 })); lp.position.set(k * w / 4, H - 0.03, 0); g.add(lp); }
@@ -3032,7 +3051,7 @@ function buildRoom(key, w, d, style) {
   // okna z widokiem na miasto
   const [vc, vg] = cv(512, 256); const grd = vg.createLinearGradient(0, 0, 0, 256); grd.addColorStop(0, '#7fb3e0'); grd.addColorStop(0.7, '#d9ecf7'); grd.addColorStop(1, '#9aa58f'); vg.fillStyle = grd; vg.fillRect(0, 0, 512, 256); for (let i = 0; i < 26; i++) { vg.fillStyle = `rgb(${90 + Math.random() * 60},${100 + Math.random() * 60},${120 + Math.random() * 50})`; const bw = rand(18, 40), bh = rand(40, 160); vg.fillRect(i * 20 - 10, 256 - bh, bw, bh); }
   const viewT = new THREE.CanvasTexture(vc); viewT.colorSpace = THREE.SRGBColorSpace;
-  if (style !== 'magazyn' && style !== 'casino' && style !== 'cellar' && style !== 'gogo') for (let k = -1; k <= 1; k += 2) { const win = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.3), new THREE.MeshBasicMaterial({ map: viewT, toneMapped: false })); win.position.set(k * w / 4, 1.6, -d / 2 + 0.02); g.add(win); const fr = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.45, 0.03), std({ color: 0xffffff })); fr.position.set(k * w / 4, 1.6, -d / 2 + 0.005); g.add(fr); }
+  if (!['magazyn', 'casino', 'cellar', 'gogo', 'prison', 'arena', 'fightgym'].includes(style)) for (let k = -1; k <= 1; k += 2) { const win = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.3), new THREE.MeshBasicMaterial({ map: viewT, toneMapped: false })); win.position.set(k * w / 4, 1.6, -d / 2 + 0.02); g.add(win); const fr = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.45, 0.03), std({ color: 0xffffff })); fr.position.set(k * w / 4, 1.6, -d / 2 + 0.005); g.add(fr); }
   // drzwi
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.15, 0.06), std({ color: 0x6b4a2f, roughness: 0.6 })); door.position.set(0, 1.07, d / 2 - 0.03); g.add(door);
   const cols = []; const W2 = (cx, cz, hx, hz) => cols.push(addOBB(x0 + cx, z0 + cz, hx, hz, 0, 'iw'));
@@ -3051,7 +3070,7 @@ function enterRoom(R2, ret, opts = {}) {
   if (mode === 'car') { mode = 'foot'; if (car.cockpit) car.setFP?.(false); }
   person.g.visible = true; foot.x = R2.door[0]; foot.z = R2.door[1] - 1.8; foot.h = Math.PI; foot.yaw = Math.PI; camCtl.yaw = 0; camCtl.pitch = 0.35;
   if (pet && pet.id !== 'papuga') pet.g.visible = false;
-  scene.fog.near = 400; sfxTone(300, 0.2, 'triangle', 0.08);
+  scene.fog.near = 400; scene.fog.far = 1200; sfxTone(300, 0.2, 'triangle', 0.08);
 }
 function leaveInterior() {
   if (!interior) return; const r = interior.ret; interior.R.g.visible = false; const cb = interior.onExit; interior = null;
@@ -3196,11 +3215,11 @@ const HIDE_SPOTS = ['garaze', 'biz_myjnia', 'tune', 'dziupla', 'srv1', 'srv2'];
 const starsTxt = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 function polTop(P) { const base = car.st.top, st = chase?.stars || 1; return P.fast ? Math.max(46, base * 1.08) : Math.min(66, Math.max(28, base * (st >= 4 ? 1.03 : st >= 3 ? 1.0 : st >= 2 ? 0.98 : 0.95))); }
 function addPolice(n, o = {}) {
-  for (let k = 0; k < n; k++) { const fast = !!o.fast, c = makeCar(fast ? POL_FAST : POL_DEF, {}, { police: !fast }); c.st.acc = fast ? Math.max(8, car.st.acc * 1.15) : Math.max(4.5, car.st.acc * 1.02); placePolice(c, o.ahead); scene.add(c.g); const P = { c, stuck: 0, rev: 0, fast, path: null, pt: 0, role: k % 2 ? 'flank' : 'chase', hp: 100 }; c.st.top = polTop(P); police.push(P); }
+  for (let k = 0; k < n; k++) { const fast = !!o.fast, c = makeCar(fast ? POL_FAST : POL_DEF, {}, { police: !fast }); c.st.acc = fast ? Math.max(8, car.st.acc * 1.15) : Math.max(4.5, car.st.acc * 1.02); placePolice(c, o.ahead); scene.add(c.g); const P = { c, stuck: 0, rev: 0, fast, path: null, pt: 0, role: k % 2 ? 'flank' : 'chase', hp: 150 }; c.st.top = polTop(P); police.push(P); }
 }
 function placePolice(c, ahead) {
   const fx = mode === 'car' ? Math.sin(car.h) : 0, fz = mode === 'car' ? Math.cos(car.h) : 0; let best = null;
-  for (let t = 0; t < 120; t++) { const n = nodes[Math.floor(Math.random() * nodes.length)], dx = n.x - px(), dz = n.z - pz(), d = Math.hypot(dx, dz); if (d > 90 && d < 200 && (!ahead || (dx * fx + dz * fz) > d * 0.5)) { best = n; break; } }
+  for (let t = 0; t < 120; t++) { const n = nodes[Math.floor(Math.random() * nodes.length)], dx = n.x - px(), dz = n.z - pz(), d = Math.hypot(dx, dz); if (d > 65 && d < 150 && (!ahead || (dx * fx + dz * fz) > d * 0.5)) { best = n; break; } }
   const x = best ? best.x : px() + 120, z = best ? best.z : pz(); c.x = x; c.z = z; c.h = Math.atan2(px() - x, pz() - z); c.vx = c.vz = 0;
 }
 function polCount(st) { return [0, 1, 2, 3, 3, 4][st]; }
@@ -3236,8 +3255,8 @@ function unPuncture(c = car) { if (c.punct) { c.st.top = c.punct.top; c.st.grip 
 function endChase(won) {
   for (const p of police) { scene.remove(p.c.g); if (p.spot) scene.remove(p.spot); } police.length = 0; if (AU.siren) AU.siren.g.gain.value = 0;
   const c = chase; for (const s of c?.spikes || []) scene.remove(s.m); chase = null; if (taxi?.stage === 'search') taxi.t = 3;
-  if (won) { S.escapes++; if (!c.mission) { const r = 400 * c.stars + 250 * curLvl(); addMoney(r, 'ucieczka'); showAlert('ZGUBIŁEŚ POLICJĘ! ' + starsTxt(c.stars), 'Nagroda ' + fmtMoney(r), 4000); } addXP(120 + 80 * c.stars, 'ucieczka'); missionEvent('escaped'); }
-  else { S.busts++; if (mission) failMission('Złapała cię policja'); unPuncture(); startPrison(); }
+  if (won) { S.escapes++; if (!c.mission) showAlert('ZGUBIŁEŚ POLICJĘ! ' + starsTxt(c.stars), 'Tym razem się udało. Przyczaj się na chwilę.', 4000); addXP(60 + 50 * c.stars, 'ucieczka'); missionEvent('escaped'); }
+  else { S.busts++; if (mission) failMission('Złapała cię policja'); unPuncture(); startPrison(c?.stars || 1, 'ucieczka przed policją'); }
 }
 function pedHitConseq(P, sp) {
   if (chase) { if (sp > 8) { chase.heatPed = (chase.heatPed || 0) + 1; if (chase.heatPed >= 2) { chase.heatPed = 0; chaseStar(1, 'Potrąciłeś przechodniów – więcej policji!'); } } return; }
@@ -3286,8 +3305,8 @@ function updPolice(dt) {
     if (d < 12 && pv < 3) inp = { steer: inp.steer, thr: 0, brk: 1, hb: 0 };
     if (Math.abs(c.sp) < 1.2 && inp.thr) P.stuck += dt; else P.stuck = 0; if (P.stuck > 1.3) { P.rev = 1.3; P.stuck = 0; P.path = null; }
     if (P.rev > 0) { P.rev -= dt; inp = { steer: -inp.steer, thr: 0, brk: 1, hb: 0 }; }
-    const hitW = stepCar(c, inp, dt); if (hitW && hitW.impact > 5) polDamage(P, hitW.impact * 5);
-    if (mode === 'car') { const r = carPairs(car, c); if (r) { if (-((car.vx - c.vx) * r.nx + (car.vz - c.vz) * r.nz) > 6) polDamage(P, Math.abs((car.vx - c.vx) * r.nx + (car.vz - c.vz) * r.nz) * 3); car.x += r.nx * r.pen * 0.6; car.z += r.nz * r.pen * 0.6; c.x -= r.nx * r.pen * 0.4; c.z -= r.nz * r.pen * 0.4; const rv = (car.vx - c.vx) * r.nx + (car.vz - c.vz) * r.nz;
+    const hitW = stepCar(c, inp, dt); if (hitW && hitW.impact > 10 && d < 60) polDamage(P, (hitW.impact - 8) * 4);
+    if (mode === 'car') { const r = carPairs(car, c); if (r) { { const rel = -((car.vx - c.vx) * r.nx + (car.vz - c.vz) * r.nz), mine = Math.hypot(car.vx, car.vz), theirs = Math.hypot(c.vx, c.vz); if (rel > 7 && mine > theirs + 3) polDamage(P, rel * 2.2); } car.x += r.nx * r.pen * 0.6; car.z += r.nz * r.pen * 0.6; c.x -= r.nx * r.pen * 0.4; c.z -= r.nz * r.pen * 0.4; const rv = (car.vx - c.vx) * r.nx + (car.vz - c.vz) * r.nz;
       if (rv < 0) { car.vx -= r.nx * rv * 0.7; car.vz -= r.nz * rv * 0.7; c.vx += r.nx * rv * 0.5; c.vz += r.nz * rv * 0.5; if (-rv > 7) carDamage((-rv - 7) * 0.4, r.x, r.z);
         const fx = Math.sin(car.h), fz = Math.cos(car.h), along = (r.x - car.x) * fx + (r.z - car.z) * fz;
         if (P.pit && along < -0.6 && C.pitCd <= 0 && -rv > 1.5) { C.pitCd = 7; car.pitT = 0.9; const side = ((c.x - car.x) * -fz + (c.z - car.z) * fx) >= 0 ? -1 : 1; car.h += side * 0.22; showAlert('MANEWR PIT!', 'Policja próbuje cię obrócić', 1600); }
@@ -3312,16 +3331,16 @@ function updPolice(dt) {
 function polDamage(P, v) { if (P.wreck || P.heli || P.block) return; P.hp -= v; if (P.hp <= 0) { P.wreck = true; P.c.vx *= 0.3; P.c.vz *= 0.3; if (P.c.bar) { P.c.bar.r.material.emissiveIntensity = 0; P.c.bar.b.material.emissiveIntensity = 0; } toast('💥 Radiowóz rozbity – jeden mniej!'); addXP(40, 'rozbity radiowóz'); sfxCrash(8); } }
 
 // =================== WIĘZIENIE: KOPANIE TUNELU ===================
-function startPrison() {
+function startPrisonOld() {
   stopTaxi(); if (interior) leaveInterior(); if (car.stolen) dropStolen(false);
   jail = { prog: 0, sus: 0, strikes: 0, state: 'away', st: rand(3, 5), lock: 0, likeBoost: 0, bail: Math.max(1000, Math.round(S.money * 0.15)), end: 0, msg: '' };
   document.body.classList.add('jail'); closePanels(); setPrompts([]);
   if (AU.eng) AU.eng.g.gain.value = 0; if (AU.tire) AU.tire.gain.value = 0;
   $('bail').textContent = 'Kaucja ' + fmtMoney(jail.bail); $('bail').disabled = S.money < jail.bail;
 }
-{ const d = $('dig'); const on = e => { e.preventDefault(); d.setPointerCapture?.(e.pointerId); input.dig = 1; d.classList.add('on'); audioInit(); }, off = () => { input.dig = 0; d.classList.remove('on'); };
+{ const d = $('dig'); const on = e => { e.preventDefault(); safeCap(d, e.pointerId); input.dig = 1; d.classList.add('on'); audioInit(); }, off = () => { input.dig = 0; d.classList.remove('on'); };
   d.addEventListener('pointerdown', on); d.addEventListener('pointerup', off); d.addEventListener('pointercancel', off); d.addEventListener('lostpointercapture', off);
-  $('bail').onclick = () => { if (!jail || jail.end) return; if (S.money < jail.bail) return; S.money -= jail.bail; jail.end = 2; jail.won = 'bail'; showAlert('WYCHODZISZ ZA KAUCJĄ', fmtMoney(jail.bail)); }; }
+  $('bail').onclick = () => { if (jail?.v2) { S.jail2 && (S.jail2.prog = jail.prog); document.body.classList.remove('jail'); jail = null; return; } if (!jail || jail.end) return; if (S.money < jail.bail) return; S.money -= jail.bail; jail.end = 2; jail.won = 'bail'; showAlert('WYCHODZISZ ZA KAUCJĄ', fmtMoney(jail.bail)); }; }
 function updPrison(dt) {
   const J = jail; if (J.end) { J.end -= dt; if (J.end <= 0) leavePrison(J.won); drawPrison(); return; }
   J.st -= dt;
@@ -3362,6 +3381,7 @@ function drawPrison() {
   g.fillStyle = '#ffffff22'; g.fillRect(W * 0.15, H * 0.66, W * 0.7, 10 * dpr); g.fillStyle = '#ffc531'; g.fillRect(W * 0.15, H * 0.66, W * 0.7 * r, 10 * dpr);
 }
 function leavePrison(won) {
+  if (jail?.v2) { document.body.classList.remove('jail'); jail = null; if (won === true) jailReleased('escape'); else if (S.jail2) { S.jail2.days += 2; S.jail2.prog = 0; showAlert('ZŁAPANY NA KOPANIU', 'Wyrok +2 dni, tunel zasypany', 3500); } return; }
   document.body.classList.remove('jail'); const J = jail; jail = null;
   const pol = POIS.find(p => p.id === 'police');
   if (won === true) { addXP(300, 'ucieczka z więzienia'); const p = randomCurb(pol.x, pol.z, 300, 700); mode = 'foot'; person.g.visible = true; foot.x = p.x; foot.z = p.z; setGPS({ x: ownCar.x, z: ownCar.z, name: 'Twoje auto' }); }
@@ -3886,7 +3906,7 @@ function hornAt(x, z, f, pattern, vol = 1) {
 }
 // ---------- podpięcie przycisków ----------
 {
-  const el = $('hornP'); const on = e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (er) { } el.classList.add('on'); hornDown(); }, off = () => { el.classList.remove('on'); hornUp(); };
+  const el = $('hornP'); const on = e => { e.preventDefault(); try { safeCap(el, e.pointerId); } catch (er) { } el.classList.add('on'); hornDown(); }, off = () => { el.classList.remove('on'); hornUp(); };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
   addEventListener('keyup', e => { if (e.code === 'KeyH') hornUp(); });
   addEventListener('blur', hornUp);
@@ -5120,9 +5140,10 @@ function growPrompts(L) {
 function copRisk() { return 0.03 + S.grow.heat / 1000; }
 // znaki szczególne – po nich da się rozpoznać tajniaka
 const TELL_COP = ['Ma przezroczystą słuchawkę w uchu', 'Spod kurtki wystaje coś jak kabura', 'Wypastowane, służbowe buty', 'Mówi do ciebie per „pan” i bardzo oficjalnie', 'Pyta, jak się nazywasz', 'Co chwilę zerka na nieoznakowane auto za rogiem', 'Ciuchy jak prosto ze sklepu, metki prawie widać', 'Pyta: „ile gramów pan posiada przy sobie?”', 'Krótko ostrzyżony, wyprostowany jak struna', 'Mruczy coś do rękawa'];
+const TELL_SMOKE = ['Czerwone oczy, chichocze bez powodu', 'Czuć od niego zielsko na kilometr', 'Kręci w palcach bibułki', 'Ziewa i przeciera oczy'];
 const TELL_OK = ['Czerwone oczy, chichocze bez powodu', 'Czuć od niego zielsko na kilometr', 'Kręci w palcach bibułki', 'Liczy pogniecione drobne', 'Słucha rapu na słuchawkach', 'Mówi, że zna twojego kumpla z osiedla', 'Ma plecak pełen chipsów', 'Ziewa i przeciera oczy', 'Gada slangiem jak z podwórka', 'Ma dziurawe trampki i skate’a pod pachą'];
 const TELL_AMB = ['Nerwowo się rozgląda', 'Ma czapkę naciągniętą na oczy', 'Trzyma ręce w kieszeniach'];
-function copTells(cop) { const sh = a => [...a].sort(() => Math.random() - 0.5); const out = cop ? [...sh(TELL_COP).slice(0, Math.random() < 0.65 ? 2 : 1), ...sh(TELL_OK).slice(0, 1)] : [...sh(TELL_OK).slice(0, 2)]; if (Math.random() < 0.5) out.push(pick(TELL_AMB)); return sh(out).map(t => '• ' + t).join('\n'); }
+function copTells(cop) { const sh = a => [...a].sort(() => Math.random() - 0.5); const pool = Math.random() < 0.55 ? TELL_SMOKE : TELL_OK.filter(t => !TELL_SMOKE.includes(t)); const out = cop ? [...sh(TELL_COP).slice(0, Math.random() < 0.65 ? 2 : 1), ...sh(TELL_OK).slice(0, 1)] : [...sh(pool).slice(0, 2)]; if (Math.random() < 0.5) out.push(pick(TELL_AMB)); copTells.smoke = out.filter(t => TELL_SMOKE.includes(t)).length; return sh(out).map(t => '• ' + t).join('\n'); }
 async function dealOrder(o) {
   const G = S.grow; if (G.g < o.g) return toast('Masz za mało towaru');
   G.orders = G.orders.filter(x => x !== o); setGPS(null); const cop = Math.random() < copRisk() * 1.5; let go = false;
@@ -5139,10 +5160,12 @@ async function streetDeal(P) {
   const release = () => { P.event = null; P.eventUpd = null; };
   if (!pick2) { if (cop) { addXP(60, 'wyczułeś tajniaka', true); toast('🕵️ To był tajniak! Dobrze, że odpuściłeś.'); } return release(); } const [g, mul] = pick2; if (G.g < g) { release(); return toast('Masz za mało towaru'); }
   if (cop) { await dialog([[name, 'Biorę. …Żartowałem. Policja, nie ruszaj się!', '🕵️']]); release(); G.g -= g; G.heat += 25; startChase({ t: 40, n: 2 }); return; }
-  const r = Math.random(), want = (night > 0.3 ? 0.62 : 0.45) + st.q * 0.04 - (mul - 1) * 0.9;
+  // decyzja zależy od tego, co widać: palacz kupi chętnie, bogaty zapłaci więcej, student szuka taniej
+  const smoke = cop ? 1 : (copTells.smoke || 0), rich = /garniturze/.test(name), poor = /Studentka|plecakiem|Skater/.test(name), tol = rich ? 1.35 : poor ? 0.95 : 1.15;
+  const want = (smoke >= 2 ? 0.92 : smoke === 1 ? 0.78 : 0.4) + (night > 0.3 ? 0.06 : 0) + st.q * 0.02 - Math.max(0, mul - tol) * 1.6 + rand(-0.06, 0.06), r = 0.5;
   if (r < want) { G.g -= g; G.sold += g; G.heat += 3; const pay = Math.round(base * g * mul); addMoney(pay, 'towar'); addXP(g * 2, null, true); await dialog([[name, pick(['Deal. Trzymaj.', 'Dobra, biorę.', 'Wchodzę w to.']), '🤝']], { block: false }); save(); }
-  else if (r < want + 0.08) { G.heat += 12; await dialog([[name, 'Zgłupiałeś? Dzwonię na policję!', '😠']], { block: false }); if (Math.random() < 0.5 && !chase) startChase({ t: 35, n: 1 }); }
-  else await dialog([[name, pick(['Nie, dzięki.', 'Za drogo, sorry.', 'Spadaj.']), '🙅']], { block: false });
+  else if (smoke === 0 && Math.random() < 0.25) { G.heat += 12; await dialog([[name, 'Zgłupiałeś? Dzwonię na policję!', '😠']], { block: false }); if (Math.random() < 0.5 && !chase) startChase({ t: 35, n: 1 }); }
+  else await dialog([[name, mul > tol ? pick(['Za drogo, sorry. Taniej?', 'Tyle to ja nie mam.', 'Przesadziłeś z ceną.']) : smoke ? pick(['Dziś już mam, dzięki.', 'Może innym razem.']) : pick(['Nie palę, sorry.', 'Nie moje klimaty.', 'Spadaj, nie interesuje mnie to.']), '🙅']], { block: false });
   release();
 }
 
@@ -5774,7 +5797,7 @@ async function audit() {
   scene.remove(ped.g);
   if (pay) { F.debt = 0; F.dirty = Math.max(0, F.dirty - pay); if (S.money >= pay) S.money -= pay; else { const short = pay - S.money; S.money = 0; const ids = Object.keys(S.cars).filter(id => id !== S.car && id !== 'kanciak').sort((x, y) => carOf(y).price - carOf(x).price); if (ids[0]) { delete S.cars[ids[0]]; mail('🏛️ Komornik', 'Zajęcie majątku', `Brakowało ${fmtMoney(short)}. Zajęto: ${carOf(ids[0]).name}.`); } } toast('Zapłacono ' + fmtMoney(pay)); }
   else if (!jailNow) { F.debt = 0; }
-  save(); if (jailNow) { showAlert('ZATRZYMANY!', 'Zarzut korupcji'); setTimeout(() => startPrison(), 1200); }
+  save(); if (jailNow) { showAlert('ZATRZYMANY!', 'Zarzut korupcji'); setTimeout(() => startPrison(4, 'korupcja i pranie pieniędzy'), 1200); }
 }
 // ---------- aplikacje ----------
 function phoneMail() {
@@ -6340,6 +6363,607 @@ async function eresTalk() {
     ['😐 Słabe…', async () => { await dialog([[N, 'Słabe? Ochrona! Żartuję. Następne będzie lepsze.', e]]); done(); }]] }); }
 }
 
+// =================== KRADZIEŻ AUT: wyciąganie kierowcy, włamania do zaparkowanych, świadkowie, alarm, dziupla ===================
+const THEFT = { npcs: [], alarm: null, report: null };
+S.theft ??= { n: 0, sold: 0 };
+function theftPrompts(L) {
+  if (mode !== 'foot' || interior || cut) return;
+  let tb = null, bd = 3.4; for (const T of traffic) { const c = T.c; if (!c?.g?.visible || !c.def) continue; const d = Math.hypot(c.x - foot.x, c.z - foot.z); if (d < bd && (T.v || 0) < 1.6) { bd = d; tb = T; } }
+  if (tb) L.push({ t: '🚗 Wyciągnij kierowcę i zabierz auto', fn: () => carjack(tb) });
+  let pb = null, pd = 3; for (const p of parked) { if (p.gone || Math.abs(p.x - foot.x) > 4 || Math.abs(p.z - foot.z) > 4) continue; const d = Math.hypot(p.x - foot.x, p.z - foot.z); if (d < pd) { pd = d; pb = p; } }
+  if (pb) L.push({ t: '🔧 Włam się do zaparkowanego auta', hold: 3.2, ht: 'Wytrych w zamku…', fn: () => lockpick(pb) });
+}
+function realCar(def, color, x, z, h) { const c = makeCar(def, newTune(color), { cockpit: true }); c.x = x; c.z = z; c.h = h; c.vx = c.vz = 0; scene.add(c.g); carVisual(c, 0.016); c.stolen = true; c.dmg = 0; c.theft = { def, t: performance.now() }; return c; }
+function witnesses(r = 28) { let n = 0; for (const P of peds) if (P.p.g.visible && !P.hit && Math.hypot(P.x - foot.x, P.z - foot.z) < r) n++; return n; }
+// zgłoszenie na policję po chwili – jeśli zdążysz odjechać daleko, nikt nie poda rysopisu
+function theftReport(delay, chance, why) { if (chase || Math.random() > chance) return; THEFT.report = { t: delay, x: foot.x, z: foot.z, why }; }
+function carjack(T) {
+  const c0 = T.c, def = c0.def, x = c0.x, z = c0.z, h = c0.h ?? Math.atan2(c0.dx || 0, c0.dz || 1);
+  scene.remove(c0.g); const nd = CARS.filter(c => !c.bike && c.price < 300000 && c.id !== 'truck'), ndef = pick(nd), col = pick(TCOL); T.c = makeLiteCar(ndef, col); T.c.def = ndef; T.c.col0 = col; scene.add(T.c.g); placeTraffic(T, px(), pz(), 160, 400);
+  const c = realCar(def, c0.col0 || '#888888', x, z, h); car = c; S.theft.n++;
+  // kierowca wyskakuje: ucieka, rzuca się do bójki albo dzwoni na policję
+  const d = makePed(); scene.add(d.g); const sx = x + Math.cos(h) * 1.4, sz = z - Math.sin(h) * 1.4; d.g.position.set(sx, 0.09, sz);
+  const kind = Math.random() < 0.55 ? 'flee' : Math.random() < 0.55 ? 'call' : 'fight'; THEFT.npcs.push({ p: d, x: sx, z: sz, kind, t: 0 });
+  const w = witnesses(); sfxNoise(0.25, 900, 0.18);
+  addChat('Kierowca', kind === 'fight' ? ' Ej! Oddawaj auto, złodzieju!' : kind === 'call' ? ' Halo, policja?! Ukradli mi auto!' : ' Ratunku! Złodziej!', 'n');
+  enterCar(); toast(kind === 'call' ? '📞 Kierowca dzwoni na policję – znikaj!' : w ? `👀 Widziało cię ${w} osób` : '🚗 Auto twoje. Do Dziupli?');
+  theftReport(kind === 'call' ? 4 : 6, kind === 'call' ? 0.9 : Math.min(0.85, 0.2 + w * 0.12), 'porwanie auta');
+  if (!gps) setGPS({ x: POIS.find(p => p.id === 'dziupla').x, z: POIS.find(p => p.id === 'dziupla').z, name: 'Dziupla' });
+}
+function lockpick(p) {
+  // stare auta otwiera się łatwiej, nowe mają alarm
+  const def = CARS[p.t], alarm = def.price > 60000 ? 0.55 : def.price > 25000 ? 0.3 : 0.12;
+  p.gone = true; p.ob.hx = p.ob.hz = 0; if (p.im) { const m = new THREE.Matrix4().makeScale(0, 0, 0); p.im.setMatrixAt(p.ii, m); p.im.instanceMatrix.needsUpdate = true; }
+  const c = realCar(def, TCOL[Math.floor(p.col * TCOL.length)], p.x, p.z, p.h); car = c; S.theft.n++; enterCar();
+  if (Math.random() < alarm) { THEFT.alarm = { c, t: 9 }; toast('🚨 ALARM! Auto wyje – szybko stąd!'); theftReport(5, Math.min(0.9, 0.35 + witnesses() * 0.12), 'kradzież auta'); }
+  else { toast('🔓 Otwarte po cichu. Auto twoje.'); theftReport(8, Math.min(0.5, witnesses() * 0.1), 'kradzież auta'); }
+}
+function updTheft(dt) {
+  for (let i = THEFT.npcs.length - 1; i >= 0; i--) { const N = THEFT.npcs[i]; N.t += dt; const dx = N.x - foot.x, dz = N.z - foot.z, dl = Math.hypot(dx, dz) || 1;
+    if (N.kind === 'fight' && N.t < 3 && mode === 'foot') { N.x -= dx / dl * 3 * dt; N.z -= dz / dl * 3 * dt; animPerson(N.p, 3, dt); }
+    else if (N.kind === 'call' && N.t < 5) { animPerson(N.p, 0, dt, 'wave'); }
+    else { N.x += dx / dl * 4.5 * dt; N.z += dz / dl * 4.5 * dt; animPerson(N.p, 4.5, dt); }
+    N.p.g.position.set(N.x, 0.09, N.z); N.p.g.rotation.y = N.kind === 'fight' && N.t < 3 ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
+    if (N.t > 12) { scene.remove(N.p.g); THEFT.npcs.splice(i, 1); } }
+  if (THEFT.alarm) { const A = THEFT.alarm; A.t -= dt; A.bt = (A.bt || 0) - dt; if (A.bt <= 0) { A.bt = 0.5; sfxTone(A.hi = !A.hi ? 880 : 660, 0.3, 'square', 0.05); if (A.c.bar) { } } if (A.t <= 0) THEFT.alarm = null; }
+  if (THEFT.report) { const R = THEFT.report; R.t -= dt; if (R.t <= 0) { THEFT.report = null; const far = Math.hypot(px() - R.x, pz() - R.z); if (far < 140 && !chase) { startChase({ stars: 1 }); toast('🚓 Ktoś cię zgłosił: ' + R.why); } else if (!chase) toast('😮‍💨 Zniknąłeś, zanim ktoś podał rysopis'); } }
+}
+// dziupla: sprzedaż kradzionego auta
+function chopValue(c) { const p = c.theft?.def?.price || 20000; return Math.round(p * 0.09 * (1 - (c.dmg || 0) / 120) / 10) * 10; }
+function chopPrompts(L) {
+  if (mode !== 'car' || !car?.stolen || !car.theft) return; const dz = POIS.find(p => p.id === 'dziupla'); if (!dz || Math.hypot(car.x - dz.x, car.z - dz.z) > 14) return;
+  if (chase) return L.push({ t: '🚓 Zgub policję, Szczur nie przyjmie gorącego auta', fn: () => { } });
+  const v = chopValue(car); L.push({ t: `💰 Sprzedaj auto w Dziupli (${fmtMoney(v)})`, fn: () => { addMoney(v, 'Dziupla'); addXP(80 + Math.round(v / 200), 'kradzione auto'); S.theft.sold++; showAlert('🔧 SZCZUR Z DZIUPLI', `„Dobra fura. Masz ${fmtMoney(v)}, nikomu ani słowa.”`, 3500); dropStolen(true); save(); } });
+}
+
+// =================== ZAKŁAD KARNY: budynek na mapie, cela, odsiadka, praca, kantyna, adwokat, ucieczka tunelem ===================
+let PRIS = null;
+S.jail2 ??= null; // { days, total, behav, work, gym, crime }
+const PRIS_POI = () => POIS.find(p => p.id === 'wiezienie');
+// mury, wieże i reflektory wokół budynku (tylko tam, gdzie nie ma jezdni)
+function prisonExterior() {
+  const p = PRIS_POI(); if (!p || prisonExterior.done) return; prisonExterior.done = true; const g = new THREE.Group(), conc = std({ color: 0x9b9a94, roughness: 0.95 }), dark = std({ color: 0x3a3c40, roughness: 0.7 }), wireM = std({ color: 0x6b6f75, metalness: 0.7, roughness: 0.4 });
+  const a = p.ba ?? 0, ca = Math.cos(a), sa = Math.sin(a), W = Math.hypot(p.fw || 36, p.fd || 26) / 2 + 4, D = W, cx = p.bx ?? p.x, cz = p.bz ?? p.z;
+  const loc = (lx, lz) => [cx + lx * ca + lz * sa, cz - lx * sa + lz * ca];
+  const seg = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 6); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, lx = lerp(x0, x1, (t0 + t1) / 2), lz = lerp(z0, z1, (t0 + t1) / 2), [wx, wz] = loc(lx, lz), r = roadNear(wx, wz); if (r && r.d < r.e.w / 2 + 3.5) continue;
+      const len = L / n, ang = Math.atan2(x1 - x0, z1 - z0) + a, m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 5, len + 0.05), conc); m.position.set(wx, 2.5, wz); m.rotation.y = ang; m.castShadow = true; g.add(m);
+      const wire = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.03, 4, 10), wireM); for (let k = -len / 2 + 0.3; k < len / 2; k += 0.6) { const w2 = wire.clone(); w2.position.set(wx + Math.sin(ang) * k, 5.2, wz + Math.cos(ang) * k); w2.rotation.y = ang; g.add(w2); }
+      addOBB(wx, wz, 0.3, len / 2, -ang + Math.PI / 2, 'b'); } };
+  seg(-W, -D, W, -D); seg(-W, -D, -W, D); seg(W, -D, W, D); seg(-W, D, -3, D); seg(3, D, W, D);
+  for (const [lx, lz] of [[-W, -D], [W, -D], [-W, D], [W, D]]) { const [wx, wz] = loc(lx, lz), r = roadNear(wx, wz); if (r && r.d < r.e.w / 2 + 3) continue; const tw = new THREE.Group(); const leg = new THREE.Mesh(new THREE.BoxGeometry(2.2, 9, 2.2), conc); leg.position.y = 4.5; tw.add(leg); const cab = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 3.4), dark); cab.position.y = 10; tw.add(cab);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.8, 3.5), new THREE.MeshStandardMaterial({ color: 0x223040, emissive: 0xffe9a8, emissiveIntensity: 0.4 })); win.position.y = 10.2; tw.add(win); const roof = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.3, 4), dark); roof.position.y = 11.8; roof.rotation.y = Math.PI / 4; tw.add(roof); tw.position.set(wx, 0, wz); g.add(tw); addOBB(wx, wz, 1.2, 1.2, 0, 'b'); }
+  const sg = labelSprite('🔒 Zakład Karny „Dream”', '#fff', 'rgba(40,45,55,.85)', 0.9); sg.position.set(p.x, 7, p.z); g.add(sg); scene.add(g);
+}
+function buildPrison() {
+  if (PRIS) return PRIS; const R2 = buildRoom('wiezienie', 24, 18, 'prison'), g = R2.g, spots = [];
+  g.traverse(o => { if (o.isMesh && o.material?.color && o.position.y > 0.3 && o.geometry.type === 'PlaneGeometry') { o.material = o.material.clone(); o.material.color.set(0xa9b3a5); } });
+  R2.light.color.set(0xe8f1ff); R2.light.intensity = 3;
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(23.9, 17.9), std({ color: 0x6f716d, roughness: 0.92 })); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.014; g.add(fl);
+  const line = new THREE.Mesh(new THREE.PlaneGeometry(23.9, 0.12), new THREE.MeshBasicMaterial({ color: 0xd9b11c })); line.rotation.x = -Math.PI / 2; line.position.set(0, 0.018, -2.6); g.add(line);
+  const bar = std({ color: 0x55585e, metalness: 0.8, roughness: 0.35 }), mat = std({ color: 0x3c5a7a, roughness: 0.9 }), steel = std({ color: 0x8b9096, metalness: 0.6, roughness: 0.4 }), orange = '#e8701c';
+  // cele z kratami przy tylnej ścianie
+  for (let i = 0; i < 4; i++) { const cx = -9 + i * 5.2; for (let k = -2.3; k <= 2.3; k += 0.22) { if (i === 0 && Math.abs(k) < 0.6) continue; const b = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 3, 6), bar); b.position.set(cx + k, 1.5, -3.2); g.add(b); }
+    const top = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.08, 0.08), bar); top.position.set(cx, 2.95, -3.2); g.add(top); const wl = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3, 5.6), std({ color: 0x9fa89c })); wl.position.set(cx + 2.55, 1.5, -6.1); g.add(wl);
+    for (const y of [0.45, 1.45]) { const bed = new THREE.Mesh(new THREE.BoxGeometry(2, 0.12, 0.9), steel); bed.position.set(cx - 1.2, y, -8.4); g.add(bed); const mt = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.8), mat); mt.position.set(cx - 1.2, y + 0.11, -8.4); g.add(mt); }
+    const toilet = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.45, 12), steel); toilet.position.set(cx + 1.6, 0.23, -8.5); g.add(toilet);
+    R2.cols.push(addOBB(R2.x0 + cx - 1.6, R2.z0 - 3.2, 0.9 + (i === 0 ? 0 : 1.6), 0.08, 0, 'if'), addOBB(R2.x0 + cx + 1.2, R2.z0 - 3.2, 1.1, 0.08, 0, 'if'), addOBB(R2.x0 + cx + 2.55, R2.z0 - 6.1, 0.1, 2.8, 0, 'if')); }
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1), std({ color: 0xd8c08a })); poster.position.set(-8.2, 1.4, -8.94); g.add(poster);
+  spots.push({ k: 'bed', x: -10.2, z: -7.6 }, { k: 'tunnel', x: -8.2, z: -8.2 });
+  // świetlica: stoły, telewizor
+  for (const [x, z] of [[-4, 1.5], [1, 1.5], [-4, 5.2], [1, 5.2]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1), steel); t.position.set(x, 0.78, z); g.add(t); const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.78, 8), steel); lg.position.set(x, 0.39, z); g.add(lg); for (const s of [-1, 1]) { const bn = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 0.3), steel); bn.position.set(x, 0.45, z + s * 0.8); g.add(bn); } R2.cols.push(addOBB(R2.x0 + x, R2.z0 + z, 1.3, 1, 0, 'if')); }
+  const tv = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 0.08), new THREE.MeshStandardMaterial({ color: 0x111, emissive: 0x3a6ea5, emissiveIntensity: 0.5 })); tv.position.set(-1.5, 2.4, 8.9); tv.rotation.y = Math.PI; g.add(tv);
+  // siłownia, kuchnia, telefon, kantyna, budka strażnika
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, 1.4), mat); bench.position.set(9, 0.22, 1); g.add(bench); const bbar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.8, 8), steel); bbar.rotation.z = Math.PI / 2; bbar.position.set(9, 1.1, 0.6); g.add(bbar); for (const s of [-1, 1]) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 16), std({ color: 0x111 })); pl.rotation.z = Math.PI / 2; pl.position.set(9 + s * 0.8, 1.1, 0.6); g.add(pl); }
+  const kit = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 0.8), steel); kit.position.set(8.5, 0.5, 7.6); g.add(kit); R2.cols.push(addOBB(R2.x0 + 8.5, R2.z0 + 7.6, 2, 0.45, 0, 'if'));
+  const phone = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 0.12), std({ color: 0x222 })); phone.position.set(11.9, 1.5, -1); phone.rotation.y = -Math.PI / 2; g.add(phone);
+  const shopc = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 3), std({ color: 0x7a5a3a })); shopc.position.set(-11, 0.55, 4); g.add(shopc); R2.cols.push(addOBB(R2.x0 - 11, R2.z0 + 4, 0.45, 1.5, 0, 'if'));
+  spots.push({ k: 'gym', x: 9, z: 2.3 }, { k: 'work', x: 8.5, z: 6.6 }, { k: 'phone', x: 11, z: -1 }, { k: 'shop', x: -10, z: 4 }, { k: 'tv', x: -1.5, z: 6.5 });
+  for (const [x, z] of [[-4, 1.5], [1, 5.2]]) spots.push({ k: 'talk', x, z: z - 1.6 });
+  // więźniowie i strażnicy
+  const inm = [], NAMES = ['Szczur', 'Bolo', 'Profesor', 'Gruby Wiesiek'];
+  [[-4, 0.7, 0], [1.1, 4.4, 0.4], [-9.5, -6.5, Math.PI], [5.5, 3, -1]].forEach(([x, z, h], i) => { const p = makePerson({ hum: { sx: 'm', head: pick(['Punk', 'Beach', 'Casual_2', 'Farmer']), body: 'Casual_2', legs: 'Casual_2', feet: 'Casual_2', c: { top: orange, bottom: orange, skin: pick(HUM_SKINS) } } }, true); p.g.position.set(x, 0.05, z); p.g.rotation.y = h; if (i < 2) p.humPose = 'sit'; g.add(p.g); const nm = labelSprite(NAMES[i], '#ffd166', 'rgba(0,0,0,.6)', 0.36); nm.position.y = 2.25; p.g.add(nm); inm.push({ p, n: NAMES[i] }); });
+  for (const [x, z] of [[0, 7.6], [10, -5]]) { const p = makePerson({ hum: { sx: 'm', head: 'Swat', body: 'Suit', legs: 'Suit', feet: 'Swat', c: { top: '#1f2d4a', bottom: '#1f2d4a' } } }, true); p.g.position.set(x, 0.05, z); p.g.rotation.y = Math.PI; g.add(p.g); const nm = labelSprite('👮 Strażnik', '#9fd3ff', 'rgba(0,0,0,.6)', 0.36); nm.position.y = 2.25; p.g.add(nm); }
+  PRIS = { R2, spots, inm }; return PRIS;
+}
+// wyrok: zależy od gwiazdek, recydywy i tego, co miałeś przy sobie
+function startPrison(stars = 2, crime = 'ucieczka przed policją') {
+  stopTaxi(); if (interior) leaveInterior(); if (car.stolen) dropStolen(false); closePanels(); if (mission) failMission('Trafiłeś za kratki');
+  const days = clamp(Math.round(stars * 1.5 + (S.busts || 0) * 0.5 + (S.grow?.g > 20 ? 2 : 0)), 1, 12), fine = Math.round(Math.min(S.money * 0.1, 5000 * stars));
+  if (S.grow?.g > 20) { S.grow.g = 0; } S.money = Math.max(0, S.money - fine);
+  S.jail2 = { days, total: days, behav: 0, work: 0, gym: 0, crime, bail: Math.round(1500 * days + 400 * stars * (S.busts || 1)) };
+  goIn('🚔', 'Zakład Karny', () => { const P = buildPrison(); enterRoom(P.R2, { x: PRIS_POI().x, z: PRIS_POI().z, h: 0 }, { prison: true }); foot.x = P.R2.x0 - 9.8; foot.z = P.R2.z0 - 5.5; foot.h = 0;
+    setTimeout(() => dialog([['Strażnik', `Witamy w Zakładzie Karnym. Zarzut: ${crime}. Wyrok: ${days} ${days === 1 ? 'dzień' : 'dni'}. Grzywna ${fmtMoney(fine)}, towar skonfiskowany.`, '👮'], ['Strażnik', 'Zachowuj się dobrze, pracuj, to wyjdziesz szybciej. Cela numer jeden.', '👮']]), 500); });
+}
+function jailReleased(how) {
+  const J = S.jail2; S.jail2 = null; const p = PRIS_POI();
+  goIn('🔓', how === 'escape' ? 'Ucieczka!' : 'Wolność', () => { if (interior) leaveInterior(); const c = randomCurb(p.x, p.z, how === 'escape' ? 120 : 10, how === 'escape' ? 260 : 40); mode = 'foot'; person.g.visible = true; foot.x = c.x; foot.z = c.z; car = ownCar; setGPS({ x: ownCar.x, z: ownCar.z, name: 'Twoje auto' });
+    if (how === 'escape') { addXP(350, 'ucieczka z więzienia'); showAlert('UCIEKŁEŚ Z WIĘZIENIA!', 'Cała policja cię szuka', 4000); setTimeout(() => startChase({ stars: 3 }), 2500); }
+    else if (how === 'bail') showAlert('WYCHODZISZ ZA KAUCJĄ', 'Adwokat załatwił sprawę', 3500); else showAlert('WYROK ODSIEDZIANY', 'Jesteś czysty. Na razie.', 3500); save(); });
+}
+function jailDay(n = 1) { const J = S.jail2; if (!J) return; J.days = Math.max(0, J.days - n); S.day += Math.floor(n); S.hunger = Math.max(20, S.hunger); if (J.days <= 0) jailReleased('done'); }
+function prisonPrompts(L) {
+  if (!interior?.prison || !PRIS || !S.jail2) return; const J = S.jail2, R2 = PRIS.R2, fx = foot.x - R2.x0, fz = foot.z - R2.z0;
+  for (const s of PRIS.spots) { if (Math.hypot(fx - s.x, fz - s.z) > 1.7) continue;
+    if (s.k === 'bed') L.push({ t: `🛏️ Prześpij dzień (zostało ${J.days} ${J.days === 1 ? 'dzień' : 'dni'})`, fn: () => goIn('🌙', 'Noc w celi', () => { jailDay(1); if (S.jail2) toast(`☀️ Kolejny dzień. Zostało: ${S.jail2.days}`); }) });
+    else if (s.k === 'tunnel') L.push({ t: J.dug ? '🕳️ Kop dalej tunel za plakatem' : '🕳️ Odsuń plakat… (ryzykowne)', fn: () => prisonTunnel() });
+    else if (s.k === 'gym') L.push({ t: '🏋️ Trening (+siła, dobre sprawowanie)', fn: () => goIn('🏋️', 'Spacerniak', () => { J.gym++; J.behav += 1; if (S.stats) S.stats.str = Math.min(100, (S.stats.str || 0) + 1.5); addXP(40, 'trening w pace'); if (J.behav % 3 === 0) { jailDay(1); toast('👮 Dobre sprawowanie – wyrok krótszy o dzień'); } else toast('💪 Siła rośnie'); }) });
+    else if (s.k === 'work') L.push({ t: '🍲 Praca w kuchni (+60 zł, dobre sprawowanie)', fn: () => goIn('🍲', 'Kuchnia więzienna', () => { J.work++; J.behav += 2; S.money += 60; if (J.behav >= 4) { J.behav -= 4; jailDay(1); toast('👮 Za pracę: wyrok krótszy o dzień'); } else toast('+60 zł za zmianę w kuchni'); }) });
+    else if (s.k === 'phone') L.push({ t: `📞 Adwokat – kaucja ${fmtMoney(J.bail)}`, fn: async () => { await dialog([['Mecenas Kowalski', `Mogę cię wyciągnąć jeszcze dziś. Kaucja i moje honorarium: ${fmtMoney(J.bail)}.`, '⚖️']], { choices: [['💼 Płacę', () => { if (S.money < J.bail) return toast('Za mało kasy na koncie'); S.money -= J.bail; jailReleased('bail'); }], ['❌ Odsiedzę', () => { }]] }); } });
+    else if (s.k === 'shop') L.push({ t: '🛒 Kantyna', fn: prisonShop });
+    else if (s.k === 'tv') L.push({ t: '📺 Obejrzyj wiadomości', fn: () => toast(pick(['📺 „Policja rozbiła gang złodziei aut w Dream City”', '📺 „Rekordowe wygrane w Kasynie Royal”', '📺 „HUGO coin znowu w górę”', '📺 „Club Velvet z nową tancerką”'])) });
+    else if (s.k === 'talk') { const I = PRIS.inm.reduce((a, b) => Math.hypot(fx - b.p.g.position.x, fz - b.p.g.position.z) < Math.hypot(fx - a.p.g.position.x, fz - a.p.g.position.z) ? b : a); L.push({ t: `💬 Pogadaj: ${I.n}`, fn: () => prisonTalk(I) }); } }
+}
+async function prisonTalk(I) {
+  const L = { Szczur: [['Szczur', 'Psst… Za plakatem w twojej celi ktoś zaczął kopać. Tylko uważaj na klawisza.', '🐀']], Bolo: [['Bolo', 'Za co siedzisz? Ja za niewinność. Wszyscy tu siedzą za niewinność.', '😤']], Profesor: [['Profesor', 'Dobre sprawowanie, praca w kuchni – tak się skraca wyrok. Ja tu piszę książkę.', '🤓']], 'Gruby Wiesiek': [['Gruby Wiesiek', 'Masz coś słodkiego z kantyny? Za batona załatwię ci spokój na spacerniaku.', '🍫']] }[I.n];
+  await dialog(L);
+}
+function prisonShop() {
+  const M = [['🍫', 'Baton', 15, 'h'], ['🥤', 'Napój', 10, 't'], ['🍜', 'Zupka chińska', 20, 'h2'], ['🚬', 'Papierosy (waluta w pace)', 40, 'c']];
+  sh(`<h2>🛒 Kantyna</h2><p class="muted">Pieniądze z konta: <b>${fmtMoney(S.money)}</b></p><div class="list">${M.map(([e, n, p, k]) => `<div class="it"><div class="n">${e} ${n}</div><button class="btn" data-ps="${k}">${fmtMoney(p)}</button></div>`).join('')}</div>`);
+  $('shBody').querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { const it = M.find(m => m[3] === b.dataset.ps); if (S.money < it[2]) return toast('Za mało kasy'); S.money -= it[2]; const k = it[3]; if (k === 'h') S.hunger = Math.min(100, S.hunger + 20); else if (k === 'h2') S.hunger = Math.min(100, S.hunger + 35); else if (k === 't') S.thirst = Math.min(100, S.thirst + 30); else { S.jail2.cig = (S.jail2.cig || 0) + 1; toast('🚬 Paczka papierosów – przyda się'); } prisonShop(); });
+}
+// tunel: stara minigra kopania (strażnik patrzy / nie patrzy)
+function prisonTunnel() { const J = S.jail2; if (!J) return; J.dug = true; jail = { prog: J.prog || 0, sus: 0, strikes: 0, state: 'away', st: rand(3, 5), lock: 0, likeBoost: 0, bail: J.bail, end: 0, msg: '', v2: true }; document.body.classList.add('jail'); closePanels(); setPrompts([]); $('bail').textContent = 'Wróć do celi'; $('bail').disabled = false; }
+
+// =================== KARIERA SPORTÓW WALKI: MMA / BOKS / K-1, federacje, ranking, obóz, dieta, sociale, sponsorzy, konferencje, walki ===================
+S.fc ??= null;
+const FC_DISC = { mma: { n: 'MMA', e: '🥋', cls: [61.2, 65.8, 70.3, 77.1, 83.9, 93, 120.2], cn: ['musza', 'kogucia', 'piórkowa', 'lekka', 'półśrednia', 'średnia', 'półciężka', 'ciężka'] }, boks: { n: 'Boks', e: '🥊', cls: [57.2, 61.2, 63.5, 66.7, 72.6, 79.4, 90.7, 140], cn: ['piórkowa', 'lekka', 'superlekka', 'półśrednia', 'średnia', 'półciężka', 'junior ciężka', 'ciężka'] }, k1: { n: 'K-1', e: '🦵', cls: [60, 65, 70, 77, 85, 95, 130], cn: ['60 kg', '65 kg', '70 kg', '77 kg', '85 kg', '95 kg', '+95 kg'] } };
+// federacje (fikcyjne): tier 0 amatorzy → 3 światowa; freak osobno
+const FC_FED = [
+  { id: 'am', n: 'Amatorska Liga Sportów Walki', s: 'ALSW', d: ['mma', 'boks', 'k1'], t: 0, pur: [0, 0], col: '#4a90d9' },
+  { id: 'dfn', n: 'Dream Fight Night', s: 'DFN', d: ['mma'], t: 1, pur: [2500, 9000], col: '#e63946' },
+  { id: 'pwl', n: 'Polish Warriors League', s: 'PWL', d: ['mma'], t: 2, pur: [20000, 90000], col: '#f4a261' },
+  { id: 'gfc', n: 'Global Fighting Championship', s: 'GFC', d: ['mma'], t: 3, pur: [120000, 900000], col: '#ffd60a' },
+  { id: 'rlp', n: 'Ring Łódzki Promotions', s: 'RŁP', d: ['boks'], t: 1, pur: [2000, 8000], col: '#2a9d8f' },
+  { id: 'ebf', n: 'European Boxing Federation', s: 'EBF', d: ['boks'], t: 2, pur: [25000, 120000], col: '#4361ee' },
+  { id: 'wbx', n: 'World Boxing Crown', s: 'WBX', d: ['boks'], t: 3, pur: [200000, 1500000], col: '#d4af37' },
+  { id: 'kn', n: 'Kickboxing Night', s: 'KN', d: ['k1'], t: 1, pur: [2000, 7000], col: '#9b5de5' },
+  { id: 'hk', n: 'Heroes of K-1', s: 'HK1', d: ['k1'], t: 2, pur: [18000, 80000], col: '#f15bb5' },
+  { id: 'k1l', n: 'K-1 Legends World Series', s: 'K1L', d: ['k1'], t: 3, pur: [100000, 600000], col: '#00bbf9' },
+  { id: 'hype', n: 'HYPE Fight', s: 'HYPE', d: ['mma', 'boks'], t: 9, freak: 1, pur: [15000, 400000], col: '#ff006e' },
+  { id: 'clout', n: 'CLOUT MMA', s: 'CLOUT', d: ['mma', 'boks', 'k1'], t: 9, freak: 1, pur: [30000, 900000], col: '#8338ec' }];
+const fcFed = id => FC_FED.find(f => f.id === id);
+const FC_FN = ['Kamil', 'Mateusz', 'Damian', 'Patryk', 'Adrian', 'Łukasz', 'Bartosz', 'Michał', 'Szymon', 'Daniel', 'Paweł', 'Marcin', 'Rafał', 'Tomasz', 'Krystian', 'Dawid', 'Igor', 'Oskar', 'Artur', 'Sebastian', 'Mamed', 'Rasul', 'João', 'Diego', 'Liam', 'Ivan', 'Aleksandar', 'Kenji', 'Tyrone', 'Marcus'];
+const FC_LN = ['Kowalczyk', 'Wróbel', 'Zając', 'Mazur', 'Krawczyk', 'Piątek', 'Jabłoński', 'Grabowski', 'Pawlak', 'Michalski', 'Sikora', 'Baran', 'Szewczyk', 'Ostrowski', 'Tomaszewski', 'Kaczmarek', 'Wilk', 'Dudek', 'Silva', 'Petrović', 'Nurmagov', 'Oliveira', 'Tanaka', 'Johnson', 'Kovalenko', 'Brandt', 'Novak', 'Gonzalez'];
+const FC_NK = ['Młot', 'Wilk', 'Rzeźnik', 'Snajper', 'Diabeł', 'Bestia', 'Cichy', 'Tytan', 'Kobra', 'Żelazny', 'Huragan', 'Szakal', 'Dzik', 'Grom', 'Pitbull', 'Doktor', 'Książę', 'Kat', 'Kamikaze', 'Lodowy'];
+const FC_FREAK = [['Kacper „KacPRO” Nowicki', 'youtuber gamingowy', 1.2], ['Bartek „Bigos” Bigosiński', 'raper z Bałut', 1.4], ['Marcel „Mister Klata” Wrona', 'kulturysta z TikToka', 1.8], ['Seba „Seba z Warsa” Kłos', 'uliczny influencer', 1.5], ['Dawid „Dziki Trener” Ryś', 'trener z YouTube', 1.6], ['Olaf „Olafinho” Kruk', 'gwiazda reality show', 1.0], ['Tymek „Tymon Live” Rak', 'streamer', 1.1], ['Norbert „Byku” Byczkowski', 'strongman z internetu', 2.0], ['Igor „Złoty Igor” Gołąb', 'milioner z Instagrama', 0.9], ['Adam „Kibol” Stasiak', 'kibic z trybun', 1.7]];
+const FC_STY = { str: ['Wymieniacz', 'stójka, mocne ręce'], wre: ['Zapaśnik', 'obalenia i kontrola'], bjj: ['Parterowiec', 'duszenia i dźwignie'], brl: ['Brawler', 'idzie na wymianę, twarda szczęka'], tec: ['Technik', 'szybki, punktuje, mało przyjmuje'] };
+const fcClsName = (d, i) => FC_DISC[d].cn[i] || '?', fcClsLim = (d, i) => FC_DISC[d].cls[i] ?? 999;
+const fcR = (n = 1) => Math.random() * n;
+let FCF = null, FCT = 'pro';
+const fcMe = () => S.fc?.nick || 'Ty';
+
+function fcNew(disc, nick) {
+  const nat = +(70 + (S.st?.str || 0) * 0.15 + fcR(10)).toFixed(1), cls = FC_DISC[disc].cls.findIndex(l => l >= nat - 4);
+  S.fc = { disc, fed: 'am', cls: Math.max(0, cls), wt: nat, nat, en: 100, inj: 0, susp: 0, diet: 'norm', fame: 2, fol: 140 + Math.round((S.hus?.ch?.subs || 0) * 0.05), hype: 0, resp: 50, sk: { str: 12 + (S.st?.str || 0) * 0.15, spd: 12, kar: 10 + (S.st?.sta || 0) * 0.15, obr: 10, par: disc === 'mma' ? 8 : 2, chin: 45 + fcR(15) }, rec: { w: 0, l: 0, d: 0, ko: 0, sub: 0 }, am: { w: 0, l: 0 }, rank: 16, champ: null, belts: [], nick: (nick || '').trim().slice(0, 18) || pick(['Młody', 'Bestia', 'Snajper', 'Wilk']), fight: null, offers: [], offDay: -1, hist: [], feed: [], spons: [], sOff: [], coach: 0, nut: 0, posted: -1, beef: null, trained: 0, day0: S.day };
+  for (const k in S.fc.sk) S.fc.sk[k] = +S.fc.sk[k].toFixed(1);
+  fcFeed('📣', 'Właśnie zapisałem się do klubu walki. Czas zacząć karierę ' + FC_DISC[disc].n + '! 💪', 'ty'); save();
+}
+// ---------- ranking federacji: 15 zawodników + mistrz ----------
+function fcRoster(fid) {
+  const F = S.fc; F.rk ??= {}; if (F.rk[fid]) return F.rk[fid]; const fed = fcFed(fid), t = fed.freak ? 1.5 : fed.t, L = [];
+  for (let i = 0; i < 16; i++) { const lv = 14 + t * 20 + (15 - i) * (1.2 + t * 0.45) + fcR(6); L.push(fcGenOpp(lv, fed, i)); }
+  return F.rk[fid] = L;
+}
+function fcGenOpp(lv, fed, i = 9) {
+  if (fed.freak) { const [n, who, pw] = pick(FC_FREAK); return { n, who, sty: 'brl', freak: 1, fol: Math.round(80000 + fcR(900000)), rec: [Math.floor(fcR(5)), Math.floor(fcR(4)), 0], sk: { str: 18 + fcR(30) * pw, spd: 10 + fcR(20), kar: 8 + fcR(22), obr: 6 + fcR(18), par: fcR(15), chin: 30 + fcR(40) } }; }
+  const sty = pick(Object.keys(FC_STY)), v = k => clamp(lv * (0.82 + fcR(0.36)) + ({ str: { str: 9, obr: 3 }, wre: { par: 10, kar: 6 }, bjj: { par: 14 }, brl: { str: 8, chin: 10, obr: -6 }, tec: { spd: 9, obr: 8 } }[sty][k] || 0), 3, 99);
+  const w = Math.round(lv / 6 + fcR(8)), l = Math.round(fcR(4 + (15 - i) * 0.3));
+  return { n: pick(FC_FN) + ' „' + pick(FC_NK) + '” ' + pick(FC_LN), sty, rec: [w, l, Math.random() < 0.2 ? 1 : 0], sk: { str: v('str'), spd: v('spd'), kar: v('kar'), obr: v('obr'), par: fed.d.includes('mma') ? v('par') : 0, chin: clamp(35 + lv * 0.5 + fcR(20) + (sty === 'brl' ? 12 : 0), 20, 99) } };
+}
+const fcOvr = sk => Math.round((sk.str + sk.spd + sk.kar + sk.obr + (S.fc?.disc === 'mma' ? sk.par : (sk.str + sk.obr) / 2) + sk.chin * 0.5) / 5.5);
+// ---------- wymagania federacji ----------
+function fcCanSign(fed) {
+  const F = S.fc, R = F.rec, pro = R.w + R.l + R.d;
+  if (!fed.d.includes(F.disc)) return 'inna dyscyplina';
+  if (fed.freak) return F.fol >= 8000 || F.fame >= 25 ? null : 'potrzebujesz 8 tys. obserwujących albo sławy 25';
+  if (fed.t === 0) return null;
+  if (fed.t === 1) return F.am.w >= 3 || pro > 0 ? null : 'wygraj 3 walki amatorskie';
+  if (fed.t === 2) return R.w >= 6 && F.fame >= 20 ? null : `rekord min. 6 wygranych i sława 20 (masz ${R.w}, ${Math.round(F.fame)})`;
+  if (fed.t === 3) return R.w >= 12 && F.fame >= 55 && (F.belts.some(b => fcFed(b)?.t === 2) || F.rank <= 3 && fcFed(F.fed)?.t === 2) ? null : 'min. 12 wygranych, sława 55 i pas (lub top 3) federacji krajowej';
+}
+// ---------- oferty walk ----------
+function fcOffers(force) {
+  const F = S.fc; if (!force && F.offDay === S.day && F.offers.length) return F.offers; F.offDay = S.day; F.offers = [];
+  const feds = FC_FED.filter(f => !fcCanSign(f) && (f.id === F.fed || f.freak || f.t === (fcFed(F.fed)?.t ?? 0) + 1));
+  for (const fed of feds) { if (fed.freak && Math.random() < 0.5 && F.offers.length) continue; const R = fcRoster(fed.id), my = fed.id === F.fed ? F.rank : 16;
+    const tgt = fed.freak ? Math.floor(fcR(16)) : clamp(my - 1 - Math.floor(fcR(3)), my >= 16 ? 10 : 1, 15), title = fed.id === F.fed && !fed.freak && my <= 2 && F.champ !== fed.id, oi = title ? 0 : F.champ === fed.id ? 1 + Math.floor(fcR(3)) : tgt;
+    const o = R[oi], short = Math.random() < 0.18, days = short ? 1 : 2 + Math.floor(fcR(3));
+    const [a, b] = fed.pur, base = fed.t === 0 ? 0 : fed.freak ? Math.round((a + F.fol * 0.35 + F.fame * 2500) * (0.7 + fcR(0.6)) / 100) * 100 : Math.round(lerp(a, b, clamp((16 - oi) / 16 * 0.6 + F.fame / 250, 0, 1)) / 100) * 100;
+    const rounds = F.disc === 'boks' ? (fed.t === 0 ? 3 : title || F.champ === fed.id ? 12 : [4, 6, 8, 10][Math.min(3, fed.t + (oi < 6 ? 1 : 0))]) : title || F.champ === fed.id ? 5 : 3;
+    F.offers.push({ id: Math.random().toString(36).slice(2, 7), fed: fed.id, oi, opp: o, day: S.day + days, show: Math.round(base * (short ? 1.4 : 1) * (title ? 1.8 : 1)), win: fed.t === 0 ? 300 : Math.round(base * (fed.freak ? 0.3 : 1)), rounds, title: title || F.champ === fed.id, short, cls: F.cls, disc: F.disc }); }
+  return F.offers;
+}
+function fcSign(o) {
+  const F = S.fc; if (F.fight) return toast('Masz już podpisaną walkę'); if (F.susp > S.day) return toast(`🩺 Zawieszenie medyczne do dnia ${F.susp}`); if (F.inj > 0) return toast('🩹 Jesteś kontuzjowany – lekarz nie dopuści');
+  const fed = fcFed(o.fed); if (o.fed !== F.fed && !fed.freak) { F.fed = o.fed; F.rank = 16; toast(`✍️ Kontrakt z ${fed.n}`); }
+  F.fight = { ...o, conf: o.short ? null : o.day - 1, confDone: o.short, wi: false, hype: 0, trash: 0 }; F.offers = F.offers.filter(x => x !== o);
+  fcFeed(fed.e || '🥊', `OFICJALNIE: ${fcMe()} vs ${o.opp.n} na gali ${fed.s} (dzień ${o.day})${o.title ? ' – walka o PAS!' : ''}`, 'fed');
+  setTimeout(() => fcTrash(true), 1500); showAlert('WALKA PODPISANA!', `${o.opp.n} · ${fed.s} · dzień ${o.day}`, 3500); save();
+}
+// ---------- dzień: dieta, energia, kontuzje, sponsorzy, sociale ----------
+const FC_DIET = { masa: ['🍗', 'Masa', '+0,35 kg/dzień, szybciej rośnie siła', 0.35, 0, 60], norm: ['🍽️', 'Normalna', 'waga stoi', 0, 0, 40], red: ['🥗', 'Redukcja', '−0,4 kg/dzień, trochę mniej energii', -0.4, -6, 45], cut: ['💧', 'Ostre cięcie', '−0,9 kg/dzień, duży spadek energii i kondycji', -0.9, -18, 30], cat: ['📦', 'Catering sportowy', '−0,3 kg/dzień, pełna energia (120 zł/dzień)', -0.3, 8, 120] };
+function fcDay() {
+  const F = S.fc; if (!F) return; const D = FC_DIET[F.diet] || FC_DIET.norm; if (S.money >= D[5]) S.money -= D[5];
+  F.wt = +clamp(F.wt + D[3] + (F.wt < F.nat - 6 ? 0.15 : 0) + rand(-0.15, 0.15), F.nat - 12, F.nat + 10).toFixed(1); F.en = clamp(F.en + 55 + D[4], 5, 100); if (F.inj > 0) F.inj--;
+  if (F.diet === 'cut') F.sk.kar = Math.max(5, F.sk.kar - 0.4);
+  F.hype = Math.max(0, F.hype * 0.85); F.fame = Math.max(0, F.fame - 0.15); F.fol = Math.round(F.fol * (1 + F.fame / 2500) + F.fame * 3);
+  if (S.day % 7 === 0) for (const s of F.spons) { if (s.left-- > 0) { if (s.req === 'post' && s.posts < 1) { toast(`💼 ${s.n}: brak posta sponsorowanego – wypłata wstrzymana`); } else { S.money += s.pay; toast(`💼 ${s.n}: +${fmtMoney(s.pay)}`); } s.posts = 0; } }
+  F.spons = F.spons.filter(s => s.left > 0); fcSponsOffers();
+  const ft = F.fight; if (ft) {
+    if (S.day > ft.day) { F.fame = Math.max(0, F.fame - 8); F.resp = Math.max(0, F.resp - 15); const pen = Math.round(ft.show * 0.3); S.money = Math.max(0, S.money - pen); showAlert('NIE STAWIŁEŚ SIĘ NA WALKĘ', `Kara umowna ${fmtMoney(pen)} · sława ↓`, 4500); fcFeed('😡', `${ft.opp.n}: „Uciekł jak tchórz. Wiedziałem.”`, 'opp'); F.fight = null; }
+    else { if (Math.random() < 0.6) fcTrash(); if (S.day === ft.day) { showAlert('🥊 DZIŚ WALKA!', 'Jedź do Dream Arena – GPS ustawiony', 5000); fcGPS('hala'); } else if (S.day === ft.conf) { showAlert('🎤 DZIŚ KONFERENCJA', 'Dream Arena – stawka hype’u!', 4500); fcGPS('hala'); } } }
+}
+function fcGPS(id) { const p = POIS.find(q => q.id === id); if (p) setGPS({ x: p.x, z: p.z, name: p.name }); }
+// ---------- sociale: posty, zaczepki ----------
+function fcFeed(e, t, who = 'fan', extra) { const F = S.fc; if (!F) return; F.feed.unshift({ e, t, who, d: S.day, h: Math.floor(gameH), ...extra }); F.feed.length = Math.min(F.feed.length, 40); }
+const FC_TRASH = ['Ten gość trenuje w piwnicy u babci 😂', 'Po pierwszym ciosie będzie szukał matki w trzecim rzędzie.', 'Widziałem twoje sparingi. Czekam na łatwą wypłatę 💸', 'Zrobię z ciebie przykład dla całej kategorii.', 'Mówisz dużo jak na kogoś bez osiągnięć.', 'Na ważeniu się spocisz bardziej niż w walce.', 'Zarezerwuj sobie karetkę na wieczór gali 🚑', 'Twoi fani to boty, przyznaj się.', 'Będziesz liczył światła na suficie hali.', 'Kogo ty w ogóle pokonałeś? Kolegów z osiedla?'];
+const FC_FAN = ['Wierzę w ciebie mordo! 🔥', 'Kiedy następna walka?', 'Dawaj trening na żywo!', 'Ten rywal to cienias, rozwal go 💪', 'Widzimy się na hali!', 'Zrób low kicka jak ostatnio 😂', 'Szacun za ciężką pracę', 'Hejterzy płaczą 😎'];
+function fcTrash(first) {
+  const F = S.fc, ft = F?.fight; if (!ft) return; const o = ft.opp, fr = o.freak, t = fr ? pick(['Ziomek, ja mam milion followersów a ty co? 😂', 'Przyjdę na konferencję i zobaczymy kto ma jaja.', 'Twoja kariera skończy się na mojej gali, frajerze.', 'Zrobiłem o tobie diss, wleci w piątek 🎤', ...FC_TRASH]) : pick(FC_TRASH);
+  fcFeed('😤', `${o.n}${o.who ? ' (' + o.who + ')' : ''} oznaczył cię: „${t}”`, 'opp', { reply: 1 }); F.beefT = S.day; if (!first) toast(`📱 ${o.n.split(' ')[0]} zaczepia cię na socialach`);
+}
+function fcPost(kind) {
+  const F = S.fc; if (F.posted === S.day + ':' + kind) return toast('Już wrzuciłeś dziś taki post'); F.posted = S.day + ':' + kind;
+  const reach = Math.round(F.fol * rand(0.04, 0.12) + 30 + F.fame * 4), viral = Math.random() < 0.05 + F.hype / 300;
+  let g = Math.round(reach * (viral ? rand(0.4, 1.2) : rand(0.02, 0.07)));
+  if (kind === 'tr') fcFeed('🏋️', 'Ciężki trening za mną. Nikt nie widzi tej pracy. 💯', 'ty');
+  if (kind === 'sp') { const s = F.spons.find(s => s.req === 'post'); if (!s) return toast('Nie masz sponsora, który wymaga postów'); s.posts = (s.posts || 0) + 1; fcFeed('💼', `Współpraca: ${s.n}. Polecam! #ad`, 'ty'); g = Math.round(g * 0.5); }
+  if (kind === 'qa') { fcFeed('🎙️', 'Live Q&A z fanami – dzięki że jesteście!', 'ty'); F.fame += 0.6; }
+  F.fol += g; F.hype += viral ? 4 : 0.8; if (viral) showAlert('📈 POST WIRALOWY!', `+${g.toLocaleString('pl-PL')} obserwujących`, 3000); else toast(`📱 +${g} obserwujących`);
+  setTimeout(() => fcFeed('💬', pick(FC_FAN), 'fan'), 800); save();
+}
+async function fcReply(it) {
+  const F = S.fc, ft = F.fight; it.reply = 0; const o = ft?.opp?.n?.split(' ')[0] || 'rywal';
+  await dialog([['📱 Odpowiedź', `Zaczepka: ${it.t}\nJak odpowiadasz?`, '📱']], { block: false, cam: null, choices: [
+    ['🧊 Z klasą: „Zobaczymy w klatce.”', () => { F.resp += 3; F.fame += 0.5; fcFeed('🧊', 'Zobaczymy w klatce. Ja nie gadam, ja trenuję.', 'ty'); }],
+    ['😏 Riposta z humorem', () => { F.hype += 4; F.fol += Math.round(F.fol * 0.03 + 40); F.fame += 1; fcFeed('😏', `@${o} lepiej trenuj obronę, bo język to masz najsilniejszy.`, 'ty'); if (ft) ft.hype += 3; }],
+    ['🔥 Ostro, bez hamulców', () => { F.hype += 9; F.fol += Math.round(F.fol * 0.07 + 90); F.fame += 2; F.resp -= 6; fcFeed('🔥', `@${o} odbiorę ci zęby, pasek i godność. W tej kolejności.`, 'ty'); if (ft) { ft.hype += 7; ft.trash++; } if (Math.random() < 0.3) setTimeout(() => fcFeed('😡', `${ft?.opp?.n || 'Rywal'}: „Powtórz to w twarz na konferencji.”`, 'opp', { reply: 1 }), 2500); }]] });
+  save(); phoneFight();
+}
+// ---------- sponsorzy ----------
+const FC_SP = [['💊', 'SuplementyPRO', 250, 4, 'post'], ['⚡', 'Energetyk VOLT', 900, 8, 'post'], ['👕', 'FightWear Polska', 600, 6, null], ['🚗', 'Auto Komis Kanciak', 1500, 18, 'post'], ['🎰', 'DreamBet', 3500, 30, 'post'], ['⌚', 'Zegarki Royal', 7000, 50, null], ['🥤', 'Woda Kryształ', 450, 3, null], ['🏦', 'Bank Narodowy', 12000, 70, null]];
+function fcSponsOffers() { const F = S.fc; F.sOff = FC_SP.filter(([, n, , f]) => F.fame >= f && !F.spons.some(s => s.n === n) && Math.random() < 0.5).map(([e, n, p, , req]) => ({ e, n, pay: Math.round(p * (1 + F.fol / 200000) / 10) * 10, req, wk: 4 })); }
+// ---------- trening w klubie ----------
+const FC_TR = [
+  ['sparing', '🥊', 'Sparing', { spd: 0.5, obr: 0.7, chin: 0.15 }, 28, 0, 'Ryzyko kontuzji, uczy obrony i timingu'],
+  ['tarcze', '🎯', 'Tarcze z trenerem', { str: 0.5, spd: 0.6 }, 20, 0, 'Kombinacje i szybkość'],
+  ['worek', '🥋', 'Worek', { str: 0.6 }, 15, 0, 'Siła ciosu'],
+  ['kondycja', '🏃', 'Kondycja (interwały)', { kar: 0.8 }, 24, 0, '−0,3 kg, wytrzymałość na późne rundy'],
+  ['zapasy', '🤼', 'Zapasy / BJJ', { par: 0.8, kar: 0.2 }, 24, 0, 'Obalenia, parter, duszenia (MMA)'],
+  ['silownia', '🏋️', 'Siłownia', { str: 0.5, chin: 0.05 }, 18, 0, 'Siła i masa'],
+  ['analiza', '📺', 'Analiza rywala', {}, 5, 150, 'Poznajesz styl rywala (+10% skuteczności w walce)'],
+  ['sauna', '🧖', 'Sauna (zbijanie wagi)', {}, 25, 40, '−1,5 kg wody, tylko 1 dzień przed walką lub w dniu walki']];
+function fcTrain(id) {
+  const F = S.fc, T = FC_TR.find(t => t[0] === id); if (!T) return; const [, e, n, gains, cost, price] = T;
+  if (F.inj > 0) return toast('🩹 Kontuzja – trener nie pozwala trenować'); if (F.en < cost) return toast('😮‍💨 Za mało energii – zjedz, odpocznij lub idź spać'); if (S.money < price) return toast('Za mało kasy');
+  if (id === 'zapasy' && F.disc !== 'mma') return toast('W tej dyscyplinie parter się nie przyda');
+  if (id === 'sauna') { const ft = F.fight; if (!ft || ft.day - S.day > 1) return toast('Saunę robi się tuż przed ważeniem'); F.wt = +(F.wt - 1.5).toFixed(1); F.en -= cost; S.money -= price; ft.dry = (ft.dry || 0) + 1; return goIn('🧖', 'Sauna', () => { toast(`💧 Waga: ${F.wt} kg`); fcClub(); }); }
+  if (id === 'analiza') { if (!F.fight) return toast('Nie masz podpisanej walki'); F.fight.scout = 1; }
+  S.money -= price; F.en -= cost; gameH = (gameH + 1.5) % 24; const coach = 1 + F.coach * 0.25, tired = F.en < 25 ? 0.45 : 1, diet = F.diet === 'masa' ? 1.15 : F.diet === 'cut' ? 0.75 : 1;
+  const res = []; for (const k in gains) { const cur = F.sk[k], g = gains[k] * coach * tired * (k === 'str' ? diet : 1) * Math.max(0.12, 1 - cur / 105) * rand(0.8, 1.2); F.sk[k] = +Math.min(99, cur + g).toFixed(2); res.push(`${FC_SKN[k][0]} +${g.toFixed(2)}`); }
+  if (id === 'kondycja') F.wt = +(F.wt - 0.3).toFixed(1); if (id === 'silownia') addStat('str', 0.3); if (id === 'kondycja') addStat('sta', 0.3);
+  F.trained++; const risk = (id === 'sparing' ? 0.05 : 0.012) * (F.en < 25 ? 3 : 1);
+  if (Math.random() < risk) { F.inj = 1 + Math.floor(fcR(3)); showAlert('🩹 KONTUZJA NA TRENINGU', `${pick(['Naciągnięte więzadło', 'Rozcięty łuk brwiowy', 'Stłuczone żebro', 'Skręcona kostka'])} · ${F.inj} dni przerwy`, 4000); }
+  goIn(e, n, () => { toast(`${e} ${res.join(' · ') || 'gotowe'} · energia ${Math.round(F.en)}`); fcClub(); }); save();
+}
+const FC_SKN = { str: ['💪', 'Siła ciosu'], spd: ['⚡', 'Szybkość'], kar: ['🫁', 'Kondycja'], obr: ['🛡️', 'Obrona'], par: ['🤼', 'Parter'], chin: ['🗿', 'Szczęka'] };
+// ---------- telefon: aplikacja Kariera ----------
+function phoneFight() {
+  const F = S.fc;
+  if (!F) { $('phBody').innerHTML = `${back}<div class="hs"><div class="hero" style="background:radial-gradient(120% 120% at 100% 0%,#e63946aa,transparent 60%),linear-gradient(135deg,#5a0f16,#1a0a0c)"><div class="ttl">🥊 Kariera Fightera</div><div class="sub">Wybierz dyscyplinę – to decyzja na całą karierę</div></div>
+    <div class="hb"><div class="it"><div class="n">Twoja ksywka</div><input id="fcNick" maxlength="18" placeholder="np. Żelazny" style="width:100%;margin-top:6px;padding:9px;border-radius:10px;border:1px solid #fff3;background:#0006;color:#fff;font:700 15px Barlow"></div>${Object.entries(FC_DISC).map(([k, d]) => `<div class="it"><div class="n">${d.e} ${d.n}</div><div class="d">${{ mma: 'Stójka + parter. Obalenia, duszenia, ground & pound. Najwięcej federacji i freaków.', boks: 'Tylko pięści, długie walki do 12 rund. Liczenie po nokdaunach, sędziowie punktowi.', k1: 'Pięści, kopnięcia i kolana. Low kicki niszczą nogi, szybkie 3 rundy.' }[k]}</div><button class="btn" data-fn="${k}" style="margin-top:6px">Zaczynam ${d.n}</button></div>`).join('')}
+    <p class="muted">Start: walki amatorskie w ALSW. Trening w Klubie Walki „Żelazo”, gale w Dream Arena.</p></div></div>`;
+    bindBack(); $('phBody').querySelectorAll('[data-fn]').forEach(b => b.onclick = () => { fcNew(b.dataset.fn, $('fcNick').value); phoneFight(); }); return; }
+  const fed = fcFed(F.fed), R = F.rec, tabs = [['pro', '👤', 'Profil', 0], ['fig', '🥊', 'Walki', F.fight ? 1 : fcOffers().length], ['soc', '📱', 'Sociale', F.feed.filter(f => f.reply).length], ['spo', '💼', 'Sponsorzy', F.sOff.length], ['rnk', '🏆', 'Ranking', 0]];
+  let body = ''; const bar = (v, c = '#e63946') => `<div style="height:6px;border-radius:3px;background:#ffffff18;margin-top:3px"><div style="height:100%;width:${clamp(v, 0, 100)}%;background:${c};border-radius:3px"></div></div>`;
+  if (FCT === 'pro') {
+    const lim = fcClsLim(F.disc, F.cls), D = FC_DIET[F.diet];
+    body = `<h3>Umiejętności · OVR ${fcOvr(F.sk)}</h3>${Object.entries(FC_SKN).filter(([k]) => F.disc === 'mma' || k !== 'par').map(([k, [e, n]]) => `<div class="it" style="padding:7px 10px"><div class="row"><span>${e} ${n}</span><b>${F.sk[k].toFixed(1)}</b></div>${bar(F.sk[k], '#f4a261')}</div>`).join('')}
+    <h3>Ciało i dieta</h3><div class="it"><div class="row"><span>⚖️ Waga</span><b>${F.wt} kg</b></div><div class="d">Kategoria: ${fcClsName(F.disc, F.cls)} (limit ${lim > 200 ? 'brak' : lim + ' kg'}) · naturalna ${F.nat} kg</div>
+      <div class="row" style="margin-top:6px;gap:6px"><button class="btn" data-cl="-1">◀ Niżej</button><button class="btn" data-cl="1">Wyżej ▶</button></div></div>
+    <div class="it"><div class="row"><span>🔋 Energia</span><b>${Math.round(F.en)}</b></div>${bar(F.en, '#2ecc71')}${F.inj ? `<div class="d" style="color:#ff8a80">🩹 Kontuzja: ${F.inj} dni</div>` : ''}${F.susp > S.day ? `<div class="d" style="color:#ff8a80">🩺 Zawieszenie medyczne do dnia ${F.susp}</div>` : ''}</div>
+    <div class="it"><div class="n">Dieta: ${D[0]} ${D[1]}</div><div class="d">${D[2]}</div><div class="row" style="flex-wrap:wrap;gap:5px;margin-top:6px">${Object.entries(FC_DIET).map(([k, d]) => `<button class="btn" data-dt="${k}" style="${k === F.diet ? 'background:#e63946' : ''}">${d[0]} ${d[1]}</button>`).join('')}</div></div>
+    <h3>Zespół</h3><div class="it"><div class="row"><span>🧔 Trener (poziom ${F.coach})</span><button class="btn" data-co>${F.coach >= 3 ? 'MAX' : 'Lepszy: ' + fmtMoney([5000, 25000, 90000][F.coach])}</button></div><div class="d">Lepszy trener = szybsze postępy na treningach i mądrzejsze rady w narożniku.</div></div>
+    <h3>Historia</h3>${F.hist.slice(0, 8).map(h => `<div class="it" style="padding:7px 10px"><div class="row"><span>${h.r === 'W' ? '🟢' : h.r === 'L' ? '🔴' : '⚪'} ${esc(h.o)}</span><b>${h.how}</b></div><div class="d">${h.fed} · dzień ${h.d}${h.purse ? ' · ' + fmtMoney(h.purse) : ''}</div></div>`).join('') || '<p class="muted">Brak walk. Wszystko przed tobą.</p>'}`;
+  } else if (FCT === 'fig') {
+    const ft = F.fight;
+    if (ft) { const fe = fcFed(ft.fed); body = `<div class="it" style="border-color:${fe.col}"><div class="n">${ft.title ? '🏆 WALKA O PAS · ' : ''}${fe.s}: vs ${esc(ft.opp.n)}</div><div class="d">${ft.opp.who ? ft.opp.who + ' · ' : ''}${FC_STY[ft.opp.sty][0]} – ${FC_STY[ft.opp.sty][1]} · rekord ${ft.opp.rec.join('-')} · OVR ${ft.scout ? fcOvr(ft.opp.sk) : '??'}</div>
+      <div class="d">📅 Walka: dzień ${ft.day} (dziś ${S.day}) · ${ft.rounds} rund · ${fcClsName(F.disc, ft.cls)} do ${fcClsLim(F.disc, ft.cls)} kg</div><div class="d">🎤 Konferencja: ${ft.confDone ? 'odbyta' : 'dzień ' + ft.conf} · 🔥 Hype ${Math.round(ft.hype)}</div><div class="d">💰 Gaża ${fmtMoney(ft.show)} + ${fmtMoney(ft.win)} za wygraną</div>
+      <div class="d" style="color:${F.wt > fcClsLim(F.disc, ft.cls) ? '#ff8a80' : '#9ff0c4'}">⚖️ Twoja waga: ${F.wt} kg / limit ${fcClsLim(F.disc, ft.cls)} kg</div>
+      <div class="row" style="gap:6px;margin-top:6px"><button class="btn" data-gps="hala">🧭 Dream Arena</button><button class="btn" data-gps="klubwalki">🧭 Klub Walki</button></div><button class="btn" data-wd style="margin-top:6px;background:#552">Wycofaj się (kara 30%)</button></div>`; }
+    else body = `<p class="muted">Oferty od federacji odświeżają się codziennie. Menedżer bierze 10%, trener 10%.</p>` + (fcOffers().map(o => { const fe = fcFed(o.fed); return `<div class="it" style="border-color:${fe.col}"><div class="n">${o.title ? '🏆 ' : ''}${fe.s}${fe.freak ? ' · FREAK' : ''}: vs ${esc(o.opp.n)}</div><div class="d">${o.opp.who ? o.opp.who + ' · ' : ''}${FC_STY[o.opp.sty][0]} · rekord ${o.opp.rec.join('-')} · ${fe.freak ? '👥 ' + (o.opp.fol / 1000).toFixed(0) + ' tys.' : '#' + (o.oi || 'C')}</div><div class="d">📅 dzień ${o.day}${o.short ? ' · ⚡ ZASTĘPSTWO' : ''} · ${o.rounds} rund · ${fcClsName(F.disc, o.cls)}</div><div class="row"><b>${fmtMoney(o.show)} + ${fmtMoney(o.win)}</b><button class="btn" data-sg="${o.id}">Podpisz</button></div></div>`; }).join('') || '<p class="muted">Brak ofert. Wróć jutro albo zbuduj sławę.</p>') +
+      `<h3>Federacje</h3>${FC_FED.filter(f => f.d.includes(F.disc)).map(f => { const why = fcCanSign(f); return `<div class="it" style="padding:7px 10px"><div class="row"><span style="color:${f.col}">■</span><span style="flex:1;margin-left:6px">${f.n}${f.freak ? ' (freak)' : ''}</span><b>${why ? '🔒' : f.id === F.fed ? '✅' : '🔓'}</b></div>${why ? `<div class="d">${why}</div>` : ''}</div>`; }).join('')}`;
+  } else if (FCT === 'soc') {
+    body = `<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-ps="tr">🏋️ Post z treningu</button><button class="btn" data-ps="qa">🎙️ Live Q&A</button>${F.spons.some(s => s.req === 'post') ? '<button class="btn" data-ps="sp">💼 Post sponsora</button>' : ''}${F.fight ? '<button class="btn" data-ps="call">😤 Zaczep rywala</button>' : ''}</div><h3>Tablica</h3>` +
+      F.feed.map((f, i) => `<div class="it" style="padding:8px 10px;${f.who === 'opp' ? 'border-color:#e6394677' : ''}"><div class="d">${f.e} <b>${f.who === 'ty' ? 'Ty' : f.who === 'fed' ? 'Federacja' : f.who === 'opp' ? 'Rywal' : 'Fan'}</b> · dzień ${f.d}</div><div>${esc(f.t)}</div>${f.reply ? `<button class="btn" data-rp="${i}" style="margin-top:5px">↩️ Odpowiedz</button>` : ''}</div>`).join('');
+  } else if (FCT === 'spo') {
+    body = `<h3>Aktywne</h3>${F.spons.map(s => `<div class="it"><div class="row"><span>${s.e} ${s.n}</span><b>${fmtMoney(s.pay)}/tydz.</b></div><div class="d">Zostało ${s.left} tyg.${s.req === 'post' ? ` · wymaga posta (${s.posts || 0}/1 w tym tygodniu)` : ''}</div></div>`).join('') || '<p class="muted">Brak sponsorów.</p>'}
+    <h3>Oferty</h3>${F.sOff.map((s, i) => `<div class="it"><div class="row"><span>${s.e} ${s.n}</span><b>${fmtMoney(s.pay)}/tydz.</b></div><div class="d">${s.wk} tygodnie${s.req === 'post' ? ' · 1 post sponsorowany tygodniowo' : ' · logo na spodenkach'}</div><button class="btn" data-sp="${i}" style="margin-top:5px">Podpisz</button></div>`).join('') || '<p class="muted">Sponsorzy przychodzą z rosnącą sławą i obserwującymi.</p>'}`;
+  } else if (FCT === 'rnk') {
+    const fid = F.fed, L = fcRoster(fid); body = `<h3>${fcFed(fid).n} · ${fcClsName(F.disc, F.cls)}</h3>${L.map((o, i) => { const me = (F.champ === fid && i === 0) || (F.rank === i && F.champ !== fid); return `<div class="it" style="padding:6px 10px;${me ? 'border-color:#ffd60a' : ''}"><div class="row"><span>${i === 0 ? '🏆 C' : '#' + i}</span><span style="flex:1;margin-left:8px">${me ? '<b>TY</b> (' + R.w + '-' + R.l + '-' + R.d + ')' : esc(o.n)}</span><small>${me ? '' : o.rec.join('-')}</small></div></div>`; }).join('')}${F.rank >= 16 && F.champ !== fid ? '<p class="muted">Jesteś poza rankingiem. Wygrywaj, żeby wejść do TOP 15.</p>' : ''}`;
+  }
+  $('phBody').innerHTML = `${back}<div class="hs"><div class="hero" style="background:radial-gradient(120% 120% at 100% 0%,${fed.col}aa,transparent 60%),linear-gradient(135deg,#2a0c10,#0f0a12)"><div class="ttl">${FC_DISC[F.disc].e} ${esc(fcMe())}</div><div class="sub">${fed.s} · ${F.champ ? '🏆 MISTRZ ' + fcFed(F.champ).s : F.rank < 16 ? 'RANKING #' + F.rank : 'poza rankingiem'} · ${fcClsName(F.disc, F.cls)}</div><div class="big">${R.w}-${R.l}-${R.d}</div>
+    <div class="kp"><div><small>⭐ Sława</small><b>${Math.round(F.fame)}</b></div><div><small>👥 Obserw.</small><b>${F.fol >= 1e4 ? (F.fol / 1000).toFixed(1) + 'k' : F.fol}</b></div><div><small>🔥 Hype</small><b>${Math.round(F.hype)}</b></div><div><small>🥇 Amator</small><b>${F.am.w}-${F.am.l}</b></div></div></div>
+    <div class="tl">${tabs.map(([k, e, n, c]) => `<button class="${FCT === k ? 'on' : ''}" data-ft="${k}"><span class="e">${e}</span><span class="n">${n}</span>${c ? `<span class="c red">${c}</span>` : ''}</button>`).join('')}</div><div class="hb">${body}</div></div>`;
+  bindBack(); const B = $('phBody');
+  B.querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { FCT = b.dataset.ft; phoneFight(); });
+  B.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => { F.diet = b.dataset.dt; toast('🍽️ Dieta: ' + FC_DIET[F.diet][1]); phoneFight(); });
+  B.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { if (F.fight) return toast('Masz podpisaną walkę w tej kategorii'); F.cls = clamp(F.cls + +b.dataset.cl, 0, FC_DISC[F.disc].cls.length - 1); F.rank = 16; F.rk = {}; F.champ = null; toast('Nowa kategoria: ' + fcClsName(F.disc, F.cls)); phoneFight(); });
+  B.querySelectorAll('[data-co]').forEach(b => b.onclick = () => { const c = [5000, 25000, 90000][F.coach]; if (!c) return; if (S.money < c) return toast('Za mało kasy'); S.money -= c; F.coach++; toast('🧔 Nowy trener w narożniku!'); phoneFight(); });
+  B.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { const o = F.offers.find(o => o.id === b.dataset.sg); if (o) fcSign(o); phoneFight(); });
+  B.querySelectorAll('[data-gps]').forEach(b => b.onclick = () => { fcGPS(b.dataset.gps); toast('🧭 GPS ustawiony'); });
+  B.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { const ft = F.fight, pen = Math.round(ft.show * 0.3); S.money = Math.max(0, S.money - pen); F.fame = Math.max(0, F.fame - 4); F.fight = null; toast('Wycofałeś się · kara ' + fmtMoney(pen)); fcFeed('🐔', `${ft.opp.n}: „Stchórzył. Ktoś zaskoczony?”`, 'opp'); phoneFight(); });
+  B.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { if (b.dataset.ps === 'call') { const ft = F.fight; ft.hype += 5; F.hype += 5; F.fol += Math.round(F.fol * 0.04 + 50); fcFeed('😤', `@${ft.opp.n.split(' ')[0]} widzimy się w dniu ${ft.day}. Przygotuj wymówki.`, 'ty'); setTimeout(() => fcTrash(), 1200); toast('🔥 Hype rośnie'); save(); return phoneFight(); } fcPost(b.dataset.ps); phoneFight(); });
+  B.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => { closePanels(); fcReply(F.feed[+b.dataset.rp]); });
+  B.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { const s = F.sOff.splice(+b.dataset.sp, 1)[0]; F.spons.push({ ...s, left: s.wk, posts: 0 }); toast(`💼 Kontrakt: ${s.n}`); fcFeed(s.e, `Dumny, że ${s.n} jest ze mną! 🤝`, 'ty'); save(); phoneFight(); });
+}
+// ---------- klub walki (POI) ----------
+function fcEnter(p) {
+  if (p.id === 'hala') return fcHall(p);
+  if (!S.fc) return dialog([['Trener Zbyszek', 'Chcesz walczyć? Najpierw wybierz dyscyplinę w telefonie (aplikacja Kariera). Potem wracaj na trening.', '🧔']]).then(() => { openPanel('phone'); setTimeout(phoneFight, 50); });
+  fcClub();
+}
+function fcClub() {
+  const F = S.fc; if (!F) return; sh(`<h2>🥊 Klub Walki „Żelazo”</h2><p class="muted">🔋 Energia ${Math.round(F.en)} · ⚖️ ${F.wt} kg · 💰 ${fmtMoney(S.money)}${F.inj ? ' · 🩹 kontuzja ' + F.inj + ' d.' : ''}</p><div class="list">${FC_TR.filter(t => F.disc === 'mma' || t[0] !== 'zapasy').map(([id, e, n, g, c, p, d]) => `<div class="it"><div><div class="n">${e} ${n}</div><div class="d">${d} · −${c} energii${p ? ' · ' + fmtMoney(p) : ''}</div></div><button class="btn" data-tr="${id}">Trenuj</button></div>`).join('')}
+    <div class="it"><div><div class="n">🍌 Bufet klubowy</div><div class="d">Odżywka + banan: +25 energii</div></div><button class="btn" data-tr="eat">35 zł</button></div></div>`);
+  $('shBody').querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { if (b.dataset.tr === 'eat') { if (S.money < 35) return toast('Za mało kasy'); S.money -= 35; F.en = Math.min(100, F.en + 25); S.hunger = Math.min(100, S.hunger + 15); return fcClub(); } fcTrain(b.dataset.tr); });
+}
+// ---------- Dream Arena: konferencja, ważenie, walka ----------
+async function fcHall(p) {
+  const F = S.fc, ft = F?.fight; if (!ft) return dialog([['Ochrona', 'Dziś nie ma gali z twoim udziałem. Bilety w kasie, wejście dla zawodników tylko z kontraktem.', '🕴️']]);
+  if (S.day === ft.conf && !ft.confDone) return goIn('🎤', 'Konferencja prasowa', () => fcConference(p));
+  if (S.day < ft.day) return dialog([['Ochrona', `Twoja gala jest w dniu ${ft.day}. ${ft.conf && !ft.confDone && S.day < ft.conf ? 'Konferencja w dniu ' + ft.conf + '.' : ''}`, '🕴️']]);
+  goIn('🏟️', fcFed(ft.fed).n, () => fcWeighIn(p));
+}
+function fcArena() {
+  const R2 = buildRoom('arena', 36, 32, 'arena'), g = R2.g; if (R2.fc) return R2; R2.fc = 1; R2.light.intensity = 0.6;
+  const dark = std({ color: 0x111317, roughness: 0.9 }), canvas = std({ color: 0xe9e6df, roughness: 0.85 });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(35.9, 31.9), std({ color: 0x0c0d10, roughness: 0.9 })); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.015; g.add(fl);
+  // ring (boks/K-1) i klatka (MMA) – oba, przełączane
+  const FH = 0.7, ring = new THREE.Group(), cage = new THREE.Group(); g.add(ring, cage);
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(7, FH, 7), dark); plat.position.y = FH / 2; ring.add(plat); const mat = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.04, 6.6), canvas); mat.position.y = FH + 0.02; ring.add(mat);
+  const logoC = document.createElement('canvas'); logoC.width = logoC.height = 256; const lg = logoC.getContext('2d'); lg.fillStyle = '#e9e6df'; lg.fillRect(0, 0, 256, 256); lg.fillStyle = '#c1121f'; lg.font = '900 44px Barlow,sans-serif'; lg.textAlign = 'center'; lg.fillText('DREAM', 128, 120); lg.fillStyle = '#222'; lg.fillText('ARENA', 128, 168);
+  const logoT = new THREE.CanvasTexture(logoC); logoT.colorSpace = THREE.SRGBColorSpace; const lgm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ map: logoT, transparent: true, opacity: 0.6 })); lgm.rotation.x = -Math.PI / 2; lgm.position.y = FH + 0.045; ring.add(lgm);
+  for (const [x, z, c] of [[-3.2, -3.2, 0xc1121f], [3.2, 3.2, 0x1d4ed8], [-3.2, 3.2, 0xdddddd], [3.2, -3.2, 0xdddddd]]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.5, 10), std({ color: c, metalness: 0.4 })); post.position.set(x, FH + 0.75, z); ring.add(post); }
+  for (const y of [0.45, 0.85, 1.25]) for (const [x, z, ry] of [[0, -3.2, 0], [0, 3.2, 0], [-3.2, 0, Math.PI / 2], [3.2, 0, Math.PI / 2]]) { const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 6.4, 6), std({ color: y === 0.85 ? 0xffffff : 0xc1121f })); rp.rotation.z = Math.PI / 2; rp.rotation.y = ry; rp.position.set(x, FH + y, z); ring.add(rp); }
+  const oc = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.5, FH, 8), dark); oc.position.y = FH / 2; oc.rotation.y = Math.PI / 8; cage.add(oc); const om = new THREE.Mesh(new THREE.CylinderGeometry(4.25, 4.25, 0.04, 8), canvas); om.position.y = FH + 0.02; om.rotation.y = Math.PI / 8; cage.add(om); const ol = lgm.clone(); cage.add(ol);
+  const netC = document.createElement('canvas'); netC.width = netC.height = 64; const ng = netC.getContext('2d'); ng.strokeStyle = 'rgba(30,30,30,.9)'; ng.lineWidth = 3; ng.beginPath(); ng.moveTo(0, 32); ng.lineTo(32, 0); ng.lineTo(64, 32); ng.lineTo(32, 64); ng.closePath(); ng.stroke();
+  const netT = new THREE.CanvasTexture(netC); netT.wrapS = netT.wrapT = THREE.RepeatWrapping; netT.repeat.set(10, 6); const netM = new THREE.MeshStandardMaterial({ map: netT, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, metalness: 0.5 });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, a2 = (i + 1) / 8 * Math.PI * 2, r = 4.2, x0 = Math.cos(a) * r, z0 = Math.sin(a) * r, x1 = Math.cos(a2) * r, z1 = Math.sin(a2) * r, L = Math.hypot(x1 - x0, z1 - z0);
+    const pn = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.8), netM); pn.position.set((x0 + x1) / 2, FH + 0.9, (z0 + z1) / 2); pn.rotation.y = -Math.atan2(z1 - z0, x1 - x0); cage.add(pn);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.9, 8), std({ color: 0x111 })); post.position.set(x0, FH + 0.95, z0); cage.add(post); const pad = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.9, 0.22), std({ color: 0xc1121f })); pad.position.copy(post.position); cage.add(pad); }
+  // trybuny z kibicami
+  const cn = 900, cg = new THREE.CapsuleGeometry(0.2, 0.45, 2, 6), crowd = new THREE.InstancedMesh(cg, new THREE.MeshStandardMaterial({ roughness: 0.9 }), cn), m4 = new THREE.Matrix4(), col = new THREE.Color(); let n = 0;
+  for (let row = 0; row < 7 && n < cn; row++) { const r = 8.5 + row * 1.1, y = 0.5 + row * 0.55; for (let a = 0; a < Math.PI * 2 && n < cn; a += 0.9 / r) { if (Math.abs(Math.sin(a)) > 0.92 && Math.cos(a) * r > 0 && row < 3) continue; m4.makeTranslation(Math.cos(a) * r, y + 0.45, Math.sin(a) * r * 0.85); crowd.setMatrixAt(n, m4); crowd.setColorAt(n, col.setHSL(fcR(), 0.35, 0.07 + fcR(0.18))); n++; } }
+  crowd.count = n; g.add(crowd); for (let row = 0; row < 7; row++) { const st = new THREE.Mesh(new THREE.TorusGeometry(8.5 + row * 1.1, 0.35, 4, 48), dark); st.rotation.x = Math.PI / 2; st.scale.y = 0.85; st.position.y = 0.25 + row * 0.55; g.add(st); }
+  // światła nad ringiem, telebim
+  const sp = new THREE.SpotLight(0xffffff, 60, 25, 0.55, 0.4, 1.2); sp.position.set(0, 8.5, 0); sp.target.position.set(0, 0, 0); g.add(sp, sp.target); const rim = new THREE.PointLight(0x5a7dff, 6, 30, 1.5); rim.position.set(0, 7, 10); g.add(rim);
+  const hl = new THREE.HemisphereLight(0x334466, 0x080808, 0.5); g.add(hl); hl.visible = false; R2.hl = hl;
+  const tbC = document.createElement('canvas'); tbC.width = 1024; tbC.height = 256; const tbT = new THREE.CanvasTexture(tbC); tbT.colorSpace = THREE.SRGBColorSpace; const tb = new THREE.Mesh(new THREE.BoxGeometry(6, 1.5, 0.2), [dark, dark, dark, dark, new THREE.MeshBasicMaterial({ map: tbT, toneMapped: false }), dark]); tb.position.set(0, 6.6, -12); g.add(tb);
+  // stół konferencyjny
+  const conf = new THREE.Group(); const tab = new THREE.Mesh(new THREE.BoxGeometry(6, 0.9, 1), std({ color: 0x101010 })); tab.position.y = 0.45; conf.add(tab); const ban = new THREE.Mesh(new THREE.PlaneGeometry(9, 3), new THREE.MeshBasicMaterial({ map: tbT, toneMapped: false })); ban.position.set(0, 2.1, -1.4); conf.add(ban);
+  for (const x of [-1.6, 1.6]) { const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.35), std({ color: 0x222 })); mic.position.set(x, 1.07, 0.1); conf.add(mic); }
+  conf.position.set(0, 0, -14.5); g.add(conf);
+  Object.assign(R2, { FH, ring, cage, tbC, tbT, conf, crowd, sp }); return R2;
+}
+function fcBoard(R2, a, b, sub) { const c = R2.tbC.getContext('2d'); const gr = c.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#7a0d17'); gr.addColorStop(0.5, '#111'); gr.addColorStop(1, '#0d2a7a'); c.fillStyle = gr; c.fillRect(0, 0, 1024, 256); c.fillStyle = '#fff'; c.font = '900 52px Barlow,sans-serif'; c.textAlign = 'center'; c.fillText(a, 256, 120); c.fillText(b, 768, 120); c.fillStyle = '#ffd60a'; c.font = '900 70px Barlow,sans-serif'; c.fillText('VS', 512, 140); c.fillStyle = '#ddd'; c.font = '700 30px Barlow,sans-serif'; c.fillText(sub, 512, 215); R2.tbT.needsUpdate = true; }
+function fcModel(cfg, gl) { const p = makePerson({ hum: cfg }, true); p.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); if (gl && p.hum) for (const w of ['WristL', 'WristR']) { const gv = new THREE.Mesh(new THREE.SphereGeometry(gl === 'boks' ? 0.085 : 0.06, 10, 8), std({ color: gl === 'boks' ? 0xb3121f : 0x111111, roughness: 0.4 })); gv.scale.set(1, 0.9, 1.25); humAttachRest(p.hum, w, gv); } return p; }
+function fcFighterCfg(me, opp) {
+  if (me) { const c = JSON.parse(JSON.stringify(humPlayerCfg())); c.c.top = c.c.skin; c.c.bottom = '#b3121f'; c.c.shoes = c.c.skin; c.acc = {}; return c; }
+  const sx = S.look?.sx || 'm', skin = pick(HUM_SKINS); return { sx, head: pick(HUM_PED[sx].head), body: 'Casual_2', legs: 'Casual_2', feet: 'Casual_2', c: { skin, top: skin, bottom: '#1d4ed8', shoes: skin, hair: pick(HUM_HAIRS) }, h: rand(0.98, 1.06), acc: {} };
+}
+async function fcConference() {
+  const F = S.fc, ft = F.fight, R2 = fcArena(), fe = fcFed(ft.fed), o = ft.opp; enterRoom(R2, fcRet(), { arena: true }); R2.ring.visible = R2.cage.visible = false; R2.hl.visible = true;
+  fcBoard(R2, fcMe().toUpperCase(), o.n.split(' ').pop().toUpperCase(), `${fe.s} · KONFERENCJA · DZIEŃ ${ft.day}`);
+  const op = R2.confOpp || (R2.confOpp = fcModel({ ...fcFighterCfg(false), c: { ...fcFighterCfg(false).c, top: '#15151a', bottom: '#15151a' } })); op.g.position.set(1.6, 0, -15.2); op.g.rotation.y = 0; if (!op.g.parent) R2.g.add(op.g); op.humPose = 'sit';
+  foot.x = R2.x0 - 1.6; foot.z = R2.z0 - 15.3; foot.h = 0; foot.yaw = Math.PI; camCtl.pitch = 0.1;
+  const L = (w, t, e) => [w, t, e], fr = fe.freak; ft.confDone = true;
+  await dialog([L('Prowadzący', `Witamy na konferencji ${fe.n}! Przed nami ${ft.title ? 'walka o PAS' : 'starcie'}: ${fcMe()} kontra ${o.n}!`, '🎤'), L('Dziennikarz', `Pytanie do ${o.n.split(' ')[0]}: jak oceniasz rywala?`, '📰'), L(o.n.split(' ')[0], fr ? pick(['On jest nikim. Ja mam zasięgi, on ma kompleksy. Po walce kupię mu bilet do domu.', 'Słuchajcie, ja tu przyszedłem po hajs i po jego głowę. W tej kolejności.']) : pick(['Szanuję każdego rywala, ale on nie jest na moim poziomie. Skończę przed czasem.', 'Widziałem jego walki. Dziury w obronie. Wykorzystam każdą.', 'Przygotowałem się najlepiej w karierze. On jest tylko przystankiem.']), '😤'), L('Dziennikarz', 'A ty? Co odpowiesz?', '📰')], { cam: 'me', choices: [
+    ['🧊 Spokojnie, z szacunkiem', () => { F.resp += 4; ft.hype += 2; F.fame += 0.5; fcFeed('🎤', 'Konferencja: spokój i pewność siebie. Zrobię swoje w walce.', 'ty'); }],
+    ['😏 Riposta pod publikę', () => { F.hype += 6; ft.hype += 6; F.fame += 1.5; F.fol += Math.round(F.fol * 0.05 + 100); fcFeed('😏', 'Riposta z konferencji niesie się po internecie 😂', 'fan'); }],
+    ['🔥 Prowokacja: „Po walce będziesz mnie przepraszał”', () => { F.hype += 12; ft.hype += 12; F.fame += 3; F.resp -= 5; ft.trash += 2; F.fol += Math.round(F.fol * 0.1 + 200); ft.oppAgg = 1; }],
+    ...(fr ? [['🥤 Rzuć w niego szklanką wody', () => { F.hype += 22; ft.hype += 22; F.fame += 5; F.resp -= 12; F.fol += Math.round(F.fol * 0.2 + 500); const fine = Math.round(ft.show * 0.1); S.money = Math.max(0, S.money - fine); ft.oppAgg = 2; showAlert('🥤 CHAOS NA KONFERENCJI!', `Ochrona rozdziela zawodników · kara ${fmtMoney(fine)}`, 4000); fcFeed('🎥', 'Klip z rzucaniem szklanką ma już milion wyświetleń!', 'fan'); }]] : [])] });
+  await dialog([['Prowadzący', 'Panowie, face to face! Patrzymy sobie w oczy…', '🎤'], [o.n.split(' ')[0], ft.oppAgg ? 'Ty jesteś już martwy. Czekaj na mnie.' : 'Do zobaczenia w ringu.', '😠']]);
+  toast(`🔥 Hype walki: ${Math.round(ft.hype)} · przychody z gali rosną`); save(); setTimeout(() => leaveArena(), 300);
+}
+function fcRet() { const p = POIS.find(q => q.id === 'hala'); return { x: p.door[0] + Math.sin(p.face) * 1.8, z: p.door[1] + Math.cos(p.face) * 1.8, h: p.face }; }
+function leaveArena() { const R2 = interior?.R; goIn('🚪', 'Wyjście', () => { if (R2?.hl) R2.hl.visible = false; leaveInterior(); }); }
+async function fcWeighIn() {
+  const F = S.fc, ft = F.fight, lim = fcClsLim(F.disc, ft.cls), R2 = fcArena(); enterRoom(R2, fcRet(), { arena: true }); R2.hl.visible = true;
+  const over = +(F.wt - lim).toFixed(1); ft.wi = true;
+  await dialog([['Komisja', `Ważenie. Limit ${lim > 200 ? 'brak' : lim + ' kg'}. Wynik: ${F.wt} kg.`, '⚖️'], ...(over > 0 && lim < 200 ? [['Komisja', `Przekroczenie o ${over} kg! Tracisz 25% gaży na rzecz rywala${ft.title ? ' i nie możesz zdobyć pasa' : ''}.`, '🚫']] : [['Komisja', 'Waga zrobiona. Powodzenia.', '✅']])]);
+  ft.miss = over > 0 && lim < 200; if (ft.miss) { F.resp -= 8; F.fame -= 2; fcFeed('⚖️', `${fcMe()} nie zrobił wagi! Fani wściekli.`, 'fan'); }
+  // za duży zbijany ciężar osłabia (odwodnienie)
+  ft.dryPen = clamp(((F.nat - F.wt) / F.nat - 0.06) * 6, 0, 0.35) + (ft.dry || 0) * 0.04; F.wt = +(F.wt + Math.min(4, (F.nat - F.wt) * 0.5)).toFixed(1);
+  fcStart();
+}
+// ---------- walka: symulacja + 3D ----------
+const FA = {
+  jab: { n: 'Jab', e: '👊', st: 3.5, cd: 0.42, pw: 3.6, acc: 0.78, t: 'hp', a: 'Punch_Left', d: ['mma', 'boks', 'k1'] },
+  cross: { n: 'Prosty', e: '🤜', st: 6, cd: 0.65, pw: 7.5, acc: 0.62, t: 'hp', a: 'Punch_Right', kd: 1.1, d: ['mma', 'boks', 'k1'] },
+  hook: { n: 'Sierp', e: '🪃', st: 8.5, cd: 0.85, pw: 10.5, acc: 0.5, t: 'hp', a: 'Punch_Right', kd: 1.5, d: ['mma', 'boks', 'k1'] },
+  upper: { n: 'Podbródk.', e: '⤴️', st: 8.5, cd: 0.85, pw: 10.5, acc: 0.46, t: 'hp', a: 'Punch_Left', kd: 1.6, d: ['boks', 'k1'] },
+  body: { n: 'Na korpus', e: '🫃', st: 6.5, cd: 0.7, pw: 7, acc: 0.66, t: 'body', a: 'Punch_Left', d: ['mma', 'boks', 'k1'] },
+  low: { n: 'Low kick', e: '🦵', st: 7.5, cd: 0.8, pw: 7.5, acc: 0.68, t: 'legs', a: 'Kick_Right', d: ['mma', 'k1'] },
+  high: { n: 'High kick', e: '🦶', st: 13, cd: 1.2, pw: 16, acc: 0.34, t: 'hp', a: 'Kick_Left', kd: 2, d: ['mma', 'k1'] },
+  knee: { n: 'Kolano', e: '🦿', st: 10, cd: 0.95, pw: 11, acc: 0.48, t: 'body', a: 'Kick_Right', d: ['k1', 'mma'] },
+  td: { n: 'Obalenie', e: '🤼', st: 15, cd: 1.4, acc: 0.42, d: ['mma'] },
+  guard: { n: 'Garda', e: '🛡️', st: 0, cd: 0.2, d: ['mma', 'boks', 'k1'] },
+  slip: { n: 'Unik', e: '💨', st: 3, cd: 0.45, d: ['mma', 'boks', 'k1'] },
+  clinch: { n: 'Klincz', e: '🫂', st: 0, cd: 1.6, d: ['mma', 'boks', 'k1'] },
+  gnp: { n: 'Ground&Pound', e: '🔨', st: 6, cd: 0.6, pw: 7, acc: 0.72, t: 'hp', a: 'Punch_Right', g: 'top' },
+  sub: { n: 'Duszenie', e: '🐍', st: 16, cd: 1.6, g: 'top' },
+  pass: { n: 'Kontrola', e: '🧷', st: 2, cd: 1, g: 'top' },
+  up: { n: 'Wstań', e: '🧍', st: 10, cd: 1.1, g: 'bot' },
+  bsub: { n: 'Gilotyna', e: '🔒', st: 14, cd: 1.6, g: 'bot' },
+  bgd: { n: 'Garda', e: '🛡️', st: 0, cd: 0.2, g: 'bot' }};
+function fcFighter(sk, name, me, p) { return { n: name, sk: { ...sk }, me, p, hp: 100, body: 100, legs: 100, st: 100, cd: 0, block: 0, dodge: 0, kd: 0, kdR: 0, warn: 0, ded: 0, pts: 0, rp: 0, land: 0, thr: 0, ai: rand(0.6, 1.2), anim: 0 }; }
+function fcStart() {
+  const F = S.fc, ft = F.fight, R2 = interior.R, fe = fcFed(ft.fed), o = ft.opp; const mma = F.disc === 'mma';
+  R2.ring.visible = !mma; R2.cage.visible = mma; R2.hl.visible = true; fcBoard(R2, fcMe().toUpperCase(), o.n.split(' ').pop().toUpperCase(), `${fe.s}${ft.title ? ' · O PAS' : ''} · ${ft.rounds} × ${mma ? 5 : 3} MIN`);
+  for (const k of ['A', 'B']) { if (R2['f' + k]) { R2.g.remove(R2['f' + k].g); R2['f' + k] = null; } }
+  const pa = fcModel(fcFighterCfg(true), mma ? 'mma' : 'boks'), pb = fcModel(fcFighterCfg(false), mma ? 'mma' : 'boks'); R2.g.add(pa.g, pb.g); R2.fA = pa; R2.fB = pb;
+  const sk = { ...F.sk }; const pen = (ft.dryPen || 0) + (F.en < 40 ? 0.15 : 0) + (F.inj ? 0.2 : 0); sk.kar *= 1 - pen; sk.spd *= 1 - pen * 0.5; if (ft.scout) sk.spd *= 1.05;
+  const A = fcFighter(sk, fcMe(), true, pa), B = fcFighter(o.sk, o.n, false, pb); if (ft.oppAgg) B.agg = ft.oppAgg;
+  FCF = { A, B, R2, ft, fe, mma, rnd: 1, T: 0, RL: mma ? 50 : F.disc === 'boks' ? 36 : 40, ground: null, phase: 'intro', pt: 3.5, log: [], sc: [[], [], []], ang: 0, auto: false, ref: 0 };
+  person.g.visible = false; document.body.classList.add('fcLive'); fcUI(); fcPlace(true);
+  sfxTone(180, 0.6, 'sawtooth', 0.12); showAlert(`${fe.s}: ${ft.title ? 'WALKA O PAS' : 'WALKA WIECZORU'}`, `${A.n} vs ${B.n}`, 3200);
+}
+function fcPlace(init) {
+  const C = FCF, R2 = C.R2, A = C.A, B = C.B, FH = R2.FH; if (init) { A.x = -1.2; A.z = 0; B.x = 1.2; B.z = 0; }
+  const dx = B.x - A.x, dz = B.z - A.z, h = Math.atan2(dx, dz); A.p.g.position.set(A.x, FH + 0.04, A.z); B.p.g.position.set(B.x, FH + 0.04, B.z); A.p.g.rotation.y = h; B.p.g.rotation.y = h + Math.PI;
+}
+function fcPlay(X, name, once = true, ts = 1) { const H = X.p.hum; if (!H) return; const c = HUM.clips[H.sx || 'm'][name]; if (!c) return; const a = H.mix.clipAction(c); a.reset(); a.timeScale = ts; a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = once; a.enabled = true; a.setEffectiveWeight(1); if (H.cur && H.cur.a !== a) a.crossFadeFrom(H.cur.a, 0.08, false); a.play(); H.cur = { name, a }; X.anim = once ? c.duration / ts * 0.9 : 0; }
+function fcGuardPose(X) { const B = X.p.hum?.B; if (!B) return; const lift = X.block > 0 ? 1.25 : 1; const r = (n, x, z = 0) => { const b = B[n]; if (b) { b.rotateX(x); if (z) b.rotateZ(z); } }; r('UpperArmL', -0.75 * lift, -0.35); r('LowerArmL', -1.75); r('UpperArmR', -0.7 * lift, 0.35); r('LowerArmR', -1.8); }
+function fcCanAct(X, k) { const a = FA[k], C = FCF; if (!a || X.cd > 0 || X.down) return false; if (C.ground) { const top = C.ground.top === X; if (!a.g) return false; return a.g === (top ? 'top' : 'bot'); } return !a.g && a.d.includes(S.fc.disc); }
+function fcAct(X, k) {
+  const C = FCF; if (!C || C.phase !== 'fight' || !fcCanAct(X, k)) return; const a = FA[k], Y = X === C.A ? C.B : C.A; X.cd = a.cd * (1.15 - X.sk.spd / 300) * (X.st < 25 ? 1.35 : 1); X.st = Math.max(0, X.st - a.st * (1.2 - X.sk.kar / 160));
+  if (k === 'guard' || k === 'bgd') { X.block = 0.9; return; } if (k === 'slip') { X.dodge = 0.42; return; }
+  if (k === 'clinch') { X.st = Math.min(100, X.st + 9); Y.st = Math.max(0, Y.st - 2); C.clinchT = 1.2; if (S.fc.disc === 'boks' && ++X.warn >= 4 && !X.ded) { X.ded = 1; X.rp -= 1; fcLog(`⚠️ Sędzia odejmuje punkt (${X.n.split(' ')[0]}) za klinczowanie`); } else fcLog(`🫂 ${X.n.split(' ')[0]} wiąże rywala w klinczu`); return; }
+  if (k === 'td') { fcPlay(X, 'Roll', true, 1.4); const ch = a.acc * (0.45 + X.sk.par / 90) / (0.6 + Y.sk.par / 160) * (0.6 + X.st / 250) * (Y.st < 30 ? 1.3 : 1); setTimeout(() => { if (!FCF) return; if (Math.random() < ch) { C.ground = { top: X, bot: Y, t: 0 }; fcLog(`🤼 ${X.n.split(' ')[0]} obala! Walka w parterze`); fcPlay(Y, 'Death', true, 1.6); X.p.humPose = 'ride'; X.pts += 3; } else { fcLog(`🚫 Obrona przed obaleniem`); Y.pts += 0.5; } }, 300); X.thr++; return; }
+  if (k === 'pass') { X.pts += 1.2; Y.st = Math.max(0, Y.st - 6); X.st = Math.min(100, X.st + 6); fcLog(`🧷 Kontrola w parterze`); return; }
+  if (k === 'up') { const ch = 0.28 * (0.6 + X.sk.par / 80) * (0.5 + X.st / 120) / (0.6 + Y.sk.par / 120); if (Math.random() < ch) { fcStandUp(); fcLog(`🧍 ${X.n.split(' ')[0]} wstaje!`); } else fcLog('…nie udało się wstać'); return; }
+  if (k === 'sub' || k === 'bsub') { const ch = (k === 'sub' ? 0.13 : 0.05) * (0.4 + X.sk.par / 50) / (0.5 + Y.sk.par / 70) * (Y.st < 30 ? 1.8 : 1) * (Y.hp < 40 ? 1.4 : 1); fcLog(`🐍 ${X.n.split(' ')[0]} zakłada ${k === 'sub' ? pick(['duszenie zza pleców', 'trójkąt', 'balachę', 'kimurę']) : 'gilotynę'}…`); setTimeout(() => { if (!FCF) return; if (Math.random() < ch) fcEnd(X, 'SUB', pick(['Duszenie zza pleców', 'Trójkąt', 'Balacha', 'Gilotyna', 'Kimura'])); else { fcLog('…rywal się wyrywa!'); Y.st = Math.max(0, Y.st - 8); if (k === 'bsub' && Math.random() < 0.5) fcStandUp(); } }, 900); return; }
+  // ciosy
+  X.thr++; fcPlay(X, a.a, true, 1.5 + X.sk.spd / 120);
+  setTimeout(() => { if (!FCF || FCF !== C || C.phase !== 'fight') return; fcHit(X, Y, a); }, 230);
+}
+function fcHit(X, Y, a) {
+  const C = FCF; if (Y.dodge > 0 && Math.random() < 0.35 + Y.sk.spd / 160 && !C.ground) { fcLog(`💨 ${Y.n.split(' ')[0]} unika`); Y.pts += 0.15; return; }
+  let acc = a.acc * (0.55 + X.sk.spd / 120) * (0.55 + X.st / 220) / (0.7 + Y.sk.obr / 170) * (Y.legs < 40 && a.t === 'hp' ? 1.15 : 1);
+  if (C.clinchT > 0) acc *= 0.55; if (Y.block > 0 && a.t !== 'legs') acc *= 0.85; if (Math.random() > acc) { fcLog(`✖️ ${X.n.split(' ')[0]}: ${a.n} pudło`); return; }
+  let d = a.pw * (0.5 + X.sk.str / 95) * (0.55 + X.st / 220) * rand(0.75, 1.25); const blk = Y.block > 0 && a.t !== 'legs'; if (blk) d *= 0.28;
+  X.land++; X.pts += d * (blk ? 0.25 : 1) / 6 + 0.25; fcPlay(Y, 'HitRecieve', true, 1.8); shake = Math.max(shake, d > 9 ? 0.25 : 0.08); sfxTone(d > 9 ? 90 : 140, 0.08, 'square', 0.06 + d / 150);
+  if (a.t === 'body') { Y.body -= d * 0.9; Y.st = Math.max(0, Y.st - d * 0.9); Y.hp -= d * 0.15; } else if (a.t === 'legs') { Y.legs -= d * 1.1; Y.sk.spd = Math.max(5, Y.sk.spd - d * 0.08); Y.hp -= d * 0.1; } else Y.hp -= d * (1.25 - Y.sk.chin / 260);
+  if (!blk && d > 6) fcLog(`💥 ${X.n.split(' ')[0]} trafia: ${a.n}`); if (!blk) { Y.x += (Y.x - X.x) * 0.04; Y.z += (Y.z - X.z) * 0.04; }
+  if (Y.body <= 0 && Math.random() < 0.35) return fcKD(X, Y, 'body');
+  if (Y.hp <= 0) return fcEnd(X, 'KO', a.n);
+  if (!blk && a.t === 'hp') { const ch = (a.kd || 0.6) * d / 100 * (1.7 - Y.sk.chin / 90) * (Y.hp < 35 ? 2.2 : 1) * (Y.st < 20 ? 1.4 : 1); if (Math.random() < ch) return fcKD(X, Y, 'hp'); }
+  if (C.ground && C.ground.top === X && Y.hp < 22 && ++C.ref >= 3) return fcEnd(X, 'TKO', 'Ground & pound – sędzia przerywa');
+}
+function fcKD(X, Y, w) {
+  const C = FCF, disc = S.fc.disc; Y.kd++; Y.kdR++; X.pts += 6; fcLog(`⬇️ NOKDAUN! ${Y.n.split(' ')[0]} na deskach${w === 'body' ? ' (cios na wątrobę)' : ''}`); showAlert('NOKDAUN!', Y.n, 1500); fcPlay(Y, 'Death', true, 1.6); Y.down = 1; sfxTone(70, 0.4, 'sawtooth', 0.15);
+  if (disc === 'mma') { setTimeout(() => { if (!FCF) return; Y.down = 0; C.ground = { top: X, bot: Y, t: 0 }; X.p.humPose = 'ride'; C.ref = 1; if (Y.hp < 30 && Math.random() < 0.55) fcEnd(X, 'TKO', 'Dobijanie po nokdaunie'); }, 900); return; }
+  if (Y.kdR >= 3) return setTimeout(() => FCF && fcEnd(X, 'TKO', '3 nokdauny w rundzie'), 900);
+  C.phase = 'count'; let n = 0; const up = Y.hp > 8 && Math.random() < 0.35 + Y.hp / 90 + Y.sk.chin / 300; const stop = up ? 4 + Math.floor(fcR(4)) : 10;
+  const iv = setInterval(() => { if (!FCF) return clearInterval(iv); n++; fcLog(`🧑‍⚖️ Sędzia liczy: ${n}…`); sfxTone(500, 0.05, 'sine', 0.05); if (n >= stop) { clearInterval(iv); if (up) { Y.down = 0; Y.hp = Math.max(Y.hp, 14) + 8; Y.st = Math.min(100, Y.st + 10); fcPlay(Y, 'Idle', false); fcLog(`🧍 ${Y.n.split(' ')[0]} wstaje i walczy dalej`); C.phase = 'fight'; } else fcEnd(X, 'KO', 'Wyliczony do 10'); } }, Y.me ? 600 : 450);
+}
+function fcStandUp() { const C = FCF, g = C.ground; if (!g) return; g.top.p.humPose = null; C.ground = null; C.ref = 0; fcPlay(g.bot, 'Idle', false); fcPlay(g.top, 'Idle', false); g.top.cd = g.bot.cd = 0.6; }
+function fcLog(t) { const C = FCF; if (!C) return; C.log.unshift(t); C.log.length = Math.min(C.log.length, 4); }
+function fcAI(X, dt) {
+  const C = FCF, Y = X === C.A ? C.B : C.A, disc = S.fc.disc; X.ai -= dt; if (X.ai > 0 || X.cd > 0 || X.down) return;
+  X.ai = rand(0.45, 1.0) * (1.25 - X.sk.spd / 200) * (X.agg ? 0.8 : 1);
+  if (C.ground) { const top = C.ground.top === X; if (top) return fcAct(X, X.st < 20 ? 'pass' : Math.random() < 0.15 + X.sk.par / 250 ? 'sub' : Math.random() < 0.7 ? 'gnp' : 'pass'); return fcAct(X, Math.random() < 0.55 ? 'up' : Math.random() < X.sk.par / 200 ? 'bsub' : 'bgd'); }
+  if (Y.thr && Y.cd > 0.25 && Math.random() < X.sk.obr / 160) return fcAct(X, Math.random() < 0.6 ? 'guard' : 'slip');
+  if (X.st < 18) return fcAct(X, Math.random() < 0.6 ? 'clinch' : 'guard');
+  const sty = X.me ? 'tec' : C.ft.opp.sty, w = { jab: 3, cross: 2.2, hook: 1.4, body: 1.2, upper: disc !== 'mma' ? 1 : 0, low: disc !== 'boks' ? (sty === 'str' ? 2 : 1.2) : 0, high: disc !== 'boks' ? 0.5 : 0, knee: disc !== 'boks' ? 0.6 : 0, td: disc === 'mma' ? (sty === 'wre' || sty === 'bjj' ? 2.4 : 0.4) : 0 };
+  if (sty === 'brl') { w.hook += 1.5; w.cross += 1; } if (Y.hp < 40) { w.hook += 1; w.cross += 1; w.high += 0.4; }
+  let s = 0; for (const k in w) s += w[k]; let r = fcR(s); for (const k in w) { r -= w[k]; if (r <= 0) return fcAct(X, k); }
+}
+function fcTick(dt) {
+  const C = FCF; if (!C) return; const { A, B, R2 } = C; C.ang += dt * 0.12;
+  for (const X of [A, B]) { X.cd = Math.max(0, X.cd - dt); X.block = Math.max(0, X.block - dt); X.dodge = Math.max(0, X.dodge - dt); X.anim = Math.max(0, X.anim - dt); X.st = Math.min(100, X.st + dt * (2.2 + X.sk.kar / 30) * (C.phase === 'fight' ? 1 : 3));
+    const H = X.p.hum; if (!H) continue; H.used = frameN; if (X.p.humPose) { humAnim(X.p, 0, dt); continue; } if (X.anim <= 0 && !X.down && !(C.ground && C.ground.bot === X) && H.cur?.name !== 'Idle') fcPlay(X, 'Idle', false); H.mix.update(dt); if (!X.down && !(C.ground && C.ground.bot === X) && H.cur?.name === 'Idle') fcGuardPose(X); }
+  C.clinchT = Math.max(0, (C.clinchT || 0) - dt);
+  // ruch w ringu: krążenie, dystans
+  if (!C.ground && C.phase === 'fight') { const t = performance.now() / 1000, cx = (A.x + B.x) / 2, cz = (A.z + B.z) / 2, ang = Math.atan2(B.z - A.z, B.x - A.x) + Math.sin(t * 0.25) * dt * 0.5, dist = C.clinchT > 0 ? 0.55 : 1.05 + Math.sin(t * 1.3) * 0.12; const ncx = clamp(cx, -1.6, 1.6), ncz = clamp(cz, -1.6, 1.6);
+    A.x = lerp(A.x, ncx - Math.cos(ang) * dist / 2, dt * 3); A.z = lerp(A.z, ncz - Math.sin(ang) * dist / 2, dt * 3); B.x = lerp(B.x, ncx + Math.cos(ang) * dist / 2, dt * 3); B.z = lerp(B.z, ncz + Math.sin(ang) * dist / 2, dt * 3); }
+  if (C.ground) { const g = C.ground; g.t += dt; g.top.pts += dt * 0.35; g.top.x = g.bot.x; g.top.z = g.bot.z; }
+  fcPlace(); if (C.ground) { const g = C.ground; g.top.p.g.rotation.y = g.bot.p.g.rotation.y; g.top.p.g.position.y = R2.FH - 0.05; }
+  if (C.phase === 'intro') { C.pt -= dt; if (C.pt <= 0) { C.phase = 'fight'; C.T = 0; showAlert(`RUNDA ${C.rnd}`, 'Walka!', 1200); sfxTone(880, 0.3, 'sine', 0.12); } }
+  else if (C.phase === 'fight') { C.T += dt; fcAI(B, dt); if (C.auto) fcAI(A, dt); if (C.T >= C.RL) fcRoundEnd(); }
+  fcUIu();
+}
+function fcRoundEnd() {
+  const C = FCF, { A, B } = C; C.phase = 'corner'; if (C.ground) fcStandUp(); sfxTone(660, 0.5, 'triangle', 0.12); setTimeout(() => sfxTone(660, 0.5, 'triangle', 0.12), 350);
+  // 3 sędziów, 10-9 / 10-8
+  for (let j = 0; j < 3; j++) { const a = A.pts * rand(0.82, 1.18) + A.rp, b = B.pts * rand(0.82, 1.18) + B.rp, big = Math.abs(a - b) > 18 || A.kdR + B.kdR >= 2; C.sc[j].push(Math.abs(a - b) < 0.8 ? [10, 10] : a > b ? [10, big || B.kdR ? 8 : 9] : [big || A.kdR ? 8 : 9, 10]); }
+  A.rp = B.rp = 0; A.pts = B.pts = 0; A.kdR = B.kdR = 0;
+  if (C.rnd >= C.ft.rounds) return fcDecision();
+  // lekarz: rozcięcie / zniszczona noga
+  for (const X of [A, B]) if (X.hp < 18 && Math.random() < 0.3) return fcEnd(X === A ? B : A, 'TKO', 'Lekarz przerywa walkę');
+  fcCorner();
+}
+function fcCorner() {
+  const C = FCF, { A, B } = C, F = S.fc, adv = [];
+  if (A.hp < 45) adv.push('Trzymaj gardę wyżej, przyjmujesz za dużo na głowę!'); if (A.st < 40) adv.push('Oddychaj. Nie goń go, punktuj jabem.'); if (B.legs < 55) adv.push('Jego noga siada – bij low kicki!'); if (B.hp < 50) adv.push('On jest ranny! Podkręć tempo, szukaj prawej.'); if (C.ft.opp.sty === 'wre' && C.mma) adv.push('Pilnuj obaleń – rozstaw nogi, dużo uników.');
+  if (!adv.length) adv.push(pick(['Dobra runda. Tak dalej, kontroluj dystans.', 'Mieszaj ciosy, korpus-głowa!', 'Nie stój w miejscu, ruszaj się na boki.']));
+  for (const X of [A, B]) { X.st = Math.min(100, X.st + 30 + X.sk.kar / 4); X.hp = Math.min(100, X.hp + 6 + (X.me ? F.coach * 2 : 4)); X.body = Math.min(100, X.body + 8); }
+  const sc = C.sc[0].reduce((s, r) => [s[0] + r[0], s[1] + r[1]], [0, 0]);
+  $('fcCorner').innerHTML = `<div class="fcc"><b>NAROŻNIK · po rundzie ${C.rnd}</b><div class="fcAdv">🧔 „${adv.slice(0, 2).join(' ')}”</div><div class="muted">Karta sędziego 1: ${sc[0]}–${sc[1]}</div><div class="row"><button class="btn" data-cn="go">🔔 Następna runda</button><button class="btn" data-cn="sim">⏩ Symuluj resztę</button></div></div>`; $('fcCorner').style.display = 'block';
+  $('fcCorner').querySelectorAll('[data-cn]').forEach(b => b.onclick = () => { $('fcCorner').style.display = 'none'; if (b.dataset.cn === 'sim') { C.auto = true; C.RL = 14; } C.rnd++; C.T = 0; C.phase = 'intro'; C.pt = 1.6; });
+}
+function fcDecision() {
+  const C = FCF, tot = C.sc.map(j => j.reduce((s, r) => [s[0] + r[0], s[1] + r[1]], [0, 0])), wa = tot.filter(t => t[0] > t[1]).length, wb = tot.filter(t => t[1] > t[0]).length;
+  const cards = tot.map(t => t.join('–')).join(', '), how = wa === 3 || wb === 3 ? 'jednogłośna' : wa === 2 || wb === 2 ? (wa + wb === 3 ? 'niejednogłośna' : 'większościowa') : '';
+  if (wa > wb) fcEnd(C.A, 'DEC', `Decyzja ${how} (${cards})`); else if (wb > wa) fcEnd(C.B, 'DEC', `Decyzja ${how} (${cards})`); else fcEnd(null, 'DRAW', `Remis (${cards})`);
+}
+function fcEnd(W, how, det) {
+  const C = FCF; if (!C || C.phase === 'end') return; C.phase = 'end'; const L = W === C.A ? C.B : W === C.B ? C.A : null; if (L && how !== 'DEC') { fcPlay(L, 'Death', true, 1); if (C.ground) C.ground.top.p.humPose = null; } if (W) fcPlay(W, 'Wave', false);
+  const lbl = { KO: 'KO', TKO: 'TKO', SUB: 'PODDANIE', DEC: 'DECYZJA', DRAW: 'REMIS' }[how];
+  showAlert(W ? `${W.me ? 'WYGRYWASZ' : 'PRZEGRYWASZ'} · ${lbl}` : 'REMIS', `${det} · runda ${C.rnd}`, 4500); sfxTone(W?.me ? 880 : 220, 0.8, 'triangle', 0.15);
+  setTimeout(() => fcAfter(W ? (W.me ? 'W' : 'L') : 'D', how, det), 3200);
+}
+async function fcAfter(r, how, det) {
+  const C = FCF, F = S.fc, ft = C.ft, fe = C.fe, o = ft.opp; document.body.classList.remove('fcLive'); $('fcUI').style.display = 'none'; $('fcCorner').style.display = 'none';
+  let purse = ft.show + (r === 'W' ? ft.win : 0); if (ft.miss) purse = Math.round(purse * 0.75); const ppv = fe.freak ? Math.round(ft.hype * 900 + F.fol * 0.2) : Math.round(ft.hype * 120); const bonus = fe.t > 0 && r === 'W' && (how === 'KO' || how === 'SUB' || how === 'TKO') && Math.random() < 0.5 ? Math.round(Math.max(1000, ft.show * 0.5)) : 0;
+  const gross = fe.t === 0 ? (r === 'W' ? 300 : 0) : purse + ppv + bonus, cuts = fe.t === 0 ? 0 : Math.round(gross * 0.2), med = C.A.hp < 40 ? Math.round(rand(300, 2500)) : 0, net = gross - cuts - med;
+  S.money += net; const dn = how === 'DEC' || how === 'DRAW' ? det.split(' (')[0] : how + (how === 'SUB' ? ' (' + det + ')' : '');
+  if (fe.t === 0) { if (r === 'W') F.am.w++; else if (r === 'L') F.am.l++; } else { if (r === 'W') { F.rec.w++; if (how === 'KO' || how === 'TKO') F.rec.ko++; if (how === 'SUB') F.rec.sub++; } else if (r === 'L') F.rec.l++; else F.rec.d++; }
+  o.rec[r === 'W' ? 1 : r === 'L' ? 0 : 2]++;
+  // ranking i pasy
+  if (!fe.freak && fe.t > 0) { const R = fcRoster(fe.id);
+    if (r === 'W') { if (ft.title && F.champ !== fe.id && !ft.miss) { F.champ = fe.id; F.belts.push(fe.id); R.splice(0, 1); R.push(fcGenOpp(30 + fe.t * 20, fe)); showAlert('🏆 NOWY MISTRZ!', `${fe.n} · ${fcClsName(F.disc, F.cls)}`, 6000); addXP(1500, 'pas mistrzowski'); } else if (F.champ !== fe.id) F.rank = Math.max(1, Math.min(F.rank - 1, ft.oi || F.rank) - (how !== 'DEC' ? 1 : 0)); }
+    else if (r === 'L') { if (F.champ === fe.id) { F.champ = null; F.rank = 2; F.belts = F.belts.filter(b => b !== fe.id); showAlert('PAS STRACONY', o.n + ' nowym mistrzem', 4000); } else F.rank = Math.min(16, F.rank + 2); } }
+  const fg = (fe.freak ? 8 : 2 + fe.t * 3) * (r === 'W' ? 1 : 0.35) * (how === 'KO' || how === 'SUB' ? 1.5 : 1) + ft.hype / 10; F.fame = Math.min(100, F.fame + fg); F.fol = Math.round(F.fol * (1 + fg / 60) + fg * 120); if (fe.freak) F.resp = Math.max(0, F.resp - 4);
+  if (r === 'L' && (how === 'KO' || how === 'TKO')) { F.susp = S.day + (how === 'KO' ? 4 : 2); } F.inj = C.A.hp < 30 ? 1 + Math.floor(fcR(2)) : 0; F.en = Math.max(10, F.en - 40); addXP(r === 'W' ? 300 + fe.t * 200 : 120, r === 'W' ? 'wygrana walka' : 'walka');
+  F.hist.unshift({ r, o: o.n, how: dn, fed: fe.s, d: S.day, purse: net }); F.fight = null; F.offers = []; F.offDay = -1; F.hype *= 0.5;
+  fcFeed(r === 'W' ? '🏆' : r === 'L' ? '💔' : '🤝', r === 'W' ? `ZWYCIĘSTWO przez ${dn}! Dzięki wszystkim! 🙏` : r === 'L' ? 'Dziś nie wyszło. Wrócę silniejszy.' : 'Remis. Chcę rewanżu.', 'ty');
+  setTimeout(() => fcFeed('💬', r === 'W' ? pick(['MISTRZ! 🔥🔥🔥', 'Co za walka, szacun!', 'Kiedy o pas?!']) : pick(['Głowa do góry!', 'Sędziowie ślepi', 'Wracaj mocniejszy 💪']), 'fan'), 1000);
+  // wywiad w klatce
+  await dialog([['Reporter', r === 'W' ? `Niesamowite zwycięstwo przez ${dn}! Jak się czujesz?` : r === 'L' ? 'Ciężka noc. Co poszło nie tak?' : 'Remis po ciężkiej walce. Jakie emocje?', '🎤']], { cam: 'me', choices: r === 'W' ? [
+    ['🙏 Dziękuję trenerom i fanom', () => { F.resp += 4; F.fame += 1; }],
+    ['📣 Wyzwij mistrza: „Daj mi pas!”', () => { F.hype += 10; F.fame += 2; if (!fe.freak && F.rank > 1 && F.champ !== fe.id) F.rank = Math.max(1, F.rank - 1); fcFeed('📣', 'Wyzwałem mistrza w klatce. Czekam na odpowiedź federacji.', 'ty'); }],
+    ['😈 Wyśmiej rywala', () => { F.hype += 8; F.resp -= 8; F.fol += Math.round(F.fol * 0.06); }]] : [['🙏 Gratuluję rywalowi', () => { F.resp += 6; }], ['😤 To był rabunek!', () => { F.hype += 5; F.resp -= 3; }]] });
+  $('fcRes').innerHTML = `<div class="fcc"><b>${r === 'W' ? '🏆 WYGRANA' : r === 'L' ? '💔 PORAŻKA' : '🤝 REMIS'} · ${esc(dn)}</b><div class="muted">${esc(det)}</div><div class="fcL">Gaża ${fmtMoney(fe.t === 0 ? (r === 'W' ? 300 : 0) : purse)}${ppv && fe.t ? ' · PPV/hype ' + fmtMoney(ppv) : ''}${bonus ? ' · bonus wieczoru ' + fmtMoney(bonus) : ''}${cuts ? ' · trener+menedżer −' + fmtMoney(cuts) : ''}${med ? ' · lekarz −' + fmtMoney(med) : ''}</div><div class="fcL"><b>Na konto: ${fmtMoney(net)}</b> · ${fe.t === 0 ? 'amator ' + F.am.w + '-' + F.am.l : 'rekord ' + F.rec.w + '-' + F.rec.l + '-' + F.rec.d} · ⭐ ${Math.round(F.fame)}</div>${F.susp > S.day ? `<div class="fcL" style="color:#ff8a80">🩺 Zawieszenie medyczne do dnia ${F.susp}</div>` : ''}<button class="btn" id="fcOut">Wyjdź z hali</button></div>`;
+  $('fcRes').style.display = 'block'; $('fcOut').onclick = () => { $('fcRes').style.display = 'none'; fcClose(); }; save();
+}
+function fcClose() { const C = FCF; if (!C) return; for (const X of [C.A, C.B]) { C.R2.g.remove(X.p.g); } C.R2.fA = C.R2.fB = null; FCF = null; person.g.visible = true; document.body.classList.remove('fcLive'); leaveArena(); }
+function fcCam(dt) {
+  const C = FCF; if (!C) return; const R2 = C.R2, mx = R2.x0 + (C.A.x + C.B.x) / 2, mz = R2.z0 + (C.A.z + C.B.z) / 2, a = C.ang + Math.atan2(C.B.z - C.A.z, C.B.x - C.A.x) + Math.PI / 2, r = C.ground ? 3.6 : 4.4;
+  camera.position.set(mx + Math.cos(a) * r, R2.FH + (C.ground ? 2.6 : 2.1), mz + Math.sin(a) * r); camera.lookAt(mx, R2.FH + (C.ground ? 0.4 : 1.15), mz);
+}
+// ---------- UI walki ----------
+(() => { const st = document.createElement('style'); st.textContent = `
+#fcUI{position:fixed;inset:0;pointer-events:none;z-index:40;display:none;font-family:Barlow,sans-serif;color:#fff}
+body.fcLive #fcUI{display:block}body.fcLive #ctl,body.fcLive #hud,body.fcLive #side,body.fcLive #joy,body.fcLive #prompts{display:none!important}
+#fcUI .top{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(96vw,760px);display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+#fcUI .fb{background:#000a;border-radius:12px;padding:6px 9px;border:1px solid #fff2}#fcUI .fb .nm{font:800 13px Barlow;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fcUI .br{height:9px;border-radius:5px;background:#ffffff1c;margin-top:4px;overflow:hidden}#fcUI .br i{display:block;height:100%;transition:width .15s}
+#fcUI .clk{background:#000c;border-radius:12px;padding:6px 12px;text-align:center;font:900 22px var(--cond,Barlow);min-width:86px}#fcUI .clk small{display:block;font:700 10px Barlow;opacity:.7;letter-spacing:.1em}
+#fcUI .log{position:absolute;top:92px;left:50%;transform:translateX(-50%);text-align:center;font:700 13px Barlow;text-shadow:0 1px 3px #000;line-height:1.45;width:90vw}#fcUI .log div:not(:first-child){opacity:.55;font-size:11.5px}
+#fcUI .act{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:7px;width:min(98vw,760px);pointer-events:auto}
+#fcUI .act button{min-width:74px;padding:9px 6px;border-radius:14px;background:linear-gradient(160deg,#2a2d35,#15171c);border:1px solid #ffffff2a;color:#fff;font:800 12px Barlow;display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:manipulation}
+#fcUI .act button .e{font-size:22px}#fcUI .act button.off{opacity:.35}#fcUI .act button.def{background:linear-gradient(160deg,#1d4ed8,#0b2a7a)}#fcUI .act button small{font:600 9.5px Barlow;opacity:.7}
+#fcCorner,#fcRes{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;display:none;width:min(92vw,420px)}.fcc{background:#0d0f14f2;border:1px solid #ffffff2a;border-radius:18px;padding:16px;color:#fff;font-family:Barlow;display:flex;flex-direction:column;gap:9px}.fcc b{font:900 18px Barlow}.fcAdv{font-style:italic;background:#ffffff0d;border-radius:10px;padding:9px}.fcc .row{display:flex;gap:8px}.fcc .btn{flex:1}.fcL{font-size:13px}`; document.head.appendChild(st);
+  const d = document.createElement('div'); d.id = 'fcUI'; d.innerHTML = '<div class="top"><div class="fb" id="fcA"></div><div class="clk" id="fcClk"></div><div class="fb" id="fcB"></div></div><div class="log" id="fcLog"></div><div class="act" id="fcAct"></div>'; document.body.appendChild(d);
+  for (const id of ['fcCorner', 'fcRes']) { const e = document.createElement('div'); e.id = id; document.body.appendChild(e); }
+})();
+function fcUI() { $('fcUI').style.display = ''; fcUIu(true); }
+let fcKeys = '';
+function fcUIu(force) {
+  const C = FCF; if (!C) return; const bars = X => `<div class="nm">${esc(X.n)}</div><div class="br"><i style="width:${clamp(X.hp, 0, 100)}%;background:${X.hp < 30 ? '#ff3b30' : '#e9c46a'}"></i></div><div class="br" style="height:5px"><i style="width:${X.st}%;background:#2ecc71"></i></div>`;
+  $('fcA').innerHTML = bars(C.A); $('fcB').innerHTML = bars(C.B); const rl = C.mma ? 300 : 180, left = Math.max(0, rl - Math.floor(C.T / C.RL * rl));
+  $('fcClk').innerHTML = `<small>RUNDA ${C.rnd}/${C.ft.rounds}</small>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; $('fcLog').innerHTML = C.log.map(l => `<div>${esc(l)}</div>`).join('');
+  const ks = Object.keys(FA).filter(k => C.ground ? FA[k].g === (C.ground.top === C.A ? 'top' : 'bot') : !FA[k].g && FA[k].d.includes(S.fc.disc)), sig = ks.join() + (C.auto ? 'a' : '');
+  if (sig !== fcKeys || force) { fcKeys = sig; $('fcAct').innerHTML = C.auto ? '<div style="font:700 14px Barlow;text-shadow:0 1px 3px #000">⏩ Symulacja…</div>' : ks.map((k, i) => `<button data-fa="${k}" class="${['guard', 'slip', 'bgd', 'clinch'].includes(k) ? 'def' : ''}"><span class="e">${FA[k].e}</span>${FA[k].n}<small>${IS_PC ? (i + 1) % 10 : ''}</small></button>`).join(''); $('fcAct').querySelectorAll('[data-fa]').forEach(b => b.onpointerdown = e => { e.preventDefault(); fcAct(C.A, b.dataset.fa); }); }
+  $('fcAct').querySelectorAll('[data-fa]').forEach(b => b.classList.toggle('off', C.A.cd > 0 || C.phase !== 'fight'));
+}
+addEventListener('keydown', e => { if (!FCF || FCF.auto) return; const n = '1234567890'.indexOf(e.key); if (n < 0) return; const b = $('fcAct').querySelectorAll('[data-fa]')[n]; if (b) fcAct(FCF.A, b.dataset.fa); });
+// wejście do klubu/hali
+function fcPrompts(L) {}
+
 // =================== NIERUCHOMOŚCI, AUTA Z EKSPORTU, LUDZIE NA PLANTACJI ===================
 S.re ??= { own: [], market: [], day: -1, idx: {} }; S.exp ??= { offers: [], yard: [], day: -1, flips: 0, profit: 0 };
 S.grow.crew ??= { gardener: null, dealers: [] };
@@ -6766,8 +7390,9 @@ function studioSplash(next) {
 }
 
 // =================== CHANGELOG ===================
-const GAME_VER = '12.8';
+const GAME_VER = '12.9';
 const CHANGELOG = [
+  { v: '12.9', t: 'Kariera fightera', e: '🥊', items: ['🥊 Kariera MMA / Boks / K-1: aplikacja Kariera, ksywka, amatorzy → federacje krajowe → światowe, rankingi TOP 15 i pasy', '🏟️ Dream Arena: klatka i ring, kibice, telebim, ważenie, konferencje z zaczepkami i face-offem', '⚔️ Walki na żywo: ciosy, kopnięcia, obalenia, parter, duszenia, nokdauny z liczeniem, narożnik, 3 sędziów', '🏋️ Klub Walki „Żelazo”: sparingi, tarcze, kondycja, zapasy, sauna, analiza rywala, kontuzje', '🥗 Dieta i zbijanie wagi, energia, zawieszenia medyczne, trener, menedżer', '📱 Sociale: posty, zaczepki rywali i odpowiedzi, hype, wiralowe posty; sponsorzy z tygodniową wypłatą', '🤡 Federacje freak: HYPE Fight i CLOUT MMA – influencerzy, chaos na konferencjach, PPV', '🔒 Nowy Zakład Karny na mapie (mury, wieżyczki) i więzienie 3D: cele, kuchnia, siłownia, kantyna, adwokat, tunel', '🚗 Kradzież aut: wyciąganie kierowców na światłach, wytrychy, alarmy, zgłoszenia, dziupla', '🚓 Policja nie rozbija się sama, nie taranuje cię, ucieczka nie daje już kasy', '🛒 Sklep zamyka się po odjechaniu, 🌿 uczciwsze sprzedawanie zioła, 🚶 piesi czekają na zielone', '🛣️ Poprawione chodniki na skrzyżowaniach, 💃 Club Velvet w GPS i bez szarej mgły, 🖱️ kamera PC bez bączków']},
   { v: '12.8', t: 'Club Velvet', e: '💃', items: ['💃 Nowy Club Velvet: scena z rurami i tancerkami, bar, loże VIP, DJ, kula disco i światła', '🕶️ Właściciel Eres Dedo: chodzi po klubie, proponuje szampana i strefę VIP, załatwia robotę w Szwecji, gada o rapie, daje na farta i opowiada żarty', '🕵️ Znaki szczególne klientów – po nich rozpoznasz tajniaka i możesz odpuścić', '🚚 Laweta zawiezie też na stację paliw', '🚪 Ekran przejścia przy wchodzeniu do budynków', '🦵 Ręce przy bieganiu już się nie wykręcają (osobne szkielety kobiet i mężczyzn)', '👄 Usta niżej (nie wyglądają jak wąsy), łańcuch widać w kreatorze', '🖱️ PC: kamera myszką bez trzymania (kliknij w grę, Esc zwalnia), większy HUD, przytrzymanie E działa, emotki widoczne na Windows', '🧭 Nawigacja trzyma się ulic, nie tnie przez budynki', '🚶 Pieszo nie przenikasz już przez auta', '🚓 Policja znowu groźniejsza (lepiej wyważona)', '🚗 Ostrzejsze i szybsze skręcanie', '🎰 Ruletka: czytelne pola CZERW./CZARNE, blackjack: zmiana stawki po rozdaniu, przycisk „Inne gry” zamiast „Sala”', '🏧 Napad na bankomat działa (znacznik przy bankomacie)', '🎸 Uliczny grajek gra na gitarze i przyjmuje napiwki', '🔨 Licytacje to teraz Wojny magazynów, nowa nazwa: Bałucka Mgła', '💻 Nowy laptop w piwniczce, poprawki kamery i podłogi'] },
   { v: '12.7', t: 'Nowi ludzie', e: '🚶', items: ['🚶 Wszyscy ludzie w mieście od nowa: 21 postaci 3D (10 kobiet, 11 mężczyzn) z prawdziwymi animacjami chodzenia, biegania i machania', '💇 Edytor postaci znajdziesz w pauzie, w telefonie (folder „Dom i inne” → Wygląd) i w panelu postaci (zakładka Postać)', '🦵 Poprawka: postacie ruszają nogami przy chodzeniu i bieganiu (wcześniej się ślizgały)', '🎨 Przechodnie składają się z części (głowa, góra, dół, buty) w losowych kolorach – nikt nie wygląda tak samo', '👄 Usta, które ruszają się w rozmowach, i mruganie', '💇 Kreator postaci przy nowej grze i Edytor postaci w pauzie: płeć, skóra, wzrost, twarz, włosy (też długie), usta, ubrania, kolory i dodatki', '💋 Hugo, barman i krupierzy w nowej odsłonie; goście kasyna siedzą na krzesłach', '🛍️ Kolory ubrań kupionych w sklepach przechodzą na nową postać'] },
   { v: '12.6', t: 'Bar i Stara Pralnia', e: '🍸', items: ['🌿 Piwniczka przeniesiona do nowego budynku: Stara Pralnia (🌿 na mapie, w GPS i zielone koło przy wejściu). Bez czynszu – stare piwniczki przeniesione automatycznie', '🍸 Bar w kasynie ożył: barman Zbyszek chodzi za barem, gada i sprzedaje', '🚬 Cygara (4 rodzaje) i drinki dają procent do wygranych przez określoną liczbę gier – nie są wieczne', '🍀 Złoty żeton (zwrot stawki po przegranej), 🔥 złota zapalniczka, ☕ espresso, 🍾 szampan dla sali i 🍪 ciastka dla Hugo', '🍾 Nowe, realistyczne butelki, lustro i podświetlane półki za barem', '🎰 Automaty: znaki nie zmieniają się już na końcu losowania i nie rozjeżdżają się na boki'] },
@@ -6897,7 +7522,7 @@ function goIn(icon, name, fn) {
 }
 
 // =================== WERSJA TESTOWA: zgłaszanie błędów i uwag ===================
-const TEST_VER = 'v12.8-test', TESTER_DEF = 'Michał';
+const TEST_VER = 'v12.9-test', TESTER_DEF = 'Michał';
 const FEEDBACK_HOOK = 'https://discord.com/api/webhooks/1581322021139259419/4NFwy1kmqJ-GPCOqThUkEZaDvCuQmgBu2AwnkhwmRWWHywhPtbY0MW0FRyu0dv_eJwIC'; // adres webhooka Discorda (kanał na zgłoszenia)
 const TQ_KEY = 'dreamtest.queue', TN_KEY = 'dreamtest.name';
 const testErrs = []; let autoSent = 0; const autoSeen = new Set();
@@ -7135,7 +7760,7 @@ function updCamera(dt) {
     const base = Math.abs(car.sp) > 2 && car.sp > 0 ? Math.atan2(car.vx, car.vz) : car.h;
     camYawBase = camInit ? camYawBase + angDiff(camYawBase, base) * Math.min(1, dt * 4) : base;
     tx = car.x; ty = 1.3; tz = car.z; yaw = camYawBase + camCtl.yaw; dist = 4.8 + car.st.L * 0.55 + Math.abs(car.sp) * 0.035; h = 1.5 + camCtl.pitch * 6;
-  } else { tx = foot.x; ty = interior ? 1.4 : 1.5; tz = foot.z; foot.yaw += camCtl.yaw; camCtl.yaw = 0; if (!interior && foot.v > 0.6 && now - camCtl.lastTouch > 0.8) foot.yaw += angDiff(foot.yaw, foot.h) * Math.min(1, dt * (1.4 + 2.2 * Math.max(0, -(input.my || 0)))); yaw = foot.yaw; dist = interior ? 3.4 : 4.2; h = interior ? clamp(0.9 + camCtl.pitch * 2, 0.2, interior.R.H - 1.75) : 0.8 + camCtl.pitch * 5; }
+  } else { tx = foot.x; ty = interior ? 1.4 : 1.5; tz = foot.z; foot.yaw += camCtl.yaw; camCtl.yaw = 0; if (!interior && foot.v > 0.6 && now - camCtl.lastTouch > 0.8 && Math.abs(angDiff(foot.yaw, foot.h)) < 1.6) foot.yaw += angDiff(foot.yaw, foot.h) * Math.min(1, dt * (1.4 + 2.2 * Math.max(0, -(input.my || 0)))); yaw = foot.yaw; dist = interior ? 3.4 : 4.2; h = interior ? clamp(0.9 + camCtl.pitch * 2, 0.2, interior.R.H - 1.75) : 0.8 + camCtl.pitch * 5; }
   // kolizja kamery ze ścianami: szybko się przybliża, powoli wraca (bez skakania przy chodzeniu wzdłuż ścian)
   let free = dist; for (let k = 1; k <= 16; k++) { const t = k / 16, sx = tx - Math.sin(yaw) * dist * t, sz = tz - Math.cos(yaw) * dist * t; if (collideCircle(sx, sz, 0.28, ['b', 'iw', 'wall'])) { free = Math.max(0.9, dist * (k - 1) / 16); break; } }
   updCamera.cd = updCamera.cd == null || interior !== updCamera.lastInt ? free : free < updCamera.cd ? free : lerp(updCamera.cd, free, Math.min(1, dt * 2.2));
@@ -7181,7 +7806,7 @@ function updSky(dt) {
   clouds.position.x = camera.position.x; clouds.position.z = camera.position.z; clouds.material.map.offset.x += dt * 0.0012; clouds.material.opacity = 0.25 + wxCur.c * 0.7; clouds.material.color.copy(tmpC).lerp(new THREE.Color(0xffffff), (1 - night) * (1 - wxCur.c * 0.5) * 0.7);
   for (const k in FAC) FAC[k].emissiveIntensity = night * 0.8 + (wxCur.c > 0.9 ? 0.1 : 0);
   M.bulb.emissiveIntensity = Math.max(night, wxCur.c > 0.95 ? 0.4 : 0) * 5; for (const m of signMeshes) m.material.emissiveIntensity = 0.3 + night * 1.2;
-  for (const m of Object.values(M.road).concat([M.asph])) { m.roughness = lerp(0.9, 0.2, wet); m.color.setScalar(lerp(1, 0.62, wet)); }
+  for (const m of Object.values(M.road).concat([M.asph])) { m.roughness = lerp(0.9, 0.2, wet); m.color.setScalar(lerp(1, 0.62, wet)); if (m === M.asph) m.color.multiplyScalar(0.55); }
   M.walk.roughness = lerp(0.92, 0.35, wet);
   for (const m of poiMarks) m.material.opacity = 0.35 + night * 0.4;
   rain.visible = wxCur.wet > 0.3 && S.weather !== 'fog' && !interior; if (rain.visible) { rain.position.copy(camera.position).add(V3(0, -15, 0)); const p = rain.geometry.attributes.position, a = p.array; for (let i = 0; i < a.length; i += 6) { a[i + 1] -= dt * 24; a[i + 4] -= dt * 24; a[i] += dt * 2; a[i + 3] += dt * 2; if (a[i + 1] < 0) { const x = rand(-40, 40), z = rand(-40, 40); a[i] = x; a[i + 1] = 40; a[i + 2] = z; a[i + 3] = x + 0.05; a[i + 4] = 39.3; a[i + 5] = z + 0.05; } } p.needsUpdate = true; rain.material.opacity = 0.25 + night * 0.15 + (S.weather === 'storm' ? 0.15 : 0); }
@@ -7194,17 +7819,17 @@ function updSky(dt) {
 
 // =================== PRZYCISKI ===================
 function updPrompts() {
-  if (jail) return; const L = [];
+  if (jail || FCF) { if (FCF) setPrompts([]); return; } const L = [];
   if (!interior && (S.thirst < 25 || S.hunger < 25)) { const need = S.thirst <= S.hunger ? 't' : 'h', id = Object.keys(S.bag).filter(k => S.bag[k] > 0 && FOOD[k] && FOOD[k][need] > 0).sort((a, b) => FOOD[b][need] - FOOD[a][need])[0]; if (id) L.push({ t: (need === 't' ? '🥤 Wypij: ' : '🍫 Zjedz: ') + FOOD[id].name, fn: () => { S.bag[id]--; consume(id); } }); }
-  cellarEntryPrompts(L); cellarPrompts(L); hugoPrompts(L); gogoPrompts(L);
+  cellarEntryPrompts(L); cellarPrompts(L); hugoPrompts(L); gogoPrompts(L); prisonPrompts(L); theftPrompts(L); chopPrompts(L);
   missionPrompts(L); eventPrompts(L); zulPrompts(L); chasePrompts(L); hustlePrompts(L); if (typeof auctionPrompts === 'function') auctionPrompts(L); courierPrompts(L); armsPrompts(L); growPrompts(L);
   if (interior && !interior.mission) {
     casinoPrompts(L);
-    const R2 = interior.R; if (Math.hypot(foot.x - R2.door[0], foot.z - R2.door[1]) < 1.8) L.push({ t: 'Wyjdź na zewnątrz', fn: () => goIn('🌆', 'Wychodzisz na miasto', leaveInterior) });
+    const R2 = interior.R; if (Math.hypot(foot.x - R2.door[0], foot.z - R2.door[1]) < 1.8) if (!interior.prison) L.push({ t: 'Wyjdź na zewnątrz', fn: () => goIn('🌆', 'Wychodzisz na miasto', leaveInterior) });
     if (interior.house) { for (const { it, m } of R2.items || []) if (FURN_USE[it.id] && Math.hypot(foot.x - (R2.x0 + it.x), foot.z - (R2.z0 + it.z)) < 2) { L.push({ t: FURN_USE[it.id], fn: () => useFurn(it.id) }); break; } L.push({ t: 'Urządź', fn: furnPanel }); }
   } else if (!interior) {
     let best = null; for (const p of POIS) { if (p.type === 'place') continue; const d = Math.hypot(p.x - px(), p.z - pz()); if (d < p.r && (!best || d < best.d)) best = { p, d }; }
-    if (best && (mode === 'foot' || Math.abs(car.sp) < 3)) { const p = best.p; L.push({ t: p.type === 'house' ? (S.houses.includes(p.id) ? 'Wejdź do domu' : 'Kup: ' + p.name) : p.type === 'courier' ? (courier ? 'Kurier' : 'Praca: Kurier') : { gas: 'Stacja paliw', service: 'Serwis', salon: 'Salon aut', tuning: 'Tuning', clothes: 'Ubrania', acc: 'Zegarki i dodatki', pets: 'Zoo sklep', food: p.name, furniture: 'Meble', gym: 'Siłownia', casino: 'Wejdź do kasyna', gogo: '💃 Wejdź do Club Velvet', garage: 'Garaże Miejskie', biz: p.name }[p.type], fn: () => { if (p.type === 'house' && S.houses.includes(p.id) && mode === 'car') { toast('Wysiądź z auta'); return; } openShop(p); } }); }
+    if (best && (mode === 'foot' || Math.abs(car.sp) < 3)) { const p = best.p; L.push({ t: p.type === 'house' ? (S.houses.includes(p.id) ? 'Wejdź do domu' : 'Kup: ' + p.name) : p.type === 'courier' ? (courier ? 'Kurier' : 'Praca: Kurier') : { gas: 'Stacja paliw', service: 'Serwis', salon: 'Salon aut', tuning: 'Tuning', clothes: 'Ubrania', acc: 'Zegarki i dodatki', pets: 'Zoo sklep', food: p.name, furniture: 'Meble', gym: 'Siłownia', casino: 'Wejdź do kasyna', prison: '🔒 Zakład Karny', arena: p.id === 'hala' ? '🏟️ Wejdź do Dream Arena' : '🥊 Klub walki „Żelazo”', gogo: '💃 Wejdź do Club Velvet', garage: 'Garaże Miejskie', biz: p.name }[p.type], fn: () => { if (p.type === 'house' && S.houses.includes(p.id) && mode === 'car') { toast('Wysiądź z auta'); return; } openShop(p); } }); }
     if (mode === 'foot') { const c = nearestCar(4.5); if (c) L.push({ t: c.stolen ? 'Wsiądź (kradzione)' : 'Wsiądź do auta', fn: () => { car = c; enterCar(); } }); }
   }
   setPrompts(L.slice(0, 2));
@@ -7231,10 +7856,12 @@ function loop() {
   if (frameN % 15 === 0) for (const p of POIS) if (p.label) p.label.visible = !interior && Math.hypot(p.x - px(), p.z - pz()) < 140;
   if (beacon.visible) beacon.material.opacity = 0.16 + Math.sin(now / 300) * 0.06; gpsMark.visible = !!gps && !interior && gps.name !== 'Cel' && gps.name !== 'Punkt kontrolny'; if (gpsMark.visible) { if (gpsMark.position.x !== gps.x && !gps.raw) gpsMark.position.set(gps.x, 0, gps.z); const near = Math.hypot(px() - gpsMark.position.x, pz() - gpsMark.position.z); gpsMark.ring.scale.setScalar(1 + 0.12 * Math.sin(now / 250)); gpsMark.arrow.position.y = 2.6 + Math.sin(now / 300) * 0.3; gpsMark.arrow.rotation.y += 0.03; gpsMark.arrow.visible = near < 120; } if (cpRing.visible) cpRing.rotation.z += dt;
   if (gps && !interior && (gps.rt -= dt) < 0 && gps.name !== 'Cel' && gps.name !== 'Punkt kontrolny') { gps.rt = 3; gps.route = routeBetween(px(), pz(), gps.x, gps.z); }
-  updNav(dt); updAuc(); updBet(dt); updCellar(dt); updHugo(dt); updBarman(dt); updGogo(dt); if (typeof updHustle === 'function') updHustle(dt);
+  updNav(dt); updAuc(); updBet(dt); updCellar(dt); updHugo(dt); updBarman(dt); updGogo(dt); updTheft(dt); if (FCF) fcTick(dt); if (typeof updHustle === 'function') updHustle(dt);
   for (let g = 0; g < 2; g++) { const ls = lightState(g); TLM[g][0].emissiveIntensity = ls === 'r' ? 4 : 0.05; TLM[g][1].emissiveIntensity = ls === 'y' ? 4 : 0.05; TLM[g][2].emissiveIntensity = ls === 'g' ? 4 : 0.05; }
   for (const P of peds) if (P.danceT > 0) { P.danceT -= dt; animPerson(P.p, 0, dt, 'dance'); }
-  updCamera(dt); updCut(dt); humTick(dt); if (typeof crtTick === 'function') crtTick(dt);
+  if (SHOP_P && !interior && $('shop')?.classList.contains('open') && (Math.hypot(px() - SHOP_P.x, pz() - SHOP_P.z) > (SHOP_P.r || 8) + 7 || (mode === 'car' && Math.abs(car.sp) > 5))) { closePanels(); toast('🚪 Odjechałeś od sklepu'); }
+  if (!interior && !prisonExterior.done) { prisonExterior(); if (S.jail2) setTimeout(() => { if (S.jail2 && !interior) { const d = S.jail2.days, c = S.jail2.crime; startPrison(1, c); S.jail2.days = d; S.jail2.total = Math.max(d, S.jail2.total); } }, 1500); }
+  updCamera(dt); updCut(dt); if (FCF) fcCam(dt); humTick(dt); if (typeof crtTick === 'function') crtTick(dt);
   if (composer) composer.render(dt); else renderer.render(scene, camera);
   if (window._shotCb) { const f = window._shotCb; window._shotCb = null; f(renderer.domElement); }
   saveT += dt; if (saveT > 10) { saveT = 0; savePos(); save(); }
@@ -7264,7 +7891,7 @@ async function boot() {
   setLoad(1, 'Gotowe!'); $('startBtn').style.display = 'block'; $('ldbar').style.display = 'none';
 }
 $('startBtn').onclick = () => { audioInit(); try { applyVol(); } catch (e) { } try { const de = document.documentElement, rf = de.requestFullscreen || de.webkitRequestFullscreen; if (rf && !IN_CLAUDE && !navigator.standalone) { const r = rf.call(de, { navigationUI: 'hide' }); r && r.catch && r.catch(() => {}); } } catch (e) {} $('loading').style.display = 'none'; last = performance.now(); let auto = null; try { auto = sessionStorage.getItem('tc.auto'); sessionStorage.removeItem('tc.auto'); } catch (e) { } if (!S.showChat) $('chat').style.display = 'none'; if (auto === 'new') startPlay(true); else if (auto === 'load') startPlay(false); else if (auto === 'menu') showMenu(); else studioSplash(introStart); };
-window.__g = () => ({ get person() { return person; }, enterGogo, buildGogo, ERES, eresTalk, gogoBar, casBar, casPerk, phoneGPS, openPanel, endEvent, HUGO, hugoTalk, get COINS() { return COINS; }, CEL, enterCellar, celPanel, celBuildVis, get celVis() { return celVis; }, cellarHourly, startTaxi, get taxi() { return taxi; }, get customer() { return customer; }, phoneBet, BK, bkGen, get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
+window.__g = () => ({ get person() { return person; }, startPrison, fcEnd, carjack, startChase, get chase() { return chase; }, get running() { return running; }, get cut() { return cut; }, closePanels, prisonPrompts, get PRIS() { return PRIS; }, jailDay, fcNew, fcOffers, fcSign, fcHall, fcAct, fcTrain, fcEnter, phoneFight, fcDay, get FCF() { return FCF; }, get jail() { return jail; }, prisonTunnel, setPrompts, get gameH() { return gameH; }, enterGogo, buildGogo, ERES, eresTalk, gogoBar, casBar, casPerk, phoneGPS, openPanel, endEvent, HUGO, hugoTalk, get COINS() { return COINS; }, CEL, enterCellar, celPanel, celBuildVis, get celVis() { return celVis; }, cellarHourly, startTaxi, get taxi() { return taxi; }, get customer() { return customer; }, phoneBet, BK, bkGen, get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
 loop();
 boot().catch(e => { $('ldtxt').textContent = 'Błąd ładowania: ' + e.message; console.error(e); });
 
