@@ -6293,9 +6293,9 @@ function buildGogo() {
 // koszulka z logo 777 Games, złoty zegarek, masywna sylwetka
 function eresDress() {
   const E = ERES.p, H = E?.hum; if (!H || ERES.dressed) return; ERES.dressed = true; H.root.scale.x *= 1.13; H.root.scale.z *= 1.1;
-  const t = casTex(256, 128, (c) => { c.clearRect(0, 0, 256, 128); c.font = '900 64px Impact,Arial Black,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#e01b24'; c.fillText('777', 128, 62); c.font = '800 26px Arial,sans-serif'; c.fillStyle = '#fff'; c.fillText('G A M E S', 128, 104); });
+  const t = casTex(256, 128, (c) => { c.clearRect(0, 0, 256, 128); c.font = '900 70px Impact,Arial Black,sans-serif'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#fff'; c.strokeText('777', 128, 64); c.fillStyle = '#ff1e2b'; c.fillText('777', 128, 64); c.font = '800 26px Arial,sans-serif'; c.fillStyle = '#fff'; c.fillText('G A M E S', 128, 104); });
   const F = humFace('m', 'Suit'), body = HUM.parts['m_Casual_2|Body'] || []; let fz = -9; const yy = F.mouth[1] - 0.32; for (const p of body) for (let i = 0; i < p.n; i++) if (Math.abs(p.pos[i * 3]) < 0.04 && Math.abs(p.pos[i * 3 + 1] - yy) < 0.03 && p.pos[i * 3 + 2] > fz) fz = p.pos[i * 3 + 2];
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.095), new THREE.MeshBasicMaterial({ map: t, transparent: true })); logo.position.set(0, yy, (fz > -9 ? fz : 0.12) + 0.006); humAttachRest(H, 'Chest', logo) || humAttachRest(H, 'Torso', logo);
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.1), new THREE.MeshBasicMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); logo.position.set(0, yy + 0.01, (fz > -9 ? fz : 0.12) + 0.04); logo.rotation.x = -0.14; logo.renderOrder = 3; humAttachRest(H, 'Chest', logo) || humAttachRest(H, 'Torso', logo);
   const watch = new THREE.Group(), gold = std({ color: 0xd4af37, metalness: 0.95, roughness: 0.2 }); const band = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.009, 6, 16), gold); watch.add(band); const face = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.008, 14), std({ color: 0x111111, metalness: 0.5 })); face.rotation.x = Math.PI / 2; face.position.z = 0.03; watch.add(face);
   const wb = HUM.tpl.m.getObjectByName('WristL') || HUM.tpl.m.getObjectByName('LowerArmL'); if (wb) { const v = new THREE.Vector3(); wb.getWorldPosition(v); watch.position.copy(v); watch.rotation.y = Math.PI / 2; humAttachRest(H, wb.name, watch); }
 }
@@ -6597,28 +6597,59 @@ function fcDay() {
 function fcGPS(id) { const p = POIS.find(q => q.id === id); if (p) setGPS({ x: p.x, z: p.z, name: p.name }); }
 // ---------- sociale: posty, zaczepki ----------
 function fcFeed(e, t, who = 'fan', extra) { const F = S.fc; if (!F) return; F.feed.unshift({ e, t, who, d: S.day, h: Math.floor(gameH), ...extra }); F.feed.length = Math.min(F.feed.length, 40); }
-const FC_TRASH = ['Ten gość trenuje w piwnicy u babci 😂', 'Po pierwszym ciosie będzie szukał matki w trzecim rzędzie.', 'Widziałem twoje sparingi. Czekam na łatwą wypłatę 💸', 'Zrobię z ciebie przykład dla całej kategorii.', 'Mówisz dużo jak na kogoś bez osiągnięć.', 'Na ważeniu się spocisz bardziej niż w walce.', 'Zarezerwuj sobie karetkę na wieczór gali 🚑', 'Twoi fani to boty, przyznaj się.', 'Będziesz liczył światła na suficie hali.', 'Kogo ty w ogóle pokonałeś? Kolegów z osiedla?'];
-const FC_FAN = ['Wierzę w ciebie mordo! 🔥', 'Kiedy następna walka?', 'Dawaj trening na żywo!', 'Ten rywal to cienias, rozwal go 💪', 'Widzimy się na hali!', 'Zrób low kicka jak ostatnio 😂', 'Szacun za ciężką pracę', 'Hejterzy płaczą 😎'];
+const FC_TT = {
+  gen: ['Ten gość trenuje w piwnicy u babci 😂', 'Po pierwszym ciosie będzie szukał mamy w trzecim rzędzie.', 'Widziałem twoje sparingi. Czekam na łatwą wypłatę 💸', 'Zrobię z ciebie przykład dla całej kategorii.', 'Zarezerwuj sobie karetkę na wieczór gali 🚑', 'Twoi fani to boty, przyznaj się.', 'Będziesz liczył światła na suficie hali.', 'Kogo ty w ogóle pokonałeś? Kolegów z osiedla?', 'Masz serce do walki? Bo ja widzę tylko serduszka pod postami.', 'Przyjdź z planem B. Plan A nie przetrwa pierwszej minuty.', 'Mój trener się śmiał, jak oglądaliśmy twoje walki. Pierwszy raz od lat.', 'Na ważeniu się spocisz bardziej niż w walce.', '{me}? Kto to? Musiałem googlować.', 'Ostatnio trenowałem z lepszymi od ciebie na rozgrzewkę.', 'Dobrze, że federacja ma ubezpieczenie. Przyda ci się.', 'W dniu {day} skończy się twój hype. I kariera.', 'Wyglądasz jak ktoś, kto pierwszy raz założył rękawice w zeszłym tygodniu.', 'Twój narożnik powinien już ćwiczyć rzucanie ręcznika.', 'Masz szczękę ze szkła, widać to po zdjęciach.', 'Nie jestem tu po to, żeby punktować. Jestem tu, żeby skończyć.', 'Powiedz swoim sponsorom, żeby zabrali logo ze spodenek. Wstyd będzie.', 'Lubię walczyć z takimi jak ty. Szybki wieczór, pełna wypłata.', 'Jedyne, co u ciebie jest szybkie, to wymówki.', 'Kondycja na dwie minuty, ego na dwanaście rund.', 'Zobaczymy, czy będziesz tak pewny siebie, jak zgasną światła i zamkną klatkę.', 'Twój najlepszy cios to przycisk „opublikuj”.', 'Ja trenuję dwa razy dziennie. Ty nagrywasz relacje dwa razy dziennie.', 'Po tej walce zmienisz dyscyplinę. Proponuję szachy.', 'Nie biorę cię na poważnie. I to będzie twój największy problem, bo ja się i tak przygotowałem.', 'Jak przegrasz, nie mów, że byłeś chory. Wszyscy wiemy, że po prostu jesteś słaby.'],
+  unb: ['{rec} bez porażki? Bo dobierali ci emerytów.', 'Każda seria się kiedyś kończy. Twoja kończy się na mnie.', 'Niepokonany, bo nikt poważny nie chciał z tobą walczyć. Do teraz.'],
+  loss: ['Rekord {rec}. Przegrywanie masz już przećwiczone.', 'Ostatnio leżałeś na deskach. Zarezerwowałem ci to samo miejsce.', 'Po ostatniej porażce powinieneś zrobić przerwę. Taką na zawsze.', 'Pamiętam twoją ostatnią walkę. Ty pewnie nie, po tym ciosie.'],
+  am: ['Amator z ambicjami. Słodkie.', 'Jeszcze kask nosisz na treningach? Dobrze, przyda się.', 'Na amatorce wygrywałeś z kolegami. Tu będzie inaczej.'],
+  title: ['Pas zostaje u mnie. Możesz go dotknąć na konferencji, to twoja jedyna szansa.', 'Walka o pas to nie przystanek dla turystów.', 'Mistrz jest jeden. Ty jesteś pretendentem do zapomnienia.'],
+  soon: ['Jutro się zobaczymy. Śpij dobrze, ostatni raz spokojnie.', 'Ostatnia noc przed walką. Ciesz się nią.', 'Waga zrobiona? Bo ja już czekam w szatni.'],
+  heavy: ['Ile jeszcze kg do zbicia? Widziałem cię w McDonaldzie 🍔', 'Nie zrobisz wagi, zobaczysz. Ja zrobię ci za to wycieczkę po ringu.'],
+  esc: ['Dużo piszesz. Zobaczymy, czy tak samo dużo przyjmiesz.', 'Twoje odpowiedzi pisze ci menedżer? Bo ty nie wyglądasz na kogoś, kto składa zdania.', 'Powtórz to w twarz na face-offie. Czekam.', 'Odpisz mi jeszcze raz. Lubię, jak się nakręcasz, potem łatwiej trafić.'],
+  str: ['Wejdź w moją wymianę. Proszę cię, wejdź.', 'Moja prawa ręka już cię zna, tylko jeszcze się nie przywitała.'],
+  wre: ['Będziesz leżał na plecach przez 15 minut. Przyzwyczajaj się do widoku sufitu.', 'Obalę cię tyle razy, że zgubisz rachubę.'],
+  bjj: ['Złapię cię za szyję i będziesz klepał jak w pianino.', 'Jak pójdziemy do parteru, to już nie wstaniesz.'],
+  brl: ['Biję się od dziecka na ulicy. Ty masz kurs w klubie fitness.', 'Przyjdę, przyjmę twoje najlepsze i oddam podwójnie.'],
+  tec: ['Nie zobaczysz ciosów, które cię skończą.', 'Ty masz siłę, ja mam głowę. Zgadnij, co wygrywa.'],
+  freak: ['Ziomek, ja mam milion followersów, a ty co? Kolegę z siłowni? 😂', 'Przyjdę na konferencję i zobaczymy, kto ma jaja.', 'Zrobiłem o tobie diss, wleci w piątek 🎤', 'Hajs z tej gali wydam na twoje leczenie. Albo nie, wydam na siebie.', 'Mój kanał zarabia więcej w tydzień niż ty w karierze.', 'Ty walczysz dla pasa, ja dla widzów. Zgadnij, kto więcej zarabia.', 'Twoja mama mnie obserwuje. Serio, sprawdź.', 'Na konferencji ci pokażę, jak się robi show. W klatce pokażę, jak się kończy karierę.', 'Mówią, że jesteś prawdziwym fighterem. Ja jestem prawdziwym problemem.', 'Daj spokój, zrób ze mną live, to chociaż zarobisz na zasięgach.'],
+  back: ['Haha, zabolało, co? 😂', 'Słaba riposta. Twój copywriter śpi?', 'Ok, ok, zapisuję sobie. Odbiorę z odsetkami.', 'Gadaj zdrów. W klatce nie będzie internetu.', 'Wow, ktoś tu się zdenerwował 🤡']
+};
+function fcTrashLine(o) {
+  const F = S.fc, ft = F.fight, R = F.rec, lim = fcClsLim(F.disc, ft.cls), P = [];
+  const add = (k, w = 1) => { for (let i = 0; i < w; i++) P.push(...FC_TT[k].map((t, j) => [k + j, t])); };
+  add('gen'); if (o.freak) add('freak', 2); else if (FC_TT[o.sty]) add(o.sty, 2);
+  if (R.l === 0 && R.w >= 2) add('unb', 2); if (R.l > 0 || F.am.l > 0) add('loss', 2); if (fcFed(ft.fed).t === 0 || R.w + R.l === 0) add('am', 2);
+  if (ft.title) add('title', 2); if (ft.day - S.day <= 1) add('soon', 3); if (lim < 200 && F.wt > lim + 1.5) add('heavy', 2); if (ft.trash > 0) add('esc', 2);
+  F.trU ??= []; let cand = P.filter(([id]) => !F.trU.includes(id)); if (!cand.length) { F.trU = []; cand = P; }
+  const [id, t] = pick(cand); F.trU.push(id); if (F.trU.length > 30) F.trU.shift();
+  return t.replace('{me}', fcMe()).replace('{rec}', `${R.w}-${R.l}`).replace('{day}', ft.day);
+}
+const FC_FAN = ['Wierzę w ciebie mordo! 🔥', 'Kiedy następna walka?', 'Dawaj trening na żywo!', 'Ten rywal to cienias, rozwal go 💪', 'Widzimy się na hali!', 'Zrób low kicka jak ostatnio 😂', 'Szacun za ciężką pracę', 'Hejterzy płaczą 😎', 'Pokaż dietę, jak zbijasz wagę!', 'Kup lepszego trenera 😅', 'Przereklamowany…', 'Wracaj do roboty, mniej postów 😂', 'Jestem z tobą od pierwszej walki amatorskiej!', 'Kiedy merch?', 'Ten hype jest prawdziwy 🔥'];
 function fcTrash(first) {
-  const F = S.fc, ft = F?.fight; if (!ft) return; const o = ft.opp, fr = o.freak, t = fr ? pick(['Ziomek, ja mam milion followersów a ty co? 😂', 'Przyjdę na konferencję i zobaczymy kto ma jaja.', 'Twoja kariera skończy się na mojej gali, frajerze.', 'Zrobiłem o tobie diss, wleci w piątek 🎤', ...FC_TRASH]) : pick(FC_TRASH);
+  const F = S.fc, ft = F?.fight; if (!ft) return; const o = ft.opp, t = fcTrashLine(o);
   fcFeed('😤', `${o.n}${o.who ? ' (' + o.who + ')' : ''} oznaczył cię: „${t}”`, 'opp', { reply: 1 }); F.beefT = S.day; if (!first) toast(`📱 ${o.n.split(' ')[0]} zaczepia cię na socialach`);
 }
+// limity socialów: max 3 posty dziennie, każdy rodzaj raz, Q&A co 3 dni, malejące zasięgi, limit sławy z internetu
+function fcSoc(F) { if (F.socD !== S.day) { F.socD = S.day; F.socN = 0; F.socFame = 0; F.socHype = 0; F.socK = []; } }
+function fcSocGain(F, fame, hype) { fcSoc(F); const f = Math.max(0, Math.min(fame, 1.5 - F.socFame)), h = Math.max(0, Math.min(hype, 10 - F.socHype)); F.socFame += f; F.socHype += h; F.fame += f; F.hype += h; return h; }
 function fcPost(kind) {
-  const F = S.fc; if (F.posted === S.day + ':' + kind) return toast('Już wrzuciłeś dziś taki post'); F.posted = S.day + ':' + kind;
-  const reach = Math.round(F.fol * rand(0.04, 0.12) + 30 + F.fame * 4), viral = Math.random() < 0.05 + F.hype / 300;
-  let g = Math.round(reach * (viral ? rand(0.4, 1.2) : rand(0.02, 0.07)));
-  if (kind === 'tr') fcFeed('🏋️', 'Ciężki trening za mną. Nikt nie widzi tej pracy. 💯', 'ty');
-  if (kind === 'sp') { const s = F.spons.find(s => s.req === 'post'); if (!s) return toast('Nie masz sponsora, który wymaga postów'); s.posts = (s.posts || 0) + 1; fcFeed('💼', `Współpraca: ${s.n}. Polecam! #ad`, 'ty'); g = Math.round(g * 0.5); }
-  if (kind === 'qa') { fcFeed('🎙️', 'Live Q&A z fanami – dzięki że jesteście!', 'ty'); F.fame += 0.6; }
-  F.fol += g; F.hype += viral ? 4 : 0.8; if (viral) showAlert('📈 POST WIRALOWY!', `+${g.toLocaleString('pl-PL')} obserwujących`, 3000); else toast(`📱 +${g} obserwujących`);
+  const F = S.fc; fcSoc(F); if (F.socK.includes(kind)) return toast('Ten rodzaj posta już dziś był'); if (F.socN >= 3) return toast('📵 Za dużo postów dziś – zasięgi spadają, wróć jutro');
+  if (kind === 'qa' && S.day - (F.qaD ?? -9) < 3) return toast(`🎙️ Live Q&A możesz zrobić za ${3 - (S.day - F.qaD)} dni`);
+  const mult = [1, 0.5, 0.25][F.socN], viral = Math.random() < 0.03 + F.hype / 600;
+  let g = Math.round((F.fol * rand(0.002, 0.009) + 5 + F.fame * 0.6) * mult * (kind === 'qa' ? 1.6 : 1)); if (viral) g = Math.round(Math.min(F.fol * 0.3 + 500, g * rand(6, 14)));
+  if (kind === 'sp') { const s = F.spons.find(s => s.req === 'post' && (s.posts || 0) < 1); if (!s) return toast('Brak sponsora czekającego na post'); s.posts = (s.posts || 0) + 1; fcFeed('💼', `Współpraca: ${s.n}. Polecam! #ad`, 'ty'); g = Math.round(g * 0.4); }
+  if (kind === 'tr') fcFeed('🏋️', pick(['Ciężki trening za mną. Nikt nie widzi tej pracy. 💯', 'Sparingi, tarcze, kondycja. Codziennie to samo, codziennie lepiej.', 'Dziś bolało. Jutro będzie bolało rywala.', 'Obóz trwa. Głowa spokojna.']), 'ty');
+  if (kind === 'qa') { F.qaD = S.day; fcFeed('🎙️', 'Live Q&A z fanami – dzięki, że jesteście!', 'ty'); fcSocGain(F, 0.4, 1); }
+  F.socN++; F.socK.push(kind); F.fol += g; fcSocGain(F, 0, viral ? 4 : 0.5);
+  if (viral) showAlert('📈 POST WIRALOWY!', `+${g.toLocaleString('pl-PL')} obserwujących`, 3000); else toast(`📱 +${g} obserwujących${F.socN > 1 ? ' (mniejsze zasięgi – kolejny post dziś)' : ''}`);
   setTimeout(() => fcFeed('💬', pick(FC_FAN), 'fan'), 800); save();
 }
 async function fcReply(it) {
   const F = S.fc, ft = F.fight; it.reply = 0; const o = ft?.opp?.n?.split(' ')[0] || 'rywal';
   await dialog([['📱 Odpowiedź', `Zaczepka: ${it.t}\nJak odpowiadasz?`, '📱']], { block: false, cam: null, choices: [
-    ['🧊 Z klasą: „Zobaczymy w klatce.”', () => { F.resp += 3; F.fame += 0.5; fcFeed('🧊', 'Zobaczymy w klatce. Ja nie gadam, ja trenuję.', 'ty'); }],
-    ['😏 Riposta z humorem', () => { F.hype += 4; F.fol += Math.round(F.fol * 0.03 + 40); F.fame += 1; fcFeed('😏', `@${o} lepiej trenuj obronę, bo język to masz najsilniejszy.`, 'ty'); if (ft) ft.hype += 3; }],
-    ['🔥 Ostro, bez hamulców', () => { F.hype += 9; F.fol += Math.round(F.fol * 0.07 + 90); F.fame += 2; F.resp -= 6; fcFeed('🔥', `@${o} odbiorę ci zęby, pasek i godność. W tej kolejności.`, 'ty'); if (ft) { ft.hype += 7; ft.trash++; } if (Math.random() < 0.3) setTimeout(() => fcFeed('😡', `${ft?.opp?.n || 'Rywal'}: „Powtórz to w twarz na konferencji.”`, 'opp', { reply: 1 }), 2500); }]] });
+    ['🧊 Z klasą: „Zobaczymy w klatce.”', () => { F.resp += 3; fcSocGain(F, 0.2, 0.5); fcFeed('🧊', 'Zobaczymy w klatce. Ja nie gadam, ja trenuję.', 'ty'); }],
+    ['😏 Riposta z humorem', () => { fcSocGain(F, 0.5, 3); F.fol += Math.round(F.fol * 0.01 + 15); fcFeed('😏', `@${o} lepiej trenuj obronę, bo język to masz najsilniejszy.`, 'ty'); if (ft) { ft.hype += 2; ft.trash++; } if (ft && Math.random() < 0.4) setTimeout(() => fcFeed('😤', `${ft.opp.n}: „${pick(FC_TT.back)}”`, 'opp'), 2500); }],
+    ['🔥 Ostro, bez hamulców', () => { fcSocGain(F, 1, 6); F.fol += Math.round(F.fol * 0.025 + 30); F.resp -= 6; fcFeed('🔥', `@${o} odbiorę ci zęby, pasek i godność. W tej kolejności.`, 'ty'); if (ft) { ft.hype += 5; ft.trash++; } if (Math.random() < 0.3) setTimeout(() => ft && F.fight === ft && fcFeed('😡', `${ft.opp.n}: „${fcTrashLine(ft.opp)}”`, 'opp', { reply: 1 }), 2500); }]] });
   save(); phoneFight();
 }
 // ---------- sponsorzy ----------
@@ -6636,14 +6667,14 @@ const FC_TR = [
   ['sauna', '🧖', 'Sauna (zbijanie wagi)', {}, 25, 40, '−1,5 kg wody, tylko 1 dzień przed walką lub w dniu walki']];
 function fcTrain(id) {
   const F = S.fc, T = FC_TR.find(t => t[0] === id); if (!T) return; const [, e, n, gains, cost, price] = T;
-  if (F.inj > 0) return toast('🩹 Kontuzja – trener nie pozwala trenować'); if (F.en < cost) return toast('😮‍💨 Za mało energii – zjedz, odpocznij lub idź spać'); if (S.money < price) return toast('Za mało kasy');
+  if (F.inj > 0) return toast('🩹 Kontuzja – trener nie pozwala trenować'); if (F.trD !== S.day) { F.trD = S.day; F.trN = 0; } if (id !== 'sauna' && id !== 'analiza' && F.trN >= 4) return toast('🧔 Trener: „4 jednostki dziennie to max. Organizm rośnie podczas odpoczynku.”'); if (F.en < cost) return toast('😮‍💨 Za mało energii – zjedz, odpocznij lub idź spać'); if (S.money < price) return toast('Za mało kasy');
   if (id === 'zapasy' && F.disc !== 'mma') return toast('W tej dyscyplinie parter się nie przyda');
   if (id === 'sauna') { const ft = F.fight; if (!ft || ft.day - S.day > 1) return toast('Saunę robi się tuż przed ważeniem'); F.wt = +(F.wt - 1.5).toFixed(1); F.en -= cost; S.money -= price; ft.dry = (ft.dry || 0) + 1; return goIn('🧖', 'Sauna', () => { toast(`💧 Waga: ${F.wt} kg`); fcClub(); }); }
   if (id === 'analiza') { if (!F.fight) return toast('Nie masz podpisanej walki'); F.fight.scout = 1; }
   S.money -= price; F.en -= cost; gameH = (gameH + 1.5) % 24; const coach = 1 + F.coach * 0.25, tired = F.en < 25 ? 0.45 : 1, diet = F.diet === 'masa' ? 1.15 : F.diet === 'cut' ? 0.75 : 1;
   const res = []; for (const k in gains) { const cur = F.sk[k], g = gains[k] * coach * tired * (k === 'str' ? diet : 1) * Math.max(0.12, 1 - cur / 105) * rand(0.8, 1.2); F.sk[k] = +Math.min(99, cur + g).toFixed(2); res.push(`${FC_SKN[k][0]} +${g.toFixed(2)}`); }
   if (id === 'kondycja') F.wt = +(F.wt - 0.3).toFixed(1); if (id === 'silownia') addStat('str', 0.3); if (id === 'kondycja') addStat('sta', 0.3);
-  F.trained++; const risk = (id === 'sparing' ? 0.05 : 0.012) * (F.en < 25 ? 3 : 1);
+  F.trained++; F.trN = (F.trN || 0) + 1; const risk = (id === 'sparing' ? 0.05 : 0.012) * (F.en < 25 ? 3 : 1);
   if (Math.random() < risk) { F.inj = 1 + Math.floor(fcR(3)); showAlert('🩹 KONTUZJA NA TRENINGU', `${pick(['Naciągnięte więzadło', 'Rozcięty łuk brwiowy', 'Stłuczone żebro', 'Skręcona kostka'])} · ${F.inj} dni przerwy`, 4000); }
   goIn(e, n, () => { toast(`${e} ${res.join(' · ') || 'gotowe'} · energia ${Math.round(F.en)}`); fcClub(); }); save();
 }
@@ -6694,7 +6725,7 @@ function phoneFight() {
   B.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { const o = F.offers.find(o => o.id === b.dataset.sg); if (o) fcSign(o); phoneFight(); });
   B.querySelectorAll('[data-gps]').forEach(b => b.onclick = () => { fcGPS(b.dataset.gps); toast('🧭 GPS ustawiony'); });
   B.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { const ft = F.fight, pen = Math.round(ft.show * 0.3); S.money = Math.max(0, S.money - pen); F.fame = Math.max(0, F.fame - 4); F.fight = null; toast('Wycofałeś się · kara ' + fmtMoney(pen)); fcFeed('🐔', `${ft.opp.n}: „Stchórzył. Ktoś zaskoczony?”`, 'opp'); phoneFight(); });
-  B.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { if (b.dataset.ps === 'call') { const ft = F.fight; ft.hype += 5; F.hype += 5; F.fol += Math.round(F.fol * 0.04 + 50); fcFeed('😤', `@${ft.opp.n.split(' ')[0]} widzimy się w dniu ${ft.day}. Przygotuj wymówki.`, 'ty'); setTimeout(() => fcTrash(), 1200); toast('🔥 Hype rośnie'); save(); return phoneFight(); } fcPost(b.dataset.ps); phoneFight(); });
+  B.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { if (b.dataset.ps === 'call') { const ft = F.fight; if (ft.callD === S.day) return toast('Już dziś zaczepiłeś rywala'); ft.callD = S.day; ft.hype += 3; fcSocGain(F, 0.3, 3); F.fol += Math.round(F.fol * 0.01 + 20); fcFeed('😤', `@${ft.opp.n.split(' ')[0]} ${pick([`widzimy się w dniu ${ft.day}. Przygotuj wymówki.`, 'mniej gadania, więcej treningu. Przyda ci się.', 'twój rekord wygląda lepiej niż twoje walki.', 'zarezerwuj sobie fizjoterapeutę na po walce.', 'mam nadzieję, że trenujesz tak dużo, jak piszesz.'])}`, 'ty'); setTimeout(() => fcTrash(), 1200); toast('🔥 Hype rośnie'); save(); return phoneFight(); } fcPost(b.dataset.ps); phoneFight(); });
   B.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => { closePanels(); fcReply(F.feed[+b.dataset.rp]); });
   B.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { const s = F.sOff.splice(+b.dataset.sp, 1)[0]; F.spons.push({ ...s, left: s.wk, posts: 0 }); toast(`💼 Kontrakt: ${s.n}`); fcFeed(s.e, `Dumny, że ${s.n} jest ze mną! 🤝`, 'ty'); save(); phoneFight(); });
 }
@@ -6706,8 +6737,8 @@ function fcEnter(p) {
 }
 function fcClub() {
   const F = S.fc; if (!F) return; sh(`<h2>🥊 Klub Walki „Żelazo”</h2><p class="muted">🔋 Energia ${Math.round(F.en)} · ⚖️ ${F.wt} kg · 💰 ${fmtMoney(S.money)}${F.inj ? ' · 🩹 kontuzja ' + F.inj + ' d.' : ''}</p><div class="list">${FC_TR.filter(t => F.disc === 'mma' || t[0] !== 'zapasy').map(([id, e, n, g, c, p, d]) => `<div class="it"><div><div class="n">${e} ${n}</div><div class="d">${d} · −${c} energii${p ? ' · ' + fmtMoney(p) : ''}</div></div><button class="btn" data-tr="${id}">Trenuj</button></div>`).join('')}
-    <div class="it"><div><div class="n">🍌 Bufet klubowy</div><div class="d">Odżywka + banan: +25 energii</div></div><button class="btn" data-tr="eat">35 zł</button></div></div>`);
-  $('shBody').querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { if (b.dataset.tr === 'eat') { if (S.money < 35) return toast('Za mało kasy'); S.money -= 35; F.en = Math.min(100, F.en + 25); S.hunger = Math.min(100, S.hunger + 15); return fcClub(); } fcTrain(b.dataset.tr); });
+    <div class="it"><div><div class="n">🍌 Bufet klubowy</div><div class="d">Odżywka + banan: +15 energii (max 2× dziennie, drugi +8)</div></div><button class="btn" data-tr="eat">35 zł</button></div></div>`);
+  $('shBody').querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { if (b.dataset.tr === 'eat') { if (F.eatD !== S.day) { F.eatD = S.day; F.eatN = 0; } if (F.eatN >= 2) return toast('🍌 Trener: „Dość jedzenia na dziś. Energię odzyskasz snem.”'); if (S.money < 35) return toast('Za mało kasy'); S.money -= 35; F.eatN++; F.en = Math.min(100, F.en + (F.eatN === 1 ? 15 : 8)); S.hunger = Math.min(100, S.hunger + 15); return fcClub(); } fcTrain(b.dataset.tr); });
 }
 // ---------- Dream Arena: konferencja, ważenie, walka ----------
 async function fcHall(p) {
@@ -6718,7 +6749,7 @@ async function fcHall(p) {
 }
 function fcArena() {
   const R2 = buildRoom('arena', 36, 32, 'arena'), g = R2.g; if (R2.fc) return R2; R2.fc = 1; R2.light.intensity = 0.6;
-  const dark = std({ color: 0x111317, roughness: 0.9 }), canvas = std({ color: 0xe9e6df, roughness: 0.85 });
+  const dark = std({ color: 0x111317, roughness: 0.9 }), canvas = std({ color: 0xa9a59d, roughness: 1 });
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(35.9, 31.9), std({ color: 0x0c0d10, roughness: 0.9 })); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.015; g.add(fl);
   // ring (boks/K-1) i klatka (MMA) – oba, przełączane
   const FH = 0.7, ring = new THREE.Group(), cage = new THREE.Group(); g.add(ring, cage);
@@ -6729,16 +6760,16 @@ function fcArena() {
   for (const y of [0.45, 0.85, 1.25]) for (const [x, z, ry] of [[0, -3.2, 0], [0, 3.2, 0], [-3.2, 0, Math.PI / 2], [3.2, 0, Math.PI / 2]]) { const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 6.4, 6), std({ color: y === 0.85 ? 0xffffff : 0xc1121f })); rp.rotation.z = Math.PI / 2; rp.rotation.y = ry; rp.position.set(x, FH + y, z); ring.add(rp); }
   const oc = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.5, FH, 8), dark); oc.position.y = FH / 2; oc.rotation.y = Math.PI / 8; cage.add(oc); const om = new THREE.Mesh(new THREE.CylinderGeometry(4.25, 4.25, 0.04, 8), canvas); om.position.y = FH + 0.02; om.rotation.y = Math.PI / 8; cage.add(om); const ol = lgm.clone(); cage.add(ol);
   const netC = document.createElement('canvas'); netC.width = netC.height = 64; const ng = netC.getContext('2d'); ng.strokeStyle = 'rgba(30,30,30,.9)'; ng.lineWidth = 3; ng.beginPath(); ng.moveTo(0, 32); ng.lineTo(32, 0); ng.lineTo(64, 32); ng.lineTo(32, 64); ng.closePath(); ng.stroke();
-  const netT = new THREE.CanvasTexture(netC); netT.wrapS = netT.wrapT = THREE.RepeatWrapping; netT.repeat.set(10, 6); const netM = new THREE.MeshStandardMaterial({ map: netT, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, metalness: 0.5 });
+  const netT = new THREE.CanvasTexture(netC); netT.wrapS = netT.wrapT = THREE.RepeatWrapping; netT.repeat.set(10, 6); netT.anisotropy = 4; netT.minFilter = THREE.LinearFilter; netT.generateMipmaps = false; const netM = new THREE.MeshStandardMaterial({ map: netT, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.8, depthWrite: false });
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, a2 = (i + 1) / 8 * Math.PI * 2, r = 4.2, x0 = Math.cos(a) * r, z0 = Math.sin(a) * r, x1 = Math.cos(a2) * r, z1 = Math.sin(a2) * r, L = Math.hypot(x1 - x0, z1 - z0);
-    const pn = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.8), netM); pn.position.set((x0 + x1) / 2, FH + 0.9, (z0 + z1) / 2); pn.rotation.y = -Math.atan2(z1 - z0, x1 - x0); cage.add(pn);
+    const pn = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.8), netM.clone()); pn.userData.net = 1; pn.position.set((x0 + x1) / 2, FH + 0.9, (z0 + z1) / 2); pn.rotation.y = -Math.atan2(z1 - z0, x1 - x0); cage.add(pn);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.9, 8), std({ color: 0x111 })); post.position.set(x0, FH + 0.95, z0); cage.add(post); const pad = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.9, 0.22), std({ color: 0xc1121f })); pad.position.copy(post.position); cage.add(pad); }
   // trybuny z kibicami
   const cn = 900, cg = new THREE.CapsuleGeometry(0.2, 0.45, 2, 6), crowd = new THREE.InstancedMesh(cg, new THREE.MeshStandardMaterial({ roughness: 0.9 }), cn), m4 = new THREE.Matrix4(), col = new THREE.Color(); let n = 0;
   for (let row = 0; row < 7 && n < cn; row++) { const r = 8.5 + row * 1.1, y = 0.5 + row * 0.55; for (let a = 0; a < Math.PI * 2 && n < cn; a += 0.9 / r) { if (Math.abs(Math.sin(a)) > 0.92 && Math.cos(a) * r > 0 && row < 3) continue; m4.makeTranslation(Math.cos(a) * r, y + 0.45, Math.sin(a) * r * 0.85); crowd.setMatrixAt(n, m4); crowd.setColorAt(n, col.setHSL(fcR(), 0.35, 0.07 + fcR(0.18))); n++; } }
   crowd.count = n; g.add(crowd); for (let row = 0; row < 7; row++) { const st = new THREE.Mesh(new THREE.TorusGeometry(8.5 + row * 1.1, 0.35, 4, 48), dark); st.rotation.x = Math.PI / 2; st.scale.y = 0.85; st.position.y = 0.25 + row * 0.55; g.add(st); }
   // światła nad ringiem, telebim
-  const sp = new THREE.SpotLight(0xffffff, 60, 25, 0.55, 0.4, 1.2); sp.position.set(0, 8.5, 0); sp.target.position.set(0, 0, 0); g.add(sp, sp.target); const rim = new THREE.PointLight(0x5a7dff, 6, 30, 1.5); rim.position.set(0, 7, 10); g.add(rim);
+  const sp = new THREE.SpotLight(0xfff4e0, 26, 25, 0.6, 0.5, 1.2); sp.position.set(0, 8.5, 0); sp.target.position.set(0, 0, 0); g.add(sp, sp.target); const rim = new THREE.PointLight(0x5a7dff, 6, 30, 1.5); rim.position.set(0, 7, 10); g.add(rim);
   const hl = new THREE.HemisphereLight(0x334466, 0x080808, 0.5); g.add(hl); hl.visible = false; R2.hl = hl;
   const tbC = document.createElement('canvas'); tbC.width = 1024; tbC.height = 256; const tbT = new THREE.CanvasTexture(tbC); tbT.colorSpace = THREE.SRGBColorSpace; const tb = new THREE.Mesh(new THREE.BoxGeometry(6, 1.5, 0.2), [dark, dark, dark, dark, new THREE.MeshBasicMaterial({ map: tbT, toneMapped: false }), dark]); tb.position.set(0, 6.6, -12); g.add(tb);
   // stół konferencyjny
@@ -6748,7 +6779,7 @@ function fcArena() {
   Object.assign(R2, { FH, ring, cage, tbC, tbT, conf, crowd, sp }); return R2;
 }
 function fcBoard(R2, a, b, sub) { const c = R2.tbC.getContext('2d'); const gr = c.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#7a0d17'); gr.addColorStop(0.5, '#111'); gr.addColorStop(1, '#0d2a7a'); c.fillStyle = gr; c.fillRect(0, 0, 1024, 256); c.fillStyle = '#fff'; c.font = '900 52px Barlow,sans-serif'; c.textAlign = 'center'; c.fillText(a, 256, 120); c.fillText(b, 768, 120); c.fillStyle = '#ffd60a'; c.font = '900 70px Barlow,sans-serif'; c.fillText('VS', 512, 140); c.fillStyle = '#ddd'; c.font = '700 30px Barlow,sans-serif'; c.fillText(sub, 512, 215); R2.tbT.needsUpdate = true; }
-function fcModel(cfg, gl) { const p = makePerson({ hum: cfg }, true); p.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); if (gl && p.hum) for (const w of ['WristL', 'WristR']) { const gv = new THREE.Mesh(new THREE.SphereGeometry(gl === 'boks' ? 0.085 : 0.06, 10, 8), std({ color: gl === 'boks' ? 0xb3121f : 0x111111, roughness: 0.4 })); gv.scale.set(1, 0.9, 1.25); humAttachRest(p.hum, w, gv); } return p; }
+function fcModel(cfg, gl) { const p = makePerson({ hum: cfg }, true); p.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); if (gl && p.hum) for (const w of ['WristL', 'WristR']) { const gv = new THREE.Mesh(new THREE.SphereGeometry(gl === 'boks' ? 0.085 : 0.06, 10, 8), std({ color: gl === 'boks' ? 0xb3121f : 0x111111, roughness: 0.4 })); gv.scale.set(1, 0.9, 1.25); const tb = HUM.tpl[p.hum.sx || 'm'].getObjectByName(w); if (!tb) continue; tb.updateWorldMatrix(true, false); tb.getWorldPosition(gv.position); const hd = HUM.tpl[p.hum.sx || 'm'].getObjectByName(w.replace('Wrist', 'Hand')) || null; if (hd) { const v = new THREE.Vector3(); hd.getWorldPosition(v); gv.position.lerp(v, 0.6); } humAttachRest(p.hum, w, gv); } return p; }
 function fcFighterCfg(me, opp) {
   if (me) { const c = JSON.parse(JSON.stringify(humPlayerCfg())); c.c.top = c.c.skin; c.c.bottom = '#b3121f'; c.c.shoes = c.c.skin; c.acc = {}; return c; }
   const sx = S.look?.sx || 'm', skin = pick(HUM_SKINS); return { sx, head: pick(HUM_PED[sx].head), body: 'Casual_2', legs: 'Casual_2', feet: 'Casual_2', c: { skin, top: skin, bottom: '#1d4ed8', shoes: skin, hair: pick(HUM_HAIRS) }, h: rand(0.98, 1.06), acc: {} };
@@ -6930,9 +6961,10 @@ async function fcAfter(r, how, det) {
   $('fcRes').style.display = 'block'; $('fcOut').onclick = () => { $('fcRes').style.display = 'none'; fcClose(); }; save();
 }
 function fcClose() { const C = FCF; if (!C) return; for (const X of [C.A, C.B]) { C.R2.g.remove(X.p.g); } C.R2.fA = C.R2.fB = null; FCF = null; person.g.visible = true; document.body.classList.remove('fcLive'); leaveArena(); }
+function fcNetFade(C) { const R2 = C.R2; if (!C.mma) return; const cx = camera.position.x - R2.x0, cz = camera.position.z - R2.z0; R2.cage.children.forEach(o => { if (!o.userData.net) return; const d = Math.hypot(o.position.x - cx, o.position.z - cz); o.material.opacity = clamp((d - 1.2) / 2, 0.15, 1); }); }
 function fcCam(dt) {
-  const C = FCF; if (!C) return; const R2 = C.R2, mx = R2.x0 + (C.A.x + C.B.x) / 2, mz = R2.z0 + (C.A.z + C.B.z) / 2, a = C.ang + Math.atan2(C.B.z - C.A.z, C.B.x - C.A.x) + Math.PI / 2, r = C.ground ? 3.6 : 4.4;
-  camera.position.set(mx + Math.cos(a) * r, R2.FH + (C.ground ? 2.6 : 2.1), mz + Math.sin(a) * r); camera.lookAt(mx, R2.FH + (C.ground ? 0.4 : 1.15), mz);
+  const C = FCF; if (!C) return; const R2 = C.R2, mx = R2.x0 + (C.A.x + C.B.x) / 2, mz = R2.z0 + (C.A.z + C.B.z) / 2, a = C.ang + Math.atan2(C.B.z - C.A.z, C.B.x - C.A.x) + Math.PI / 2, r = C.ground ? 2.7 : 3.1;
+  camera.position.set(mx + Math.cos(a) * r, R2.FH + (C.ground ? 2.4 : 1.95), mz + Math.sin(a) * r); fcNetFade(C); camera.lookAt(mx, R2.FH + (C.ground ? 0.4 : 1.15), mz);
 }
 // ---------- UI walki ----------
 (() => { const st = document.createElement('style'); st.textContent = `
@@ -6945,7 +6977,7 @@ body.fcLive #fcUI{display:block}body.fcLive #ctl,body.fcLive #hud,body.fcLive #s
 #fcUI .log{position:absolute;top:92px;left:50%;transform:translateX(-50%);text-align:center;font:700 13px Barlow;text-shadow:0 1px 3px #000;line-height:1.45;width:90vw}#fcUI .log div:not(:first-child){opacity:.55;font-size:11.5px}
 #fcUI .act{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:7px;width:min(98vw,760px);pointer-events:auto}
 #fcUI .act button{min-width:74px;padding:9px 6px;border-radius:14px;background:linear-gradient(160deg,#2a2d35,#15171c);border:1px solid #ffffff2a;color:#fff;font:800 12px Barlow;display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:manipulation}
-#fcUI .act button .e{font-size:22px}#fcUI .act button.off{opacity:.35}#fcUI .act button.def{background:linear-gradient(160deg,#1d4ed8,#0b2a7a)}#fcUI .act button small{font:600 9.5px Barlow;opacity:.7}
+#fcUI .act button .e{font-size:22px}#fcUI .act button.off{filter:grayscale(.6) brightness(.6)}#fcUI .act button.def{background:linear-gradient(160deg,#1d4ed8,#0b2a7a)}#fcUI .act button small{font:600 9.5px Barlow;opacity:.7}
 #fcCorner,#fcRes{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;display:none;width:min(92vw,420px)}.fcc{background:#0d0f14f2;border:1px solid #ffffff2a;border-radius:18px;padding:16px;color:#fff;font-family:Barlow;display:flex;flex-direction:column;gap:9px}.fcc b{font:900 18px Barlow}.fcAdv{font-style:italic;background:#ffffff0d;border-radius:10px;padding:9px}.fcc .row{display:flex;gap:8px}.fcc .btn{flex:1}.fcL{font-size:13px}`; document.head.appendChild(st);
   const d = document.createElement('div'); d.id = 'fcUI'; d.innerHTML = '<div class="top"><div class="fb" id="fcA"></div><div class="clk" id="fcClk"></div><div class="fb" id="fcB"></div></div><div class="log" id="fcLog"></div><div class="act" id="fcAct"></div>'; document.body.appendChild(d);
   for (const id of ['fcCorner', 'fcRes']) { const e = document.createElement('div'); e.id = id; document.body.appendChild(e); }
@@ -7390,8 +7422,9 @@ function studioSplash(next) {
 }
 
 // =================== CHANGELOG ===================
-const GAME_VER = '12.9';
+const GAME_VER = '12.9.1';
 const CHANGELOG = [
+  { v: '12.9.1', t: 'Poprawki kariery', e: '🥊', items: ['👁️ Walki bez „mgły”: kamera w środku klatki, siatka zanika przy kamerze, mniej oślepiające światło', '😤 Ponad 60 różnych zaczepek rywali zależnych od rekordu, stylu, wagi, pasa i freaków – bez powtórek', '⚖️ Balans: bufet max 2× dziennie, max 4 treningi dziennie, max 3 posty dziennie z malejącymi zasięgami, Q&A co 3 dni, limit sławy i hype z internetu', '🥊 Rękawice już nie latają w powietrzu', '👕 Logo 777 GAMES na koszulce Eresa wyraźnie widoczne']},
   { v: '12.9', t: 'Kariera fightera', e: '🥊', items: ['🥊 Kariera MMA / Boks / K-1: aplikacja Kariera, ksywka, amatorzy → federacje krajowe → światowe, rankingi TOP 15 i pasy', '🏟️ Dream Arena: klatka i ring, kibice, telebim, ważenie, konferencje z zaczepkami i face-offem', '⚔️ Walki na żywo: ciosy, kopnięcia, obalenia, parter, duszenia, nokdauny z liczeniem, narożnik, 3 sędziów', '🏋️ Klub Walki „Żelazo”: sparingi, tarcze, kondycja, zapasy, sauna, analiza rywala, kontuzje', '🥗 Dieta i zbijanie wagi, energia, zawieszenia medyczne, trener, menedżer', '📱 Sociale: posty, zaczepki rywali i odpowiedzi, hype, wiralowe posty; sponsorzy z tygodniową wypłatą', '🤡 Federacje freak: HYPE Fight i CLOUT MMA – influencerzy, chaos na konferencjach, PPV', '🔒 Nowy Zakład Karny na mapie (mury, wieżyczki) i więzienie 3D: cele, kuchnia, siłownia, kantyna, adwokat, tunel', '🚗 Kradzież aut: wyciąganie kierowców na światłach, wytrychy, alarmy, zgłoszenia, dziupla', '🚓 Policja nie rozbija się sama, nie taranuje cię, ucieczka nie daje już kasy', '🛒 Sklep zamyka się po odjechaniu, 🌿 uczciwsze sprzedawanie zioła, 🚶 piesi czekają na zielone', '🛣️ Poprawione chodniki na skrzyżowaniach, 💃 Club Velvet w GPS i bez szarej mgły, 🖱️ kamera PC bez bączków']},
   { v: '12.8', t: 'Club Velvet', e: '💃', items: ['💃 Nowy Club Velvet: scena z rurami i tancerkami, bar, loże VIP, DJ, kula disco i światła', '🕶️ Właściciel Eres Dedo: chodzi po klubie, proponuje szampana i strefę VIP, załatwia robotę w Szwecji, gada o rapie, daje na farta i opowiada żarty', '🕵️ Znaki szczególne klientów – po nich rozpoznasz tajniaka i możesz odpuścić', '🚚 Laweta zawiezie też na stację paliw', '🚪 Ekran przejścia przy wchodzeniu do budynków', '🦵 Ręce przy bieganiu już się nie wykręcają (osobne szkielety kobiet i mężczyzn)', '👄 Usta niżej (nie wyglądają jak wąsy), łańcuch widać w kreatorze', '🖱️ PC: kamera myszką bez trzymania (kliknij w grę, Esc zwalnia), większy HUD, przytrzymanie E działa, emotki widoczne na Windows', '🧭 Nawigacja trzyma się ulic, nie tnie przez budynki', '🚶 Pieszo nie przenikasz już przez auta', '🚓 Policja znowu groźniejsza (lepiej wyważona)', '🚗 Ostrzejsze i szybsze skręcanie', '🎰 Ruletka: czytelne pola CZERW./CZARNE, blackjack: zmiana stawki po rozdaniu, przycisk „Inne gry” zamiast „Sala”', '🏧 Napad na bankomat działa (znacznik przy bankomacie)', '🎸 Uliczny grajek gra na gitarze i przyjmuje napiwki', '🔨 Licytacje to teraz Wojny magazynów, nowa nazwa: Bałucka Mgła', '💻 Nowy laptop w piwniczce, poprawki kamery i podłogi'] },
   { v: '12.7', t: 'Nowi ludzie', e: '🚶', items: ['🚶 Wszyscy ludzie w mieście od nowa: 21 postaci 3D (10 kobiet, 11 mężczyzn) z prawdziwymi animacjami chodzenia, biegania i machania', '💇 Edytor postaci znajdziesz w pauzie, w telefonie (folder „Dom i inne” → Wygląd) i w panelu postaci (zakładka Postać)', '🦵 Poprawka: postacie ruszają nogami przy chodzeniu i bieganiu (wcześniej się ślizgały)', '🎨 Przechodnie składają się z części (głowa, góra, dół, buty) w losowych kolorach – nikt nie wygląda tak samo', '👄 Usta, które ruszają się w rozmowach, i mruganie', '💇 Kreator postaci przy nowej grze i Edytor postaci w pauzie: płeć, skóra, wzrost, twarz, włosy (też długie), usta, ubrania, kolory i dodatki', '💋 Hugo, barman i krupierzy w nowej odsłonie; goście kasyna siedzą na krzesłach', '🛍️ Kolory ubrań kupionych w sklepach przechodzą na nową postać'] },
