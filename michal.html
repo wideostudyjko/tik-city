@@ -2774,11 +2774,39 @@ function phoneGPS() {
   $('phBody').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const p = POIS[+b.dataset.g]; setGPS({ x: p.x, z: p.z, name: p.name }); closePanels(); });
 }
 function phoneGarage() { $('phBody').innerHTML = `${back}<h2>Garaż</h2>${garageHTML(nearGarage())}`; bindBack(); bindGarage('phBody', phoneGarage, nearGarage()); }
-function phoneBag() {
-  const items = Object.entries(S.bag).filter(([, n]) => n > 0);
-  $('phBody').innerHTML = `${back}<h2>Plecak</h2><p class="muted">Jedzenie ${Math.round(S.hunger)}% · Picie ${Math.round(S.thirst)}%</p><h3>Auto i narzędzia</h3>${invBagHTML()}<h3>Jedzenie</h3><div class="list">${items.length ? items.map(([id, n]) => `<div class="it"><div><div class="n">${FOOD[id].name} ×${n}</div><div class="d">${FOOD[id].h ? 'Jedzenie +' + FOOD[id].h + ' ' : ''}${FOOD[id].t > 0 ? 'Picie +' + FOOD[id].t : ''}</div></div><button class="btn y" data-u="${id}">Zjedz / wypij</button></div>`).join('') : '<p class="muted">Pusto. Kup coś w sklepiku, na stacji albo w knajpie.</p>'}</div>`;
-  bindBack(); $('phBody').querySelectorAll('[data-iu]').forEach(b => b.onclick = () => { useInv(b.dataset.iu); phoneBag(); }); $('phBody').querySelectorAll('[data-u]').forEach(b => b.onclick = () => { S.bag[b.dataset.u]--; consume(b.dataset.u); phoneBag(); });
+const FOOD_E = { woda: '💧', cola: '🥤', energetyk: '⚡', kawa: '☕', baton: '🍫', lody: '🍦', kanapka: '🥪', hotdog: '🌭', frytki: '🍟', kebab: '🥙', burger: '🍔', zupa: '🍲', pierogi: '🥟', obiad: '🍽️' };
+let bagSel = null, bagCat = 'all';
+function bagItems() {
+  const L = [];
+  for (const [id, n] of Object.entries(S.bag)) if (n > 0 && FOOD[id]) { const f = FOOD[id]; L.push({ key: 'f:' + id, cat: 'food', e: FOOD_E[id] || '🍴', n: f.name, c: n, d: [f.h ? `🍔 Jedzenie +${f.h}` : '', f.t ? `💧 Picie ${f.t > 0 ? '+' : ''}${f.t}` : ''].filter(Boolean).join(' · '), act: [[f.t > f.h ? 'Wypij' : 'Zjedz', () => { S.bag[id]--; consume(id); }]], col: '#f4a261' }); }
+  for (const id of Object.keys(INV)) if (S.inv[id] > 0) { const it = INV[id]; L.push({ key: 'i:' + id, cat: it.tool ? 'tool' : 'car', e: it.e, n: it.n, c: it.tool ? 0 : S.inv[id], d: it.d, act: it.use ? [['Użyj', () => useInv(id)]] : null, col: it.tool ? '#8d99ae' : '#4cc9f0' }); }
+  const G = S.grow; if (G && G.g > 0.05) L.push({ key: 'w', cat: 'goods', e: '🌿', n: 'Zioło', c: (Math.round(G.g * 10) / 10) + ' g', d: `Jakość ${'★'.repeat(Math.max(1, Math.round(G.q || 1)))} · sprzedasz klientom na mieście`, col: '#80ed99' });
+  if (S.fs?.net?.length) { const kg = S.fs.net.reduce((a, f) => a + (f.wt || 0), 0); L.push({ key: 'fish', cat: 'goods', e: '🐟', n: 'Siatka z rybami', c: S.fs.net.length, d: `Razem ${kg.toFixed(1).replace('.', ',')} kg · sprzedaj w sklepie „U Mietka”`, col: '#3a86ff' }); }
+  if (S.chips > 0) L.push({ key: 'chips', cat: 'goods', e: '🎰', n: 'Żetony kasyna', c: fmtChips ? fmtChips(S.chips) : S.chips, d: 'Wymienisz w kasie Kasyna Royal', col: '#ffd166' });
+  return L;
 }
+function phoneBag() {
+  const all = bagItems(), cats = [['all', 'Wszystko'], ['food', '🍔 Jedzenie'], ['car', '🚗 Auto'], ['tool', '🛠️ Narzędzia'], ['goods', '💼 Towar']];
+  const L = bagCat === 'all' ? all : all.filter(x => x.cat === bagCat); if (bagSel && !all.find(x => x.key === bagSel)) bagSel = null; const sel = all.find(x => x.key === bagSel);
+  const bar = (v, c, ic, n) => `<div class="eqbar"><span>${ic} ${n}</span><div><i style="width:${Math.round(v)}%;background:${v < 25 ? '#ff3b47' : c}"></i></div><b>${Math.round(v)}%</b></div>`;
+  const slots = Math.max(20, Math.ceil(L.length / 5) * 5);
+  $('phBody').innerHTML = `${back}<div class="eq"><div class="eqtop"><div class="eqtitle">🎒 Ekwipunek</div><div class="eqcash">${fmtMoney(S.money)}</div></div>
+  ${bar(S.hunger, '#f4a261', '🍔', 'Jedzenie')}${bar(S.thirst, '#4cc9f0', '💧', 'Picie')}
+  <div class="eqcats">${cats.map(([k, n]) => `<button class="${bagCat === k ? 'on' : ''}" data-bc="${k}">${n}<small>${k === 'all' ? all.length : all.filter(x => x.cat === k).length}</small></button>`).join('')}</div>
+  <div class="eqgrid">${Array.from({ length: slots }, (_, i) => { const it = L[i]; return it ? `<button class="eqs ${it.key === bagSel ? 'sel' : ''}" data-bs="${it.key}" style="--c:${it.col}"><span class="e">${it.e}</span>${it.c ? `<span class="c">${it.c}</span>` : ''}</button>` : '<div class="eqs empty"></div>'; }).join('')}</div>
+  <div class="eqd">${sel ? `<div class="eqdi" style="--c:${sel.col}"><span class="e">${sel.e}</span><div><div class="n">${esc(sel.n)}${sel.c ? ` <span class="chip">${sel.c}</span>` : ''}</div><div class="d">${sel.d}</div></div></div>${sel.act ? `<div class="row" style="gap:6px;margin-top:8px">${sel.act.map(([t], i) => `<button class="btn y" data-ba="${i}" style="flex:1">${t}</button>`).join('')}</div>` : ''}` : `<p class="muted" style="margin:0">${all.length ? 'Stuknij przedmiot, żeby zobaczyć szczegóły i go użyć.' : 'Pusto. Jedzenie kupisz w sklepiku i na stacji, kanistry i zestawy w serwisie, narzędzia w aplikacji Czarny rynek.'}</p>`}</div></div>`;
+  bindBack(); const B = $('phBody');
+  B.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { bagCat = b.dataset.bc; phoneBag(); });
+  B.querySelectorAll('[data-bs]').forEach(b => b.onclick = () => { bagSel = bagSel === b.dataset.bs ? null : b.dataset.bs; sfxTone(700, 0.04, 'triangle', 0.03); phoneBag(); });
+  B.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { sel.act[+b.dataset.ba][1](); save(); phoneBag(); });
+}
+(() => { const st = document.createElement('style'); st.textContent = `.eq{display:flex;flex-direction:column;gap:8px}.eqtop{display:flex;justify-content:space-between;align-items:center}.eqtitle{font:800 22px var(--cond,Barlow)}.eqcash{font:800 16px Barlow,sans-serif;color:#2fd27a;background:#2fd27a1a;border:1px solid #2fd27a44;padding:4px 10px;border-radius:999px}
+.eqbar{display:grid;grid-template-columns:96px 1fr 40px;align-items:center;gap:8px;font:700 12px Barlow,sans-serif}.eqbar div{height:9px;border-radius:9px;background:#ffffff14;overflow:hidden}.eqbar i{display:block;height:100%;border-radius:9px;transition:width .3s}.eqbar b{text-align:right}
+.eqcats{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.eqcats button{flex:none;padding:6px 10px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff1a;color:#fff;font:700 12px Barlow,sans-serif;white-space:nowrap}.eqcats button.on{background:#c69c6d;color:#1b1610;border-color:#c69c6d}.eqcats small{margin-left:5px;opacity:.7}
+.eqgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.eqs{position:relative;aspect-ratio:1;border-radius:12px;background:radial-gradient(120% 120% at 30% 20%,color-mix(in srgb,var(--c) 28%,#2a2420),#16130f);border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);display:grid;place-items:center;padding:0;cursor:pointer;transition:transform .12s}
+.eqs:active{transform:scale(.94)}.eqs .e{font-size:clamp(22px,7vw,30px);filter:drop-shadow(0 2px 2px #0008)}.eqs .c{position:absolute;right:3px;bottom:2px;font:800 10px Barlow,sans-serif;background:#000a;padding:1px 5px;border-radius:6px;max-width:92%;overflow:hidden;white-space:nowrap}
+.eqs.sel{border-color:#ffd166;box-shadow:0 0 0 2px #ffd16666,0 0 16px #ffd16655}.eqs.empty{background:#ffffff06;border:1.5px dashed #ffffff14;cursor:default}
+.eqd{background:#ffffff0a;border:1px solid #ffffff14;border-radius:14px;padding:10px;min-height:56px}.eqdi{display:flex;gap:10px;align-items:center}.eqdi .e{font-size:34px;width:52px;height:52px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--c) 25%,#1b1610);flex:none}.eqdi .n{font:800 15px Barlow,sans-serif}.eqdi .d{font-size:12px;opacity:.8;margin-top:2px}`; document.head.appendChild(st); })();
 function phoneFuel() {
   const g = POIS.filter(p => p.type === 'gas');
   $('phBody').innerHTML = `${back}<h2>Ceny paliw</h2><p class="muted">Ceny zmieniają się co godzinę w grze. Tankuj tam, gdzie taniej.</p><div class="list">${g.map(p => `<button class="it" data-g="${POIS.indexOf(p)}"><span><span class="n">${esc(p.name)}</span><br><span class="d">${Math.round(Math.hypot(p.x - px(), p.z - pz()))} m</span></span><span class="p">${fuelPrice(p.id).toFixed(2).replace('.', ',')} zł</span></button>`).join('')}</div>`;
@@ -3763,6 +3791,7 @@ const COINS = [
   { s: 'KEBAB', n: 'KebabCoin', p: 0.85, vol: 0.016, meme: true, c: '#e07b00', d: 'Mustafa twierdzi, że to przyszłość płatności.' },
   { s: 'PIEROG', n: 'PierogCoin', p: 0.12, vol: 0.02, meme: true, c: '#f2e1a6', d: 'Ruskie, z serem, z mięsem. I z dźwignią.' },
   { s: 'JANUSZ', n: 'JanuszToken', p: 0.034, vol: 0.024, meme: true, c: '#7a5230', d: 'Wiecznie „prawie na Księżycu”.' },
+  { s: 'SHTR', n: 'Shatter Coin', p: 0.0042, vol: 0.026, meme: true, shatter: true, c: '#7df9ff', d: 'Szklana moneta. Potrafi wystrzelić w kosmos… albo pęknąć w drobny mak. Uważaj na „Shatter Eventy”.' },
   { s: 'KINU', n: 'Kanciak Inu', p: 0.0009, vol: 0.03, meme: true, c: '#c0262d', d: 'Pies na Kanciaku. Najbardziej szalona moneta w mieście.' },
 ];
 const HUGO_COIN = { s: 'HUGO', n: 'HUGO Coin', p: 0.5, vol: 0.026, meme: true, c: '#e0457b', d: 'Kryptowaluta Hugo, właścicielki Kasyna Royal. „Na Księżyc, kochani!”' };
@@ -3798,6 +3827,7 @@ function cryTick() {
       let r = mkt * (c.meme ? 1.6 : 1) + pull + c.mom + randn() * c.vol + c.press;
       c.press *= 0.9;
       if (c.meme && Math.random() < 0.002) { const up = Math.random() < 0.55, k = up ? rand(0.25, 1.2) : -rand(0.2, 0.55); r += Math.log(1 + k); cryNews(`${s} ${up ? 'POMPA' : 'ZRZUT'} ${k > 0 ? '+' : ''}${Math.round(k * 100)}%!`, up ? 'g' : 'r'); }
+      if (c.shatter && Math.random() < 0.0012) { const crack = Math.random() < 0.55, k = crack ? -rand(0.35, 0.7) : rand(0.6, 2.5); r += Math.log(1 + k); if (crack) c.press += 0.004; cryNews(crack ? `💥 SHATTER! ${c.n} pęka: ${Math.round(k * 100)}%` : `🔷 Szklany rajd! ${c.n} +${Math.round(k * 100)}%`, crack ? 'r' : 'g'); if (CX.hold[s] || CX.pos.some(p => p.s === s)) toast(crack ? '💥 Shatter Coin pęka!' : '🔷 Shatter Coin wystrzelił!'); }
       if (c.meme && s !== 'LIVE' && Math.random() < 0.00015) { r += Math.log(0.04); cryNews(`RUG PULL! ${c.n} (${s}) spada o 96%. Twórcy uciekli z kasą.`, 'r'); if (CX.hold[s] || CX.pos.some(p => p.s === s)) toast(`Krypto: rug pull na ${s}!`); CX.dead[s] = 240; }
       CX.px[s] = Math.max(c.p * 1e-4, CX.px[s] * Math.exp(r));
       const h = CX.hist[s]; h.push(CX.px[s]); if (h.length > 240) h.shift();
@@ -3806,6 +3836,7 @@ function cryTick() {
     cryNewsT -= 1; if (cryNewsT <= 0) { cryNewsT = rand(45, 110); const c = pick(COINS.filter(c => !CX.dead[c.s])), [txt, a, b] = pick(NEWS), k = rand(a, b) * (c.meme ? 1 : 0.35); c.press += Math.log(1 + k) / 6; cryNews(txt.replace('{n}', c.n).replace('{s}', c.s), k > 0 ? 'g' : 'r'); }
     // pozycje z dźwignią – likwidacje
     for (const p of [...CX.pos]) { const pnl = posPnl(p); if (pnl <= -p.margin * 0.9) { CX.pos.splice(CX.pos.indexOf(p), 1); CX.realized -= p.margin; showAlert('LIKWIDACJA!', `${p.side > 0 ? 'Long' : 'Short'} ${p.s} x${p.lev} – stracone ${fmtMoney(p.margin)}`, 4000); sfxTone(180, 0.6, 'square', 0.1); } }
+    cryTpSlTick();
     if (Math.floor(gameH) === 0 && !CX.dayRoll) { CX.dayRoll = true; for (const c of COINS) CX.open[c.s] = CX.px[c.s]; } if (Math.floor(gameH) !== 0) CX.dayRoll = false;
   }
   if (ticked && cryView && $('phone').classList.contains('open') && $('cryBody')) cryRender(true);
@@ -3813,12 +3844,13 @@ function cryTick() {
 const posPnl = p => p.margin * p.lev * (CX.px[p.s] / p.entry - 1) * p.side;
 const cryValue = () => Object.entries(CX.hold).reduce((a, [s, q]) => a + q * CX.px[s], 0) + CX.pos.reduce((a, p) => a + p.margin + posPnl(p), 0);
 function cryPump(sym, k, who) { const c = COINS.find(c => c.s === sym); if (!c || CX.dead[sym]) return; c.press += k; if (who) addChat(who, ` pompuje ${sym}!`, 'g'); }
-function spark(canvas, arr, col) {
+function spark(canvas, arr, col, lines) {
   const g = canvas.getContext('2d'), W = canvas.width, H = canvas.height; g.clearRect(0, 0, W, H); if (arr.length < 2) return;
   let lo = Math.min(...arr), hi = Math.max(...arr); if (hi - lo < hi * 1e-6) { hi *= 1.001; lo *= 0.999; }
   const up = arr.at(-1) >= arr[0], c = col || (up ? '#2fd27a' : '#ff3b47');
   g.beginPath(); arr.forEach((v, i) => { const x = i / (arr.length - 1) * W, y = H - 3 - (v - lo) / (hi - lo) * (H - 6); i ? g.lineTo(x, y) : g.moveTo(x, y); });
   g.strokeStyle = c; g.lineWidth = 2; g.stroke(); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, c + '55'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.fill();
+  if (lines) for (const L of lines) { if (!L.v) continue; const y = clamp(H - 3 - (L.v - lo) / (hi - lo) * (H - 6), 6, H - 4); g.setLineDash([6, 5]); g.strokeStyle = L.c; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]); g.fillStyle = L.c; g.font = 'bold 20px Barlow,sans-serif'; g.fillText(L.t + (L.v > hi ? ' ↑' : L.v < lo ? ' ↓' : ''), 6, y - 4); }
 }
 function phoneCrypto() { cryView = cryView || 'list'; $('phBody').innerHTML = `${back}<div id="cryBody"></div>`; bindBack(); $('phBack').onclick = () => { if (cryView !== 'list') { cryView = 'list'; cryRender(); } else { cryView = null; phoneHome(); } }; cryRender(); }
 function cryMineHTML() {
@@ -3845,7 +3877,7 @@ function cryRender(live) {
     return;
   }
   const c = COINS.find(x => x.s === cryView), s = c.s, px = CX.px[s], q = CX.hold[s] || 0;
-  if (live) { const p = el.querySelector('#cPx'); if (p) { p.textContent = cryFmt(px) + ' zł'; const ch = cryCh(s); const d = el.querySelector('#cCh'); d.textContent = (ch >= 0 ? '+' : '') + ch.toFixed(2).replace('.', ',') + '% dziś'; d.style.color = ch >= 0 ? '#2fd27a' : '#ff3b47'; spark(el.querySelector('#cChart'), CX.hist[s]); el.querySelector('#cHold').textContent = q ? `Masz ${cryFmt(q)} ${s} = ${fmtMoney(q * px)}` + (CX.cost?.[s] ? ` · ${q * px >= CX.cost[s] ? 'zysk' : 'strata'} ${fmtMoney(q * px - CX.cost[s])}` : '') : 'Nie masz tej monety'; el.querySelectorAll('[data-pi]').forEach(r => { const p2 = CX.pos[+r.dataset.pi]; if (p2) r.querySelector('.pp').innerHTML = cryPnlTxt(p2); }); } return; }
+  if (live) { const p = el.querySelector('#cPx'); if (p) { p.textContent = cryFmt(px) + ' zł'; const ch = cryCh(s); const d = el.querySelector('#cCh'); d.textContent = (ch >= 0 ? '+' : '') + ch.toFixed(2).replace('.', ',') + '% dziś'; d.style.color = ch >= 0 ? '#2fd27a' : '#ff3b47'; spark(el.querySelector('#cChart'), CX.hist[s], null, [{ v: CX.ts[s]?.tp, c: '#2fd27a', t: 'TP' }, { v: CX.ts[s]?.sl, c: '#ff3b47', t: 'SL' }].concat(CX.pos.filter(p2 => p2.s === s).flatMap(p2 => [{ v: p2.tp, c: '#2fd27a', t: 'TP x' + p2.lev }, { v: p2.sl, c: '#ff3b47', t: 'SL x' + p2.lev }]))); el.querySelector('#cHold').textContent = q ? `Masz ${cryFmt(q)} ${s} = ${fmtMoney(q * px)}` + (CX.cost?.[s] ? ` · ${q * px >= CX.cost[s] ? 'zysk' : 'strata'} ${fmtMoney(q * px - CX.cost[s])}` : '') : 'Nie masz tej monety'; el.querySelectorAll('[data-pi]').forEach(r => { const p2 = CX.pos[+r.dataset.pi]; if (p2) r.querySelector('.pp').innerHTML = cryPnlTxt(p2); }); } return; }
   const amt = Math.max(0, S.money * cryAmt);
   el.innerHTML = `<h2>${c.n} <span class="chip">${s}</span></h2><p class="muted">${esc(c.d)}</p>
   <div class="row" style="justify-content:space-between"><span class="p num" id="cPx" style="font-size:28px;color:var(--acc)">${cryFmt(px)} zł</span><span id="cCh" class="num" style="font-size:18px"></span></div>
@@ -3853,6 +3885,10 @@ function cryRender(live) {
   <div class="muted" id="cHold"></div>
   ${CX.dead[s] ? '<p class="muted" style="color:#ff8a8a">Handel zawieszony po rug pullu. Moneta wróci za kilka minut.</p>' : `
   <h3>Ile gotówki użyć</h3><div class="row">${[0.1, 0.25, 0.5, 1].map(a => `<button class="btn ${cryAmt === a ? 'y' : ''}" data-a="${a}">${a * 100}%</button>`).join('')}<span class="muted">= ${fmtMoney(amt)}</span></div>
+  <h3>🎯 Take Profit / Stop Loss</h3><p class="muted">Automatycznie sprzeda, gdy zysk albo strata ze stawki dojdzie do wybranego poziomu. Działa dla zakupu i dla nowych pozycji z dźwignią.</p>
+  <div class="row" style="gap:4px"><span class="muted" style="width:26px">TP</span>${TP_OPT.map(v => `<button class="btn ${cryTP === v ? 'g' : ''}" data-tp="${v}" style="min-height:32px;padding:4px 8px">${pctTxt(v)}</button>`).join('')}</div>
+  <div class="row" style="gap:4px;margin-top:4px"><span class="muted" style="width:26px">SL</span>${SL_OPT.map(v => `<button class="btn ${crySL === v ? 'r' : ''}" data-sl="${v}" style="min-height:32px;padding:4px 8px">${pctTxt(v)}</button>`).join('')}</div>
+  ${q > 0 ? `<div class="row" style="margin-top:6px"><button class="btn" id="cTs">🎯 Ustaw na posiadane ${s}</button><span class="muted">${CX.ts[s] ? `TP ${CX.ts[s].tp ? cryFmt(CX.ts[s].tp) : '–'} · SL ${CX.ts[s].sl ? cryFmt(CX.ts[s].sl) : '–'}` : 'brak zleceń'}</span></div>` : ''}
   <h3>Kup / sprzedaj</h3><div class="row"><button class="btn g" id="cBuy" ${amt < 1 ? 'disabled' : ''}>Kup za ${fmtMoney(amt)}</button><button class="btn r" id="cSell" ${q <= 0 ? 'disabled' : ''}>Sprzedaj wszystko</button><button class="btn" id="cSellH" ${q <= 0 ? 'disabled' : ''}>Sprzedaj połowę</button></div>
   <h3>Dźwignia (ryzyko!)</h3><p class="muted">Long zarabia na wzroście, short na spadku. Przy dźwigni x10 ruch o 9% w złą stronę zabiera całą stawkę.</p>
   <div class="row">${LEVS.slice(1).map(l => `<button class="btn ${cryLev === l ? 'y' : ''}" data-l="${l}">x${l}</button>`).join('')}</div>
@@ -3860,17 +3896,45 @@ function cryRender(live) {
   ${CX.pos.some(p => p.s === s) ? `<h3>Twoje pozycje</h3><div class="list">${CX.pos.map((p, i) => p.s === s ? cryPosHTML(p, i) : '').join('')}</div>` : ''}`;
   el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { cryAmt = +b.dataset.a; cryRender(); });
   el.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { cryLev = +b.dataset.l; cryRender(); });
+  el.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { cryTP = +b.dataset.tp; cryRender(); }); el.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { crySL = +b.dataset.sl; cryRender(); });
+  if ($('cTs')) $('cTs').onclick = () => { if (!cryTP && !crySL) { delete CX.ts[s]; toast('Zlecenia usunięte'); } else { CX.ts[s] = { tp: roiPx(CX.px[s], cryTP), sl: roiPx(CX.px[s], crySL) }; toast(`🎯 ${s}: TP ${pctTxt(cryTP)} · SL ${pctTxt(crySL)} od obecnej ceny`); } cryRender(); };
   const trade = () => { CX.trades++; sfxCash(); addXP(5, '', true); };
-  if ($('cBuy')) $('cBuy').onclick = () => { const a = S.money * cryAmt; if (a < 1) return; S.money -= a; const got = a * (1 - FEE) / CX.px[s]; CX.hold[s] = (CX.hold[s] || 0) + got; (CX.cost ||= {})[s] = (CX.cost[s] || 0) + a; trade(); toast(`Kupiono ${cryFmt(got)} ${s}`); if (c.meme) c.press += 0.002; cryRender(); };
+  if ($('cBuy')) $('cBuy').onclick = () => { const a = S.money * cryAmt; if (a < 1) return; S.money -= a; const got = a * (1 - FEE) / CX.px[s]; CX.hold[s] = (CX.hold[s] || 0) + got; (CX.cost ||= {})[s] = (CX.cost[s] || 0) + a; if (cryTP || crySL) CX.ts[s] = { tp: roiPx(CX.px[s], cryTP), sl: roiPx(CX.px[s], crySL) }; trade(); toast(`Kupiono ${cryFmt(got)} ${s}`); if (c.meme) c.press += 0.002; cryRender(); };
   const sell = f => { const qq = (CX.hold[s] || 0) * f; if (qq <= 0) return; const val = qq * CX.px[s] * (1 - FEE), cost = (CX.cost?.[s] || 0) * f; S.money += val; CX.realized += val - cost; CX.hold[s] -= qq; if (CX.cost) CX.cost[s] -= cost; if (CX.hold[s] < 1e-12) { delete CX.hold[s]; if (CX.cost) delete CX.cost[s]; } trade(); toast(`Sprzedano za ${fmtMoney(val)} (${val - cost >= 0 ? '+' : ''}${fmtMoney(val - cost)})`); if (val - cost > 10000) showAlert('KRYPTO ZYSK!', fmtMoney(val - cost)); cryRender(); };
   if ($('cSell')) $('cSell').onclick = () => sell(1); if ($('cSellH')) $('cSellH').onclick = () => sell(0.5);
-  const open = side => { const a = S.money * cryAmt; if (a < 1) return; S.money -= a; CX.pos.push({ s, side, lev: cryLev, margin: a * (1 - FEE * cryLev), entry: CX.px[s] }); trade(); toast(`${side > 0 ? 'Long' : 'Short'} ${s} x${cryLev} otwarty`); cryRender(); };
+  const open = side => { const a = S.money * cryAmt; if (a < 1) return; S.money -= a; const en = CX.px[s]; CX.pos.push({ s, side, lev: cryLev, margin: a * (1 - FEE * cryLev), entry: en, tp: roiPx(en, cryTP, cryLev, side), sl: roiPx(en, crySL, cryLev, side) }); trade(); toast(`${side > 0 ? 'Long' : 'Short'} ${s} x${cryLev} otwarty`); cryRender(); };
   if ($('cLong')) $('cLong').onclick = () => open(1); if ($('cShort')) $('cShort').onclick = () => open(-1);
   bindPos(el); cryRender(true);
 }
 function cryPnlTxt(p) { const pnl = posPnl(p), pct = pnl / p.margin * 100; return `<span style="color:${pnl >= 0 ? '#2fd27a' : '#ff3b47'}">${pnl >= 0 ? '+' : ''}${fmtMoney(pnl)} (${pct.toFixed(0)}%)</span>`; }
-function cryPosHTML(p, i) { const liq = p.entry * (1 - 0.9 / p.lev * p.side); return `<div class="it" data-pi="${i}"><div><div class="n">${p.side > 0 ? 'Long' : 'Short'} ${p.s} x${p.lev}</div><div class="d">stawka ${fmtMoney(p.margin)} · wejście ${cryFmt(p.entry)} · likwidacja ~${cryFmt(liq)}</div><div class="pp">${cryPnlTxt(p)}</div></div><button class="btn y" data-pclose="${i}">Zamknij</button></div>`; }
-function bindPos(el) { el.querySelectorAll('[data-pclose]').forEach(b => b.onclick = e => { e.stopPropagation(); const p = CX.pos[+b.dataset.pclose]; if (!p) return; const pnl = posPnl(p), back2 = Math.max(0, p.margin + pnl) * (1 - FEE); S.money += back2; CX.realized += back2 - p.margin; CX.pos.splice(+b.dataset.pclose, 1); CX.trades++; sfxCash(); toast(`Pozycja zamknięta: ${pnl >= 0 ? '+' : ''}${fmtMoney(pnl)}`); if (pnl > 20000) showAlert('ZYSK Z DŹWIGNI!', fmtMoney(pnl)); cryRender(); }); }
+function cryPosHTML(p, i) { const liq = p.entry * (1 - 0.9 / p.lev * p.side); return `<div class="it" data-pi="${i}"><div><div class="n">${p.side > 0 ? 'Long' : 'Short'} ${p.s} x${p.lev}</div><div class="d">stawka ${fmtMoney(p.margin)} · wejście ${cryFmt(p.entry)} · likwidacja ~${cryFmt(liq)}${p.tp || p.sl ? `<br>🎯 TP ${p.tp ? cryFmt(p.tp) : '–'} · 🛑 SL ${p.sl ? cryFmt(p.sl) : '–'}` : ''}</div><div class="pp">${cryPnlTxt(p)}</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn y" data-pclose="${i}">Zamknij</button><button class="btn" data-ptp="${i}">🎯 TP/SL</button></div></div>`; }
+function cryClosePos(p, why) { const i = CX.pos.indexOf(p); if (i < 0) return; const pnl = posPnl(p), back2 = Math.max(0, p.margin + pnl) * (1 - FEE); S.money += back2; CX.realized += back2 - p.margin; CX.pos.splice(i, 1); CX.trades++; sfxCash();
+  if (why) showAlert(why === 'tp' ? '🎯 TAKE PROFIT' : '🛑 STOP LOSS', `${p.side > 0 ? 'Long' : 'Short'} ${p.s} x${p.lev}: ${pnl >= 0 ? '+' : ''}${fmtMoney(pnl)}`, 3200); else toast(`Pozycja zamknięta: ${pnl >= 0 ? '+' : ''}${fmtMoney(pnl)}`);
+  if (!why && pnl > 20000) showAlert('ZYSK Z DŹWIGNI!', fmtMoney(pnl)); }
+function bindPos(el) {
+  el.querySelectorAll('[data-pclose]').forEach(b => b.onclick = e => { e.stopPropagation(); const p = CX.pos[+b.dataset.pclose]; if (!p) return; cryClosePos(p); cryRender(); });
+  el.querySelectorAll('[data-ptp]').forEach(b => b.onclick = e => { e.stopPropagation(); const p = CX.pos[+b.dataset.ptp]; if (p) cryTpSlDlg(p); });
+}
+// ---------- TP / SL ----------
+const TP_OPT = [0, 0.1, 0.25, 0.5, 1, 2], SL_OPT = [0, -0.05, -0.1, -0.25, -0.5];
+let cryTP = 0, crySL = 0; CX.ts ||= {};
+const pctTxt = v => v ? (v > 0 ? '+' : '') + Math.round(v * 100) + '%' : 'brak';
+// zamiana zwrotu ze stawki (ROI) na cenę: dla pozycji z dźwignią ruch ceny = ROI / dźwignia
+const roiPx = (entry, roi, lev = 1, side = 1) => roi ? entry * (1 + roi / lev * side) : 0;
+function cryTpSlTick() {
+  for (const p of [...CX.pos]) { const px = CX.px[p.s]; if (!px || CX.dead[p.s]) continue;
+    const hitTp = p.tp && (p.side > 0 ? px >= p.tp : px <= p.tp), hitSl = p.sl && (p.side > 0 ? px <= p.sl : px >= p.sl);
+    if (hitTp || hitSl) cryClosePos(p, hitTp ? 'tp' : 'sl'); }
+  for (const [s, o] of Object.entries(CX.ts)) { const q = CX.hold[s] || 0, px = CX.px[s]; if (q <= 0) { delete CX.ts[s]; continue; } if (CX.dead[s]) continue;
+    const hit = o.tp && px >= o.tp ? 'tp' : o.sl && px <= o.sl ? 'sl' : null; if (!hit) continue;
+    const val = q * px * (1 - FEE), cost = CX.cost?.[s] || 0; S.money += val; CX.realized += val - cost; delete CX.hold[s]; if (CX.cost) delete CX.cost[s]; delete CX.ts[s]; CX.trades++; sfxCash();
+    showAlert(hit === 'tp' ? '🎯 TAKE PROFIT' : '🛑 STOP LOSS', `Sprzedano ${s} za ${fmtMoney(val)} (${val - cost >= 0 ? '+' : ''}${fmtMoney(val - cost)})`, 3200); }
+}
+function cryTpSlDlg(p) {
+  showChoice('🎯 TP / SL', `${p.side > 0 ? 'Long' : 'Short'} ${p.s} x${p.lev} · wejście ${cryFmt(p.entry)}<br>Teraz: TP ${p.tp ? cryFmt(p.tp) : 'brak'} · SL ${p.sl ? cryFmt(p.sl) : 'brak'}<br><small>Ustawi poziomy z wybranych na ekranie monety: TP ${pctTxt(cryTP)}, SL ${pctTxt(crySL)} zwrotu ze stawki</small>`, [
+    { t: '✅ Ustaw z wybranych', c: 'y', fn: () => { p.tp = roiPx(p.entry, cryTP, p.lev, p.side); p.sl = roiPx(p.entry, crySL, p.lev, p.side); toast('🎯 TP/SL ustawione'); cryRender(); } },
+    { t: '🗑️ Usuń TP/SL', fn: () => { p.tp = 0; p.sl = 0; cryRender(); } }, { t: 'Anuluj', fn: () => { } }]);
+}
 
 // =================== DŹWIĘKI ŚWIATA, KLAKSON ===================
 let AMB = null;
@@ -5336,10 +5400,10 @@ S.casino ??= { won: 0, lost: 0, best: 0 };
 const fmtSign = n => (n >= 0 ? '+' : '−') + fmtMoney(Math.abs(n));
 function casStat(net) { if (net > 0) S.casino.won += net; else S.casino.lost -= net; S.casino.best = Math.max(S.casino.best, net); save(); }
 function shopCasino(tab = 'slots') {
-  const tabs = `<div class="tabs">${[['slots', '🎰 Sloty'], ['rul', '🎡 Ruletka'], ['bj', '🃏 Blackjack'], ['chick', '🐔 Chicken Road'], ['plinko', '🔴 Plinko'], ['avia', '✈️ Aviamaster'], ['makao', '🃏 Makao']].map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-ct="${k}">${n}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['slots', '🎰 Sloty'], ['rul', '🎡 Ruletka'], ['bj', '🃏 Blackjack'], ['chick', '🐔 Chicken Road'], ['plinko', '🔴 Plinko'], ['avia', '✈️ Aviamaster'], ['graf', '🎨 Graffiti Rush'], ['labu', '🏃 Labu Run'], ['makao', '🃏 Makao']].map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-ct="${k}">${n}</button>`).join('')}</div>`;
   sh(`<h2>Kasyno Royal</h2><p class="muted">Żetony: <b id="casM">${fmtChips(S.chips)}</b> · wygrane ${fmtMoney(S.casino.won)} · przegrane ${fmtMoney(S.casino.lost)}. Graj odpowiedzialnie – kasyno zawsze ma przewagę.</p>${tabs}<div id="casBox"></div>`);
   setTimeout(() => typeof casBuffUI === 'function' && casBuffUI(), 0); $('shBody').querySelectorAll('[data-ct]').forEach(b => b.onclick = () => shopCasino(b.dataset.ct));
-  ({ slots: casSlots, rul: casRoulette, bj: casBJ, chick: casChicken, plinko: casPlinko, avia: casAvia, makao: casMakao })[tab]();
+  ({ slots: casSlots, rul: casRoulette, bj: casBJ, chick: casChicken, plinko: casPlinko, avia: casAvia, graf: casGraffiti, labu: casLabu, makao: casMakao })[tab]();
 }
 const casM = () => { if ($('casM')) { $('casM').textContent = fmtChips(S.chips); if (typeof casBuffUI === 'function') casBuffUI(); } };
 const betRow = (bets, cur, attr) => `<div class="row" style="margin:8px 0">${bets.map(b => `<button class="btn ${b === cur ? 'y' : ''}" data-${attr}="${b}" style="min-height:38px;padding:6px 10px">${b >= 1000 ? b / 1000 + 'k' : b}</button>`).join('')}</div>`;
@@ -6516,11 +6580,17 @@ function updTheft(dt) {
   if (THEFT.report) { const R = THEFT.report; R.t -= dt; if (R.t <= 0) { THEFT.report = null; const far = Math.hypot(px() - R.x, pz() - R.z); if (far < 140 && !chase) { startChase({ stars: 1 }); toast('🚓 Ktoś cię zgłosił: ' + R.why); } else if (!chase) toast('😮‍💨 Zniknąłeś, zanim ktoś podał rysopis'); } }
 }
 // dziupla: sprzedaż kradzionego auta
-function chopValue(c) { const p = c.theft?.def?.price || 20000; return Math.round(p * 0.09 * (1 - (c.dmg || 0) / 120) / 10) * 10; }
+// balans v13.6: niższy procent, malejący dla drogich aut, kara za uszkodzenia i nasycenie Szczura w ciągu dnia
+function chopSat() { const T = S.theft; if (T.dday !== S.day) { T.dday = S.day; T.dsold = 0; } return Math.max(0.35, 1 - T.dsold * 0.2); }
+function chopValue(c) {
+  const p = c.theft?.def?.price || 20000, base = p <= 60000 ? p * 0.045 : 2700 + (p - 60000) * 0.018;
+  const v = Math.min(18000, base) * Math.max(0.15, 1 - (c.dmg || 0) / 90) * chopSat() * (c.theft?.hot ? 0.8 : 1);
+  return Math.max(150, Math.round(v / 10) * 10);
+}
 function chopPrompts(L) {
   if (mode !== 'car' || !car?.stolen || !car.theft) return; const dz = POIS.find(p => p.id === 'dziupla'); if (!dz || Math.hypot(car.x - dz.x, car.z - dz.z) > 14) return;
   if (chase) return L.push({ t: '🚓 Zgub policję, Szczur nie przyjmie gorącego auta', fn: () => { } });
-  const v = chopValue(car); L.push({ t: `💰 Sprzedaj auto w Dziupli (${fmtMoney(v)})`, fn: () => { addMoney(v, 'Dziupla'); addXP(80 + Math.round(v / 200), 'kradzione auto'); S.theft.sold++; showAlert('🔧 SZCZUR Z DZIUPLI', `„Dobra fura. Masz ${fmtMoney(v)}, nikomu ani słowa.”`, 3500); dropStolen(true); save(); } });
+  const v = chopValue(car); L.push({ t: `💰 Sprzedaj auto w Dziupli (${fmtMoney(v)})`, fn: () => { addMoney(v, 'Dziupla'); addXP(60 + Math.round(v / 250), 'kradzione auto'); S.theft.sold++; chopSat(); S.theft.dsold++; showAlert('🔧 SZCZUR Z DZIUPLI', `„${S.theft.dsold >= 3 ? 'Mam już pełen plac. Następne biorę taniej.' : 'Dobra fura.'} Masz ${fmtMoney(v)}, nikomu ani słowa.”`, 3500); dropStolen(true); save(); } });
 }
 
 // =================== ZAKŁAD KARNY: budynek na mapie, cela, odsiadka, praca, kantyna, adwokat, ucieczka tunelem ===================
@@ -7347,37 +7417,91 @@ function plDraw(c, C, dt) {
 const AV = { bet: 50, spd: 'norm', st: null, raf: 0 };
 const AV_SPD = { slow: ['🐢 Wolno', 0.8, 0.6], norm: ['✈️ Normalnie', 1, 1], fast: ['⚡ Szybko', 1.3, 1.5], turbo: ['🔥 Turbo', 1.7, 2.3] };
 function casAvia() {
-  const C = casCanvas('avC', 300), A = AV, G = A.st, busy = G && !G.end;
-  $('casBox').innerHTML = C.html + `<div class="ledmsg" id="avMsg" style="margin:6px 0">${G?.end ? (G.win ? `✅ Wylądował! ×${G.m.toFixed(2)} = ${fmtChips(G.win)}` : '🌊 Samolot wpadł do wody…') : 'Samolot zbiera mnożniki, rakiety dzielą wygraną na pół. Musi wylądować na lotniskowcu!'}</div>
+  const C = casCanvas('avC', 320), A = AV, G = A.st, busy = G && !G.end;
+  $('casBox').innerHTML = C.html + `<div class="ledmsg" id="avMsg" style="margin:6px 0">${G?.end ? (G.win ? `✅ Wylądował! ×${G.m.toFixed(2)} = ${fmtChips(G.win)}` : '🌊 Samolot wpadł do wody…') : 'Samolot zbiera mnożniki (+ i ×), rakiety dzielą na pół. Musi wylądować na lotniskowcu! PC: spacja = start'}</div>
   <div class="row" style="gap:5px;margin:4px 0">${Object.entries(AV_SPD).map(([k, [n]]) => `<button class="btn ${A.spd === k ? 'y' : ''}" data-avs="${k}" style="flex:1;min-height:34px" ${busy ? 'disabled' : ''}>${n}</button>`).join('')}</div>
   ${busy ? '' : betRow([10, 50, 100, 500, 1000, 5000], A.bet, 'avb')}<button class="btn y casbtn" id="avGo" style="width:100%" ${busy ? 'disabled' : ''}>🛫 START · ${fmtChips(A.bet)}</button>`;
   const B = $('casBox'); B.querySelectorAll('[data-avs]').forEach(b => b.onclick = () => { A.spd = b.dataset.avs; casAvia(); }); B.querySelectorAll('[data-avb]').forEach(b => b.onclick = () => { A.bet = +b.dataset.avb; casAvia(); });
   $('avGo').onclick = () => { if (S.chips < A.bet) return toast('Za mało żetonów'); S.chips -= A.bet; casM(); avStart(); casAvia(); };
   cancelAnimationFrame(A.raf); let last = performance.now(); const fr = now => { const c = $('avC'); if (!c) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; avDraw(c, C, dt); A.raf = requestAnimationFrame(fr); }; A.raf = requestAnimationFrame(fr);
 }
+// prędkości: [nazwa, tempo, szansa rakiety, szansa mnożnika, dodatki, mnożniki]
+const AV_GEN = { slow: [0.14, 0.05, [0.2, 0.3, 0.5, 0.5, 1], [1.5, 2]], norm: [0.16, 0.07, [0.3, 0.5, 0.5, 1, 1, 2], [1.5, 2, 2]], fast: [0.2, 0.1, [0.5, 1, 1, 2, 3], [2, 2, 3]], turbo: [0.24, 0.13, [1, 1, 2, 3, 5, 10], [2, 3, 4, 5]] };
 function avStart() {
-  const [, sp, big] = AV_SPD[AV.spd], items = [], n = 9 + Math.floor(fcR(4)); let m = 1;
-  for (let i = 0; i < n; i++) { const r = Math.random(); let it; if (r < 0.22) it = ['🚀', 0]; else if (r < 0.32 * big / 1.2 + 0.22) it = ['x', pick([2, 2, 2, 3, 3, 4, 5].slice(0, big > 1.4 ? 7 : big > 0.9 ? 5 : 3))]; else it = ['+', pick([1, 1, 2, 2, 5, 10].slice(0, big > 1.4 ? 6 : big > 0.9 ? 5 : 4))]; items.push({ k: it[0], v: it[1], x: 0.12 + (i + 0.5) / n * 0.74, y: rand(0.2, 0.62), got: 0 }); }
-  const land = Math.random() < Math.min(0.85, 0.97 / Math.max(1, avFinal(items))); AV.st = { t: 0, dur: 7 / sp, items, m: 1, land, end: 0, path: [] };
+  const [pr, pxm, adds, muls] = AV_GEN[AV.spd], sp = AV_SPD[AV.spd][1], n = 5 + Math.floor(Math.random() * 4), items = [];
+  for (let i = 0; i < n; i++) { const r = Math.random(), it = r < pr ? ['🚀', 0] : r < pr + pxm ? ['x', pick(muls)] : ['+', pick(adds)]; items.push({ k: it[0], v: it[1], x: 0.16 + (i + 0.5) / n * 0.68, y: rand(0.16, 0.5), got: 0, pop: 0 }); }
+  const f = Math.min(1000, avFinal(items)), land = Math.random() < Math.min(0.95, 1.0 / Math.max(0.0001, f));
+  AV.st = { t: 0, dur: 8.5 / sp, items, m: 1, land, end: 0, trail: [], pops: [], splash: 0 };
 }
-function avFinal(items) { let m = 1; for (const it of items) m = it.k === '🚀' ? m / 2 : it.k === 'x' ? m * it.v : m + it.v; return m; }
+function avFinal(items) { let m = 1; for (const it of items) m = it.k === '🚀' ? m / 2 : it.k === 'x' ? m * it.v : m + it.v; return Math.round(m * 100) / 100; }
+let AV_BG = null;
+function avBG(W, H) {
+  if (AV_BG && AV_BG.W === W && AV_BG.H === H) return AV_BG; const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const sky = mk(W, H), g = sky.getContext('2d'), sea = H * 0.7;
+  const gr = g.createLinearGradient(0, 0, 0, sea); gr.addColorStop(0, '#1d3557'); gr.addColorStop(0.45, '#e76f51'); gr.addColorStop(0.8, '#f4a261'); gr.addColorStop(1, '#ffe8c2'); g.fillStyle = gr; g.fillRect(0, 0, W, sea);
+  const sun = g.createRadialGradient(W * 0.72, sea - 8, 4, W * 0.72, sea - 8, 90); sun.addColorStop(0, '#fffbe0'); sun.addColorStop(0.25, '#ffd16688'); sun.addColorStop(1, '#ffd16600'); g.fillStyle = sun; g.fillRect(0, 0, W, sea);
+  g.fillStyle = '#fff8dc'; g.beginPath(); g.arc(W * 0.72, sea - 6, 22, Math.PI, 0); g.fill();
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.6})`; g.fillRect(Math.random() * W, Math.random() * sea * 0.35, 1.5, 1.5); }
+  g.fillStyle = '#3d405b'; g.beginPath(); g.moveTo(0, sea); for (let x = 0; x <= W; x += 20) g.lineTo(x, sea - 10 - Math.abs(Math.sin(x * 0.013)) * 22 * (x < W * 0.35 ? 1 : 0.3)); g.lineTo(W, sea); g.fill();
+  const sg = g.createLinearGradient(0, sea, 0, H); sg.addColorStop(0, '#3a6ea5'); sg.addColorStop(0.3, '#1d4e89'); sg.addColorStop(1, '#0b1d3a'); g.fillStyle = sg; g.fillRect(0, sea, W, H - sea);
+  g.fillStyle = '#ffd16655'; for (let i = 0; i < 14; i++) { const w = 60 - i * 3.5; g.fillRect(W * 0.72 - w / 2 + Math.sin(i * 3) * 6, sea + 4 + i * 5, w, 2); }
+  const cl = mk(W * 2, 90), c2 = cl.getContext('2d');
+  for (let i = 0; i < 9; i++) { const x = i * W * 2 / 9 + Math.random() * 40, y = 25 + Math.random() * 40, s = 18 + Math.random() * 16; c2.fillStyle = 'rgba(255,230,210,.55)'; for (let k = 0; k < 5; k++) { c2.beginPath(); c2.arc(x + k * s * 0.7, y - Math.sin(k / 4 * Math.PI) * s * 0.6, s * (0.6 + Math.sin(k / 4 * Math.PI) * 0.4), 0, 7); c2.fill(); } }
+  AV_BG = { W, H, sky, cl }; return AV_BG;
+}
+function avShip(g, x, sea, w, t, lights) {
+  g.save(); g.translate(x, sea);
+  g.fillStyle = '#2b2d42'; g.beginPath(); g.moveTo(-w / 2, -6); g.lineTo(w / 2 + 12, -8); g.lineTo(w / 2 - 8, 12); g.lineTo(-w / 2 + 10, 12); g.closePath(); g.fill();
+  g.fillStyle = '#8d99ae'; g.fillRect(-w / 2, -12, w + 12, 6); g.fillStyle = '#edf2f4'; for (let i = 0; i < 6; i++) g.fillRect(-w / 2 + 8 + i * (w / 6), -9.5, w / 12, 1.5);
+  g.fillStyle = '#ffd166'; g.fillRect(-w / 2, -12, w + 12, 1.2);
+  g.fillStyle = '#5c677d'; g.fillRect(w * 0.18, -34, 18, 22); g.fillRect(w * 0.22, -44, 6, 10); g.fillStyle = '#9fd3ff'; g.fillRect(w * 0.2, -30, 14, 4);
+  if (lights) { g.fillStyle = Math.sin(t * 6) > 0 ? '#ff1744' : '#4a0010'; g.beginPath(); g.arc(w * 0.25, -46, 2.5, 0, 7); g.fill(); g.fillStyle = '#00e676'; for (let i = 0; i < 5; i++) { if ((Math.floor(t * 8) + i) % 5 === 0) { g.beginPath(); g.arc(-w / 2 + 6 + i * w / 5, -13, 2, 0, 7); g.fill(); } } }
+  g.fillStyle = '#ffffff33'; g.fillRect(-w / 2 - 4, 10, w + 20, 2); g.restore();
+}
+function avPlane(g, x, y, ang, t) {
+  g.save(); g.translate(x, y); g.rotate(ang);
+  const body = g.createLinearGradient(0, -8, 0, 8); body.addColorStop(0, '#ff6b6b'); body.addColorStop(0.5, '#e63946'); body.addColorStop(1, '#9d0208'); g.fillStyle = body;
+  g.beginPath(); g.moveTo(26, 0); g.quadraticCurveTo(22, -8, 6, -7); g.lineTo(-20, -4); g.lineTo(-26, -1); g.lineTo(-26, 2); g.lineTo(-18, 5); g.quadraticCurveTo(10, 8, 22, 4); g.closePath(); g.fill();
+  g.fillStyle = '#f1faee'; g.beginPath(); g.moveTo(4, 1); g.lineTo(-8, 1); g.lineTo(-14, 16); g.lineTo(-6, 16); g.closePath(); g.fill(); g.globalAlpha = 0.7; g.beginPath(); g.moveTo(4, -2); g.lineTo(-8, -2); g.lineTo(-12, -13); g.lineTo(-5, -13); g.closePath(); g.fill(); g.globalAlpha = 1;
+  g.fillStyle = '#f1faee'; g.beginPath(); g.moveTo(-18, -3); g.lineTo(-26, -15); g.lineTo(-22, -15); g.lineTo(-12, -3); g.fill();
+  g.fillStyle = '#a8dadc'; g.beginPath(); g.ellipse(12, -4, 6, 3, -0.2, 0, 7); g.fill(); g.fillStyle = '#fff8'; g.fillRect(10, -6, 4, 1.2);
+  g.fillStyle = '#333'; g.beginPath(); g.arc(26, 0, 2.5, 0, 7); g.fill(); g.fillStyle = '#ffffffaa'; const pr = Math.abs(Math.sin(t * 60)) * 11; g.fillRect(26.5, -pr, 1.6, pr * 2);
+  g.restore();
+}
 function avDraw(c, C, dt) {
   const { W, H, dpr } = C, g = c.getContext('2d'), G = AV.st, t = performance.now() / 1000; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#5aa9e6'); sky.addColorStop(0.7, '#bde0fe'); sky.addColorStop(0.71, '#0077b6'); sky.addColorStop(1, '#023e8a'); g.fillStyle = sky; g.fillRect(0, 0, W, H); const sea = H * 0.71;
-  g.fillStyle = '#ffffff88'; for (let i = 0; i < 5; i++) { const x = ((i * 140 - t * 20) % (W + 120) + W + 120) % (W + 120) - 60; g.beginPath(); g.ellipse(x, 30 + i * 13, 34, 10, 0, 0, 7); g.fill(); }
-  g.strokeStyle = '#ffffff55'; g.lineWidth = 2; for (let i = 0; i < 12; i++) { const x = ((i * 50 - t * 40) % W + W) % W; g.beginPath(); g.moveTo(x, sea + 10 + (i % 3) * 18); g.lineTo(x + 18, sea + 10 + (i % 3) * 18); g.stroke(); }
-  const ship = (x, w) => { g.fillStyle = '#4a4e57'; g.beginPath(); g.moveTo(x - w / 2, sea - 10); g.lineTo(x + w / 2, sea - 10); g.lineTo(x + w / 2 - 12, sea + 8); g.lineTo(x - w / 2 + 12, sea + 8); g.fill(); g.fillStyle = '#6c717c'; g.fillRect(x + w * 0.15, sea - 28, 16, 18); g.fillStyle = '#fff'; g.fillRect(x - w / 2 + 6, sea - 11, w - 12, 2); };
-  ship(40, 80); const endX = W - 55; if (!G || G.land || G.t < G.dur * 0.85) ship(endX, 90 + (G && !G.end ? 0 : 0)); else ship(endX + 40 + (G.t - G.dur * 0.85) * 80, 90);
-  let px2 = 60, py2 = sea - 18, ang = 0;
-  if (G) { G.t = Math.min(G.t + (G.end ? 0 : dt), G.dur + 1.2); const p = clamp(G.t / G.dur, 0, 1);
-    const pts = [[0.08, 0.66]].concat(G.items.map(it => [it.x, it.y])).concat([[0.92, G.land ? 0.66 : 0.95]]), seg = p * (pts.length - 1), i0 = Math.min(pts.length - 2, Math.floor(seg)), f = seg - i0, ease = f * f * (3 - 2 * f);
-    px2 = lerp(pts[i0][0], pts[i0 + 1][0], f) * W; py2 = lerp(pts[i0][1], pts[i0 + 1][1], ease) * H * (p < 0.08 ? 1 : 1); ang = Math.atan2((pts[i0 + 1][1] - pts[i0][1]) * H, (pts[i0 + 1][0] - pts[i0][0]) * W) * 0.6;
-    for (const it of G.items) { if (!it.got && px2 >= it.x * W - 4) { it.got = 1; G.m = it.k === '🚀' ? G.m / 2 : it.k === 'x' ? G.m * it.v : G.m + it.v; sfxTone(it.k === '🚀' ? 160 : 880, 0.12, it.k === '🚀' ? 'sawtooth' : 'triangle', 0.07); if (it.k === '🚀') shake = 0.15; } }
-    if (p >= 1 && !G.end) { G.end = 1; if (G.land) { let win = Math.round(AV.bet * G.m); if (win > AV.bet) win += casPerk(win - AV.bet, AV.bet); G.win = win; S.chips += win; casStat(win - AV.bet); casM(); sfxCash(); if (G.m >= 10) showAlert('🛬 AVIAMASTER ×' + G.m.toFixed(1), '+' + fmtChips(win), 3000); } else { casStat(-AV.bet); sfxNoise(0.6, 600, 0.3); } setTimeout(() => $('avC') && casAvia(), 900); } }
-  if (G) for (const it of G.items) { if (it.got) continue; const x = it.x * W, y = it.y * H + Math.sin(t * 3 + it.x * 9) * 4; g.fillStyle = it.k === '🚀' ? '#e63946' : it.k === 'x' ? '#ffbe0b' : '#2ecc71'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '900 12px Barlow,sans-serif'; g.textAlign = 'center'; g.fillText(it.k === '🚀' ? '÷2' : it.k === 'x' ? '×' + it.v : '+' + it.v, x, y + 4); }
-  g.save(); g.translate(px2, py2); g.rotate(ang); g.fillStyle = '#e63946'; g.beginPath(); g.moveTo(22, 0); g.lineTo(-16, -6); g.lineTo(-20, 0); g.lineTo(-16, 6); g.fill(); g.fillStyle = '#fff'; g.fillRect(-6, -14, 6, 28); g.fillRect(-20, -7, 4, 14); g.fillStyle = '#9fd3ff'; g.fillRect(8, -3, 7, 3); g.restore();
-  if (G && G.end && !G.land) { g.fillStyle = '#ffffffaa'; for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(W * 0.92 + Math.cos(i) * 18, sea + Math.sin(i * 2) * 6 - 6, 4, 0, 7); g.fill(); } }
-  g.fillStyle = '#000a'; crRR(g, W / 2 - 60, 8, 120, 36, 12); g.fillStyle = '#ffd60a'; g.font = '900 22px Barlow,sans-serif'; g.textAlign = 'center'; g.fillText('×' + (G ? G.m : 1).toFixed(2), W / 2, 34);
+  const BG = avBG(W, H), sea = H * 0.7, WW = W * 2.6; g.drawImage(BG.sky, 0, 0, W, H);
+  let p = 0, wx = WW * 0.05, wy = sea - 20, ang = 0;
+  if (G) { G.t = Math.min(G.t + dt, G.dur + 2.4); p = clamp(G.t / G.dur, 0, 1);
+    const pts = [[0.04, (sea - 20) / H], [0.1, 0.42]].concat(G.items.map(it => [it.x, it.y])).concat([[0.9, 0.4], [0.955, G.land ? (sea - 20) / H : 0.98]]);
+    const seg = p * (pts.length - 1), i0 = Math.min(pts.length - 2, Math.floor(seg)), f = seg - i0, ease = f * f * (3 - 2 * f);
+    wx = lerp(pts[i0][0], pts[i0 + 1][0], f) * WW; wy = lerp(pts[i0][1], pts[i0 + 1][1], ease) * H; ang = Math.atan2((pts[i0 + 1][1] - pts[i0][1]) * H, (pts[i0 + 1][0] - pts[i0][0]) * WW) * 0.8;
+    if (G.end && G.land) { const k = Math.min(1, (G.t - G.dur) / 0.8); wx += k * 26; wy = sea - 20; ang = 0; }
+    if (G.end && !G.land) { const k = (G.t - G.dur); wx += k * 30; wy = Math.min(H + 30, sea - 6 + k * 40); ang = 0.6; }
+    for (const it of G.items) { if (!it.got && wx >= it.x * WW - 6) { it.got = 1; G.m = it.k === '🚀' ? G.m / 2 : it.k === 'x' ? G.m * it.v : G.m + it.v; G.m = Math.round(G.m * 100) / 100; G.pops.push({ x: it.x * WW, y: it.y * H, k: it.k, v: it.v, t: 0 }); sfxTone(it.k === '🚀' ? 160 : it.k === 'x' ? 1100 : 880, 0.12, it.k === '🚀' ? 'sawtooth' : 'triangle', 0.07); if (it.k === '🚀') { shake = 0.15; G.boom = t; } } }
+    if (!G.end && p < 1) { G.trail.push([wx - 24 * Math.cos(ang), wy - 24 * Math.sin(ang), t]); if (G.trail.length > 70) G.trail.shift(); }
+    if (p >= 1 && !G.end) { G.end = 1; if (G.land) { let win = Math.round(AV.bet * G.m); if (win > AV.bet) win += casPerk(win - AV.bet, AV.bet); G.win = win; S.chips += win; casStat(win - AV.bet); casM(); sfxCash(); if (G.m >= 10) showAlert('🛬 AVIAMASTER ×' + G.m.toFixed(1), '+' + fmtChips(win), 3000); } else { casStat(-AV.bet); G.splash = t; sfxNoise(0.6, 600, 0.3); } setTimeout(() => $('avC') && casAvia(), 1500); } }
+  const cam = clamp(wx - W * 0.38, 0, WW - W);
+  const cx = (-(cam * 0.25 + t * 6) % (W * 2) + W * 2) % (W * 2); g.drawImage(BG.cl, cx - W * 2, 6, W * 2, 90); g.drawImage(BG.cl, cx, 6, W * 2, 90);
+  g.strokeStyle = '#ffffff30'; g.lineWidth = 1.5; for (let i = 0; i < 26; i++) { const x = ((i * 67 - cam * 1.0 - t * 18) % (W + 60) + W + 60) % (W + 60) - 30, y = sea + 8 + (i * 13) % (H - sea - 10); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 8, y - 3, x + 16, y); g.stroke(); }
+  avShip(g, WW * 0.05 - cam, sea, 96, t, !G); avShip(g, WW * 0.965 - cam + (G && !G.land && G.t > G.dur * 0.8 ? (G.t - G.dur * 0.8) * 60 : 0), sea, 104, t, true);
+  if (G) { // smuga dymu
+    for (let i = 0; i < G.trail.length; i++) { const [x, y, tt] = G.trail[i], a = Math.max(0, 1 - (t - tt) / 1.6); if (!a) continue; g.fillStyle = `rgba(255,255,255,${a * 0.35})`; g.beginPath(); g.arc(x - cam, y, 3 + (1 - a) * 8, 0, 7); g.fill(); }
+    for (const it of G.items) { if (it.got) continue; const x = it.x * WW - cam, y = it.y * H + Math.sin(t * 3 + it.x * 9) * 5; if (x < -30 || x > W + 30) continue;
+      if (it.k === '🚀') { g.save(); g.translate(x, y); g.rotate(Math.PI + Math.sin(t * 4 + it.x) * 0.15); g.fillStyle = '#adb5bd'; crRR(g, -14, -4, 26, 8, 4); g.fill(); g.fillStyle = '#e63946'; g.beginPath(); g.moveTo(12, -4); g.lineTo(19, 0); g.lineTo(12, 4); g.fill(); g.fillStyle = '#ffbe0b'; g.beginPath(); g.moveTo(-14, -3); g.lineTo(-22 - Math.random() * 6, 0); g.lineTo(-14, 3); g.fill(); g.restore();
+        g.fillStyle = '#e63946'; g.font = '900 11px Barlow,sans-serif'; g.textAlign = 'center'; g.fillText('÷2', x, y - 12); continue; }
+      const col = it.k === 'x' ? '#ffbe0b' : '#06d6a0', gl = g.createRadialGradient(x, y, 2, x, y, 22); gl.addColorStop(0, col); gl.addColorStop(0.6, col + 'aa'); gl.addColorStop(1, col + '00'); g.fillStyle = gl; g.beginPath(); g.arc(x, y, 22, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill(); g.strokeStyle = col; g.lineWidth = 3; g.stroke(); g.fillStyle = '#1d3557'; g.font = '900 12px Barlow,sans-serif'; g.textAlign = 'center'; g.fillText((it.k === 'x' ? '×' : '+') + it.v, x, y + 4); }
+    for (const pp of G.pops) { pp.t += dt; if (pp.t > 1.2) continue; const a = 1 - pp.t / 1.2; g.globalAlpha = a; g.fillStyle = pp.k === '🚀' ? '#ff4d6d' : pp.k === 'x' ? '#ffd166' : '#80ffdb'; g.font = `900 ${18 + pp.t * 10}px Barlow,sans-serif`; g.textAlign = 'center'; g.fillText(pp.k === '🚀' ? '÷2' : (pp.k === 'x' ? '×' : '+') + pp.v, pp.x - cam, pp.y - 18 - pp.t * 30); g.globalAlpha = 1; }
+    if (G.boom && t - G.boom < 0.4) { const k = (t - G.boom) / 0.4; g.fillStyle = `rgba(255,140,0,${1 - k})`; g.beginPath(); g.arc(wx - cam, wy, 10 + k * 30, 0, 7); g.fill(); }
+    if (G.splash) { const k = Math.min(1, (t - G.splash) / 1.2); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI; g.fillStyle = `rgba(220,240,255,${1 - k})`; g.beginPath(); g.arc(wx - cam + Math.cos(a) * 40 * k, sea - Math.sin(a) * 50 * k + k * k * 30, 3, 0, 7); g.fill(); } }
+  }
+  if (!(G && G.end && !G.land && wy > sea + 6)) avPlane(g, wx - cam, wy, ang, t);
+  // HUD
+  const m = G ? G.m : 1; g.fillStyle = '#0009'; crRR(g, W / 2 - 66, 8, 132, 40, 14); g.fill(); g.strokeStyle = m >= 5 ? '#ffd166' : '#ffffff40'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = m >= 1 ? '#ffd166' : '#ff6b6b'; g.font = '900 24px Barlow,sans-serif'; g.textAlign = 'center'; g.fillText('×' + m.toFixed(2), W / 2, 36);
+  g.fillStyle = '#fff'; g.font = '700 11px Barlow,sans-serif'; g.fillText(G ? 'wygrana ' + fmtChips(Math.round(AV.bet * m)) : 'stawka ' + fmtChips(AV.bet), W / 2, 62);
+  if (G && G.end) { g.fillStyle = G.land ? '#06d6a0dd' : '#e63946dd'; crRR(g, W / 2 - 100, H / 2 - 26, 200, 46, 14); g.fill(); g.fillStyle = '#fff'; g.font = '900 20px Barlow,sans-serif'; g.fillText(G.land ? '🛬 WYLĄDOWAŁ!' : '🌊 DO WODY!', W / 2, H / 2 + 4); }
 }
 // ---------- MAKAO ----------
 const MK_S = ['♠', '♥', '♦', '♣'], MK_R = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
@@ -7464,6 +7588,235 @@ function mkUI() {
 .mkc0{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0}.mkdeck{text-align:center}.mkdeck i{display:block;width:46px;height:66px;border-radius:7px;background:repeating-linear-gradient(45deg,#b5121b 0 6px,#8a0e15 6px 12px);border:3px solid #fff;box-shadow:0 3px 8px #0008}.mkbk{display:flex;justify-content:center;align-items:center;gap:0}.mkbk i{display:inline-block;width:10px;height:15px;border-radius:2px;background:#b5121b;border:1px solid #fff;margin-left:-3px}.mkbk em{font-style:normal;margin-left:5px}.mkdeck small{display:block;font:700 11px Barlow;color:#fff}.mkst{font:800 12.5px Barlow;max-width:130px;color:#ffd60a}
 .mkc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:66px;border-radius:7px;background:#fff;color:#111;font:900 18px Barlow;box-shadow:0 3px 8px #0007;line-height:1}.mkc b{font-size:20px}.mkc.r{color:#d00}.mktop .mkc{width:62px;height:88px;font-size:24px}.mktop .mkc b{font-size:28px}
 .mklog{font:600 12px Barlow;opacity:.85;min-height:46px}.mklog div:first-child{font-weight:800;opacity:1}.mkhand{display:flex;gap:4px;overflow-x:auto;padding:8px 2px 4px}.mkcb{border:0;background:none;padding:0;transition:transform .12s;opacity:.55}.mkcb.ok{opacity:1}.mkcb.sel{transform:translateY(-12px)}.mkcb.sel .mkc{box-shadow:0 0 0 3px #ffd60a}`; document.head.appendChild(st); })();
+// =================== KASYNO cz.3: GRAFFITI RUSH (slot 4×4) · LABU RUN (biegacz) ===================
+//GR-ENGINE-START
+// symbole: [znak, kolor, wypłaty za 3/4 na linii (× stawka na sposób), waga]
+const GR_S = [
+  ['10', '#4cc9f0', [0.04, 0.12], 16], ['J', '#80ed99', [0.04, 0.12], 16], ['Q', '#ffd166', [0.05, 0.15], 15], ['K', '#f15bb5', [0.06, 0.18], 14], ['A', '#ff6b35', [0.07, 0.2], 13],
+  ['👟', '#ef476f', [0.15, 0.4], 8], ['🧢', '#118ab2', [0.2, 0.55], 7], ['📻', '#9b5de5', [0.3, 0.8], 6], ['🛹', '#fee440', [0.5, 1.3], 5],
+  ['W', '#ffffff', null, 3], ['S', '#06d6a0', null, 2.6]];
+const GR_W = 9, GR_SC = 10, GR_MAXM = 100, GR_CAP = 5000;
+let GR_K = 1;
+function grRnd(r, fs) {
+  let tot = 0; for (let i = 0; i < GR_S.length; i++) { if (i === GR_W && r === 0) continue; tot += i === GR_W && fs ? 4.5 : GR_S[i][3]; }
+  let x = Math.random() * tot; for (let i = 0; i < GR_S.length; i++) { if (i === GR_W && r === 0) continue; x -= i === GR_W && fs ? 4.5 : GR_S[i][3]; if (x <= 0) return i; } return 0;
+}
+// tags[r][c]: 0 = czysto, 1 = otagowane (×1), potem ×2, ×4 … ×100
+const grTagUp = t => t === 0 ? 1 : t === 1 ? 2 : Math.min(GR_MAXM, t * 2);
+function grEval(G, T) {
+  const wins = [];
+  for (let s = 0; s < GR_W; s++) {
+    let n = 0, ways = 1; const pos = [];
+    for (let r = 0; r < 4; r++) { let k = 0; for (let c = 0; c < 4; c++) if (G[r][c] === s || G[r][c] === GR_W) { k++; pos.push([r, c]); } if (!k) break; n++; ways *= k; }
+    if (n < 3) continue;
+    const use = pos.filter(([r]) => r < n); let m = 0; for (const [r, c] of use) if (T[r][c] >= 2) m += T[r][c]; m = Math.min(GR_MAXM, Math.max(1, m));
+    wins.push({ s, n, ways, pos: use, m, pay: GR_S[s][2][n - 3] * ways * m * GR_K });
+  }
+  return wins;
+}
+function grSpin(tags, fs) {
+  const G = [0, 1, 2, 3].map(r => [0, 1, 2, 3].map(() => grRnd(r, fs))), steps = []; let fall = G.map(col => col.map(() => 4)), total = 0, scat = 0;
+  for (let guard = 0; guard < 40; guard++) {
+    const wins = grEval(G, tags), sc = G.filter(col => col.includes(GR_SC)).length; scat = Math.max(scat, sc);
+    const win = wins.reduce((a, w) => a + w.pay, 0); total += win;
+    steps.push({ G: G.map(c => c.slice()), fall, wins, win, tags: tags.map(c => c.slice()), sc });
+    if (!wins.length) break;
+    const hit = G.map(c => c.map(() => false)); for (const w of wins) for (const [r, c] of w.pos) hit[r][c] = true;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (hit[r][c]) tags[r][c] = grTagUp(tags[r][c]);
+    fall = G.map(() => [0, 0, 0, 0]);
+    for (let r = 0; r < 4; r++) { // grawitacja: wiersz 0 = góra
+      const keep = []; for (let c = 3; c >= 0; c--) if (!hit[r][c]) keep.push([G[r][c], c]);
+      const removed = 4 - keep.length;
+      for (let c = 3, i = 0; c >= 0; c--, i++) { if (i < keep.length) { G[r][c] = keep[i][0]; fall[r][c] = c - keep[i][1]; } else { G[r][c] = grRnd(r, fs); fall[r][c] = removed + 1; } }
+    }
+  }
+  return { steps, total: Math.min(GR_CAP, total), scat };
+}
+//GR-ENGINE-END
+GR_K = 1.24;
+const GRA = { bet: 50, fs: 0, fsWin: 0, fsTags: null, auto: 0, turbo: false, run: null, raf: 0, last: 0, msg: '' };
+const grEmptyTags = () => [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
+function casGraffiti() {
+  const C = casCanvas('grC', 380), A = GRA, busy = !!A.run;
+  $('casBox').innerHTML = `<div class="grhead"><span class="grlogo">GRAFFITI<b>RUSH</b></span><span class="grfs">${A.fs ? `🎨 FREE SPINY: ${A.fs}<br>wygrane ${fmtChips(A.fsWin)}` : 'tagi ×2 → ×100'}</span></div>` + C.html +
+    `<div class="ledmsg" id="grMsg" style="margin:6px 0">${A.msg || '4 bębny × 4 rzędy · 256 sposobów · Ziomek z puszką to WILD · 3 puszki = darmowe spiny z lepkimi tagami'}</div>
+  ${busy || A.fs ? '' : betRow([10, 50, 100, 500, 1000, 5000], A.bet, 'grb')}
+  <div class="row" style="gap:6px"><button class="btn y casbtn" id="grGo" style="flex:3" ${busy ? 'disabled' : ''}>${A.fs ? '🎨 DARMOWY SPIN' : '🎰 SPIN · ' + fmtChips(A.bet)}</button><button class="btn casbtn ${A.auto ? 'y' : ''}" id="grA" style="flex:1">${A.auto ? '⏹ ' + A.auto : 'AUTO'}</button><button class="btn casbtn ${A.turbo ? 'y' : ''}" id="grT" style="flex:1">⚡</button></div>`;
+  const B = $('casBox'); B.querySelectorAll('[data-grb]').forEach(b => b.onclick = () => { A.bet = +b.dataset.grb; casGraffiti(); });
+  $('grGo').onclick = grGo; $('grA').onclick = () => { A.auto = A.auto ? 0 : 10; if (A.auto && !A.run) grGo(); else casGraffiti(); }; $('grT').onclick = () => { A.turbo = !A.turbo; casGraffiti(); };
+  cancelAnimationFrame(A.raf); let last = performance.now(); const fr = now => { const c = $('grC'); if (!c) { A.auto = 0; return; } const dt = Math.min(0.05, (now - last) / 1000); last = now; grDraw(c, C, dt); A.raf = requestAnimationFrame(fr); }; A.raf = requestAnimationFrame(fr);
+}
+function grGo() {
+  const A = GRA; if (A.run) return;
+  if (!A.fs) { if (S.chips < A.bet) { A.auto = 0; return toast('Za mało żetonów – kup je w kasie'); } S.chips -= A.bet; casM(); }
+  const tags = A.fs ? A.fsTags : grEmptyTags(), R = grSpin(tags, A.fs > 0); if (A.fs) A.fs--;
+  A.run = { R, i: 0, ph: 'drop', t: 0, shown: 0, acc: 0 }; A.msg = ''; sfxTone(520, 0.05, 'square', 0.04); casGraffiti();
+}
+function grFinish() {
+  const A = GRA, R = A.run.R, win = Math.round(R.total * A.bet); A.run = null;
+  let msg = '';
+  if (win > 0) { let w = win; if (!A.fs && !A.fsTags && w > A.bet) w += casPerk(w - A.bet, A.bet); S.chips += w; casM(); sfxCash(); if (A.fsTags) A.fsWin += w; else casStat(w - A.bet); msg = `💥 Wygrana ${fmtChips(w)} (×${(w / A.bet).toFixed(2)})`; if (w >= A.bet * 30) showAlert('🎨 GRAFFITI RUSH', `MEGA TAG! +${fmtChips(w)}`, 3200); }
+  else if (!A.fsTags) casStat(-A.bet);
+  // free spiny
+  if (R.scat >= 3) { const add = A.fsTags ? 5 : R.scat === 3 ? 8 : 12; if (!A.fsTags) { A.fsTags = grEmptyTags(); A.fsWin = 0; } A.fs += add; msg = `🎨 ${R.scat} PUSZKI! +${add} darmowych spinów – tagi zostają do końca!`; showAlert('🎨 FREE SPINY', `+${add} spinów z lepkimi tagami`, 2600); sfxTone(880, 0.3, 'triangle', 0.08); }
+  else if (A.fsTags && !A.fs) { msg = `🏁 Koniec darmowych spinów: ${fmtChips(A.fsWin)}`; if (A.fsWin > 0) casStat(A.fsWin); if (A.fsWin >= A.bet * 20) showAlert('🎨 BONUS ZAKOŃCZONY', '+' + fmtChips(A.fsWin), 3000); A.fsTags = null; }
+  A.msg = msg || (A.fs ? `Darmowe spiny: zostało ${A.fs}` : 'Brak wygranej – maluj dalej'); save?.();
+  if (A.fs || A.auto) { if (!A.fs && A.auto) A.auto--; setTimeout(() => { if ($('grC') && !GRA.run && (GRA.fs || GRA.auto)) grGo(); }, A.turbo ? 300 : 700); }
+  casGraffiti();
+}
+let GR_BG = null;
+function grBG(W, H) {
+  if (GR_BG && GR_BG.W === W && GR_BG.H === H) return GR_BG.c; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2b2d42'); bg.addColorStop(1, '#14151f'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 18) for (let x = (y / 18 % 2) * 22 - 22; x < W; x += 44) { g.fillStyle = `hsl(${8 + Math.random() * 10},${25 + Math.random() * 15}%,${18 + Math.random() * 8}%)`; g.fillRect(x + 1, y + 1, 42, 16); }
+  const tags = ['DREAM', '777', 'ZIOMEK', 'RUSH', 'TIK', 'SPRAY', 'BAŁUTY', 'KING'], cols = ['#ff006e', '#3a86ff', '#ffbe0b', '#8338ec', '#06d6a0', '#fb5607'];
+  g.globalAlpha = 0.33; for (let i = 0; i < 14; i++) { g.save(); g.translate(Math.random() * W, Math.random() * H); g.rotate(rand(-0.4, 0.4)); g.font = `900 ${18 + Math.random() * 26}px Impact,Barlow,sans-serif`; g.fillStyle = pick(cols); g.strokeStyle = '#000'; g.lineWidth = 3; const t = pick(tags); g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); }
+  g.globalAlpha = 1; GR_BG = { W, H, c }; return c;
+}
+function grSym(g, s, x, y, sz, t, glow) {
+  const [k, col] = GR_S[s];
+  g.save(); g.translate(x, y);
+  if (glow) { g.shadowColor = col; g.shadowBlur = 18 + Math.sin(t * 12) * 6; }
+  if (s === GR_W) { // Ziomek z puszką – WILD
+    g.fillStyle = '#111'; crRR(g, -sz * 0.42, -sz * 0.42, sz * 0.84, sz * 0.84, 12); g.fill(); g.strokeStyle = '#ffbe0b'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = '#e8b58f'; g.beginPath(); g.arc(0, -sz * 0.06, sz * 0.17, 0, 7); g.fill(); g.fillStyle = '#ff006e'; g.beginPath(); g.arc(0, -sz * 0.12, sz * 0.19, Math.PI, 0); g.fill(); g.fillRect(0, -sz * 0.14, sz * 0.24, sz * 0.05);
+    g.fillStyle = '#3a86ff'; crRR(g, -sz * 0.2, sz * 0.1, sz * 0.4, sz * 0.24, 6); g.fill();
+    g.fillStyle = '#ffbe0b'; g.font = `900 ${sz * 0.2}px Impact,Barlow,sans-serif`; g.textAlign = 'center'; g.fillText('WILD', 0, sz * 0.4);
+  } else if (s === GR_SC) { // puszka sprayu – SCATTER
+    g.rotate(-0.25); const cg = g.createLinearGradient(-sz * 0.16, 0, sz * 0.16, 0); cg.addColorStop(0, '#05a57e'); cg.addColorStop(0.5, '#3ff5c6'); cg.addColorStop(1, '#048a69'); g.fillStyle = cg; crRR(g, -sz * 0.16, -sz * 0.2, sz * 0.32, sz * 0.52, 7); g.fill();
+    g.fillStyle = '#ddd'; g.fillRect(-sz * 0.1, -sz * 0.3, sz * 0.2, sz * 0.1); g.fillStyle = '#222'; g.fillRect(-sz * 0.04, -sz * 0.36, sz * 0.08, sz * 0.07);
+    g.fillStyle = '#ff006e88'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(sz * 0.12 + i * 5, -sz * 0.36 - i * 2 + Math.sin(t * 8 + i) * 2, 2.4 + i * 0.6, 0, 7); g.fill(); }
+    g.rotate(0.25); g.fillStyle = '#fff'; g.font = `900 ${sz * 0.15}px Impact,Barlow,sans-serif`; g.textAlign = 'center'; g.fillText('SCATTER', 0, sz * 0.44);
+  } else if (s < 5) { // litery w stylu graffiti
+    g.font = `900 ${k.length > 1 ? sz * 0.48 : sz * 0.6}px Impact,Barlow,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.strokeStyle = '#000'; g.lineWidth = 9; g.strokeText(k, 0, 2); g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeText(k, 0, 0); g.fillStyle = col; g.fillText(k, 0, 0);
+    g.fillStyle = col; for (let i = -1; i <= 1; i++) { g.fillRect(i * sz * 0.12 - 2, sz * 0.18, 4, sz * (0.06 + ((i + 2) * 7 % 5) * 0.025)); }
+  } else { // przedmioty uliczne
+    g.fillStyle = col + '33'; g.beginPath(); g.arc(0, 0, sz * 0.38, 0, 7); g.fill(); g.strokeStyle = col; g.lineWidth = 3; g.stroke();
+    g.font = `${sz * 0.5}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k, 0, 2);
+  }
+  g.restore();
+}
+function grDraw(c, C, dt) {
+  const { W, H, dpr } = C, g = c.getContext('2d'), A = GRA, t = performance.now() / 1000; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.drawImage(grBG(W, H), 0, 0, W, H);
+  const sz = Math.min((W - 30) / 4, (H - 30) / 4), ox = (W - sz * 4) / 2, oy = (H - sz * 4) / 2 + 2, run = A.run, sp = A.turbo ? 2.2 : 1;
+  let st = run ? run.R.steps[run.i] : null; const G = st ? st.G : (A.lastG || [0, 1, 2, 3].map(r => [0, 1, 2, 3].map(() => grRnd(r, 0))));
+  if (!A.lastG) A.lastG = G; const tags = st ? st.tags : (A.fsTags || A.lastTags || grEmptyTags());
+  g.fillStyle = '#0009'; crRR(g, ox - 8, oy - 8, sz * 4 + 16, sz * 4 + 16, 16); g.fill();
+  if (run) { // oś czasu animacji
+    run.t += dt * sp;
+    if (run.ph === 'drop' && run.t > 0.42) { run.ph = st.wins.length ? 'show' : 'end'; run.t = 0; if (st.wins.length) { sfxTone(660 + run.i * 90, 0.12, 'triangle', 0.07); run.acc += st.win; } }
+    else if (run.ph === 'show' && run.t > 0.85) { sfxNoise(0.18, 2500, 0.05); run.i++; run.ph = 'drop'; run.t = 0; st = run.R.steps[run.i]; A.lastG = st.G; A.lastTags = st.tags; }
+    else if (run.ph === 'end' && run.t > 0.2) { A.lastG = st.G; A.lastTags = A.fsTags ? A.fsTags : st.tags.map(c => c.map(() => 0)); grFinish(); return; }
+  }
+  const ph = run?.ph, pt = run?.t || 0, winSet = new Set(); if (st && ph === 'show') for (const w of st.wins) for (const [r, cc] of w.pos) winSet.add(r * 4 + cc);
+  for (let r = 0; r < 4; r++) for (let cc = 0; cc < 4; cc++) {
+    const x = ox + r * sz + sz / 2, y0 = oy + cc * sz + sz / 2; let y = y0;
+    // tło pola i tag (plama farby z mnożnikiem)
+    g.fillStyle = '#ffffff0c'; crRR(g, x - sz / 2 + 3, y0 - sz / 2 + 3, sz - 6, sz - 6, 10); g.fill();
+    const tg = tags[r][cc];
+    if (tg) { const hue = tg >= 64 ? 45 : tg >= 16 ? 330 : tg >= 4 ? 280 : 200; g.save(); g.translate(x, y0); g.fillStyle = `hsla(${hue},95%,55%,${tg === 1 ? 0.35 : 0.6})`; g.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, rr = sz * (0.36 + ((i * 7 + r * 3 + cc) % 5) * 0.035); g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill();
+      for (let i = 0; i < 3; i++) g.fillRect(-sz * 0.2 + i * sz * 0.18, sz * 0.3, 4, sz * 0.1 + i * 3); g.restore();
+      if (tg >= 2) { g.fillStyle = '#000c'; crRR(g, x + sz / 2 - 38, y0 - sz / 2 + 5, 33, 17, 8); g.fill(); g.fillStyle = `hsl(${hue},100%,65%)`; g.font = '900 12px Barlow,sans-serif'; g.textAlign = 'center'; g.fillText('×' + tg, x + sz / 2 - 21.5, y0 - sz / 2 + 18); } }
+    if (st && ph === 'drop') { const f = st.fall[r][cc], k = Math.min(1, pt / (0.32 + cc * 0.02)), e = 1 - Math.pow(1 - k, 3); y = y0 - f * sz * (1 - e); if (y < oy - sz) continue; }
+    const s = G[r][cc], isWin = winSet.has(r * 4 + cc);
+    if (isWin && pt > 0.55) { const k = (pt - 0.55) / 0.3; g.globalAlpha = Math.max(0, 1 - k); grSym(g, s, x, y, sz * (1 + k * 0.4), t, true); g.globalAlpha = 1; }
+    else grSym(g, s, x, y, sz * (isWin ? 1 + Math.sin(pt * 20) * 0.05 : 1), t, isWin);
+  }
+  // klatka bębnów
+  g.strokeStyle = '#ffbe0b55'; g.lineWidth = 2; crRR(g, ox - 8, oy - 8, sz * 4 + 16, sz * 4 + 16, 16); g.stroke();
+  if (st && ph === 'show' && st.win > 0) { const w = Math.round(st.win * A.bet), sc = 1 + Math.min(0.3, pt); g.save(); g.translate(W / 2, H / 2); g.scale(sc, sc); g.font = '900 34px Impact,Barlow,sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#000'; const txt = '+' + fmtChips(w); g.strokeText(txt, 0, 10); g.fillStyle = '#ffbe0b'; g.fillText(txt, 0, 10); const mm = Math.max(...st.wins.map(x => x.m)); if (mm > 1) { g.font = '900 20px Impact,Barlow,sans-serif'; g.strokeText('TAG ×' + mm, 0, 36); g.fillStyle = '#ff006e'; g.fillText('TAG ×' + mm, 0, 36); } g.restore(); }
+  if (run && run.acc > 0) { g.fillStyle = '#000b'; crRR(g, W / 2 - 70, 4, 140, 24, 10); g.fill(); g.fillStyle = '#fff'; g.font = '800 14px Barlow,sans-serif'; g.textAlign = 'center'; g.fillText('Wygrana: ' + fmtChips(Math.round(run.acc * A.bet)), W / 2, 21); }
+}
+
+// =================== LABU RUN ===================
+const LB_LV = { easy: ['🙂 Łatwy', 0.05, 24], med: ['😬 Średni', 0.12, 20], hard: ['😱 Trudny', 0.22, 18], hc: ['💀 Hardcore', 0.38, 18] };
+const LB_RTP = 0.955;
+const LB = { lv: 'med', bet: 50, st: null, raf: 0, hist: [] };
+const lbMult = (lv, k) => { const [, p, n] = LB_LV[lv]; if (k <= 0) return 1; const m = LB_RTP / Math.pow(1 - p, k); return Math.min(5000, Math.floor(m * 100) / 100); };
+function casLabu() {
+  const C = casCanvas('lbC', 300), L = LB, G = L.st, busy = G && !G.end;
+  const cur = G ? lbMult(G.lv, G.k) * (G.bonus || 1) : 1, nxt = G && !G.end ? lbMult(G.lv, G.k + 1) * (G.bonus || 1) : 0;
+  $('casBox').innerHTML = `<div class="grhead lbh"><span class="grlogo">LABU<b>RUN</b></span><span class="grfs">${G && !G.end ? `Krok ${G.k}/${LB_LV[G.lv][2]} · teraz ×${cur.toFixed(2)} → ×${nxt.toFixed(2)}` : 'Biegnij na zielonym. Wypłać, zanim Strażnik się odwróci!'}</span></div>` + C.html +
+    `<div class="ledmsg" id="lbMsg" style="margin:6px 0">${G?.end ? (G.win ? `💰 Wypłacone ×${(G.win / G.bet).toFixed(2)} = ${fmtChips(G.win)}` : '🔴 CZERWONE! Strażnik cię złapał…') : busy ? (G.candy ? '🍬 Cukierkowy bonus! Wybierz cukierek' : 'Każdy krok to wyższy mnożnik i większe ryzyko') : 'Wybierz poziom, postaw i ruszaj. Na końcu trasy czeka Złota Świnka!'}</div>
+  ${busy ? '' : `<div class="row" style="gap:5px;margin:4px 0">${Object.entries(LB_LV).map(([k, [n]]) => `<button class="btn ${L.lv === k ? 'y' : ''}" data-lbl="${k}" style="flex:1;min-height:34px;font-size:12px">${n}</button>`).join('')}</div>${betRow([10, 50, 100, 500, 1000, 5000], L.bet, 'lbb')}`}
+  ${G?.candy ? `<div class="lbc">${G.candy.map((x, i) => `<button class="btn" data-lbc="${i}">${['⭕', '🔺', '⭐', '☂️'][i]}</button>`).join('')}</div>` :
+      busy ? `<div class="row" style="gap:6px"><button class="btn g casbtn" id="lbGo" style="flex:2" ${G.anim ? 'disabled' : ''}>🏃 BIEGNIJ → ×${nxt.toFixed(2)}</button><button class="btn y casbtn" id="lbOut" style="flex:2" ${!G.k || G.anim ? 'disabled' : ''}>💰 WYPŁAĆ ${fmtChips(Math.floor(G.bet * cur))}</button></div>` :
+        `<button class="btn y casbtn" id="lbNew" style="width:100%">🏁 START · ${fmtChips(L.bet)}</button>`}
+  <p class="muted" style="font-size:11px;margin:6px 0 0">PC: spacja = start / krok, Enter = wypłata</p>`;
+  const B = $('casBox'); B.querySelectorAll('[data-lbl]').forEach(b => b.onclick = () => { L.lv = b.dataset.lbl; L.st = null; casLabu(); }); B.querySelectorAll('[data-lbb]').forEach(b => b.onclick = () => { L.bet = +b.dataset.lbb; casLabu(); });
+  $('lbNew') && ($('lbNew').onclick = lbNew); $('lbGo') && ($('lbGo').onclick = lbStep); $('lbOut') && ($('lbOut').onclick = lbOut);
+  B.querySelectorAll('[data-lbc]').forEach(b => b.onclick = () => lbCandy(+b.dataset.lbc));
+  cancelAnimationFrame(L.raf); let last = performance.now(); const fr = now => { const c = $('lbC'); if (!c) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; lbDraw(c, C, dt); L.raf = requestAnimationFrame(fr); }; L.raf = requestAnimationFrame(fr);
+}
+function lbNew() { const L = LB; if (S.chips < L.bet) return toast('Za mało żetonów – kup je w kasie'); S.chips -= L.bet; casM(); L.st = { lv: L.lv, bet: L.bet, k: 0, x: 0, anim: 0, bonus: 1, candyUsed: 0, end: 0, red: 0, t0: performance.now() }; sfxTone(520, 0.1, 'triangle', 0.06); casLabu(); }
+function lbStep() {
+  const G = LB.st; if (!G || G.end || G.anim || G.candy) return; const [, p, n] = LB_LV[G.lv];
+  G.anim = 1; G.from = G.k; G.at = performance.now(); G.die = Math.random() < p; sfxTone(440, 0.06, 'square', 0.04); casLabu();
+  setTimeout(() => {
+    if (LB.st !== G) return; G.anim = 0;
+    if (G.die) { G.end = 1; G.red = performance.now(); G.win = 0; casStat(-G.bet); sfxTone(140, 0.5, 'sawtooth', 0.12); sfxNoise(0.4, 700, 0.2); LB.hist.unshift(0); casLabu(); return; }
+    G.k++; sfxTone(620 + G.k * 25, 0.09, 'triangle', 0.07);
+    if (G.k >= n) { const win = Math.floor(G.bet * lbMult(G.lv, G.k) * G.bonus); G.end = 1; lbPay(G, win, true); return; }
+    if (!G.candyUsed && G.k >= 3 && Math.random() < 0.06) { G.candyUsed = 1; const v = [1.25, 1.5, 2, 0.6]; for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; } G.candy = v; sfxTone(990, 0.2, 'triangle', 0.08); }
+    casLabu();
+  }, 650);
+}
+function lbCandy(i) { const G = LB.st; if (!G?.candy) return; const v = G.candy[i]; G.bonus *= v; G.candyMsg = v < 1 ? `💥 Cukierek pękł! ×${v}` : `🍬 Idealnie wycięty! ×${v}`; G.candyT = performance.now(); G.candy = null; v < 1 ? sfxTone(200, 0.3, 'sawtooth', 0.08) : sfxTone(1200, 0.25, 'triangle', 0.08); casLabu(); }
+function lbOut() { const G = LB.st; if (!G || G.end || !G.k || G.anim) return; G.end = 1; lbPay(G, Math.floor(G.bet * lbMult(G.lv, G.k) * G.bonus)); }
+function lbPay(G, win, fin) {
+  let w = win; if (w > G.bet) w += casPerk(w - G.bet, G.bet); G.win = w; S.chips += w; casStat(w - G.bet); casM(); sfxCash(); LB.hist.unshift(w / G.bet);
+  if (fin) showAlert('🐷 ZŁOTA ŚWINKA!', `Cała trasa! +${fmtChips(w)}`, 3500); else if (w >= G.bet * 10) showAlert('🏃 LABU RUN ×' + (w / G.bet).toFixed(1), '+' + fmtChips(w), 2800);
+  casLabu();
+}
+function lbDraw(c, C, dt) {
+  const { W, H, dpr } = C, g = c.getContext('2d'), L = LB, G = L.st, t = performance.now() / 1000; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const lv = G ? G.lv : L.lv, n = LB_LV[lv][2], red = G?.end && !G.win;
+  // niebo i plac zabaw
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, red ? '#3a0a18' : '#ffd6e8'); sky.addColorStop(0.55, red ? '#5c1028' : '#ffc2dc'); sky.addColorStop(0.56, '#e9b77a'); sky.addColorStop(1, '#c98b4c'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const gy = H * 0.66, tileW = 74;
+  // kamera
+  const px = G ? (G.anim ? G.from + Math.min(1, (performance.now() - G.at) / 600) * (G.die ? 0.55 : 1) : G.k) : 0;
+  const camX = Math.max(0, px * tileW - W * 0.35);
+  // ściany w tle
+  g.fillStyle = red ? '#7a1f3d' : '#ff8fab'; for (let i = 0; i < 12; i++) { const x = i * 160 - (camX * 0.3) % 160; g.fillRect(x, gy - 90, 150, 90); g.fillStyle = red ? '#5c1028' : '#ffafcc'; g.fillRect(x + 20, gy - 70, 30, 40); g.fillRect(x + 90, gy - 70, 30, 40); g.fillStyle = red ? '#7a1f3d' : '#ff8fab'; }
+  // strażnik-wieża ze światłem na końcu trasy
+  const tx = (n + 0.9) * tileW - camX + 40; g.fillStyle = '#5a4fcf'; crRR(g, tx - 22, gy - 150, 44, 150, 10); g.fill();
+  const light = red ? '#ff1744' : G && G.anim ? '#00e676' : '#00e676'; g.fillStyle = '#111'; g.beginPath(); g.arc(tx, gy - 128, 24, 0, 7); g.fill();
+  g.fillStyle = light; g.shadowColor = light; g.shadowBlur = 22; g.beginPath(); g.arc(tx, gy - 128, 16, 0, 7); g.fill(); g.shadowBlur = 0;
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(tx - 8, gy - 92, 6, 0, 7); g.arc(tx + 8, gy - 92, 6, 0, 7); g.fill(); g.fillStyle = red ? '#ff1744' : '#111'; g.beginPath(); g.arc(tx - 8 - (red ? 0 : 2), gy - 92, 3, 0, 7); g.arc(tx + 8 - (red ? 0 : 2), gy - 92, 3, 0, 7); g.fill();
+  // Złota Świnka na mecie
+  const fx = n * tileW - camX + 37; g.font = '34px serif'; g.textAlign = 'center'; g.fillText('🐷', fx, gy - 14 + Math.sin(t * 3) * 3); g.fillStyle = '#ffd60a'; g.font = '900 13px Barlow,sans-serif'; g.fillText('×' + Math.round(lbMult(lv, n)), fx, gy - 48);
+  // kafle trasy z mnożnikami
+  for (let k = 1; k <= n; k++) {
+    const x = (k - 1) * tileW - camX + 40; if (x < -tileW || x > W + 10) continue; const done = G && k <= G.k, nextT = G && !G.end && k === G.k + 1;
+    g.fillStyle = done ? '#06d6a0' : nextT ? '#ffd60a' : '#ffffffaa'; crRR(g, x + 4, gy + 6, tileW - 8, 30, 8); g.fill(); g.strokeStyle = '#0003'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = done ? '#063' : '#333'; g.font = '900 13px Barlow,sans-serif'; g.fillText('×' + (lbMult(lv, k) * (G?.bonus || 1)).toFixed(k > 9 ? 1 : 2), x + tileW / 2, gy + 26);
+    // różowi strażnicy w tle co kilka kafli
+    if (k % 4 === 0) { const sx = x + tileW / 2, sy = gy - 22; g.fillStyle = '#ff4d8d'; crRR(g, sx - 9, sy - 18, 18, 30, 6); g.fill(); g.fillStyle = '#222'; g.beginPath(); g.arc(sx, sy - 24, 9, 0, 7); g.fill(); g.fillStyle = '#ffd60a'; g.font = '11px serif'; g.fillText('🍬', sx, sy - 20); }
+  }
+  // Labu – zielony futrzak z czułkami
+  const rx = 40 + px * tileW - camX - tileW / 2 + (G ? tileW : tileW * 0.5), hop = G?.anim ? Math.abs(Math.sin((performance.now() - G.at) / 600 * Math.PI * 3)) * 14 : Math.sin(t * 4) * 2, ry = gy - 6 - hop;
+  if (red && G.red && performance.now() - G.red > 200) { const k = Math.min(1, (performance.now() - G.red - 200) / 500); g.globalAlpha = 1 - k; for (let i = 0; i < 9; i++) { g.fillStyle = '#ccc'; g.beginPath(); g.arc(rx + Math.cos(i) * 22 * k, ry - 14 + Math.sin(i * 2) * 18 * k, 8 + 6 * k, 0, 7); g.fill(); } g.globalAlpha = 1; }
+  else { g.save(); g.translate(rx, ry); g.fillStyle = '#7bd389'; g.beginPath(); g.ellipse(0, -16, 17, 19, 0, 0, 7); g.fill(); g.strokeStyle = '#4c9a5a'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i / 8 * 7; g.beginPath(); g.moveTo(Math.cos(a) * 15, -16 + Math.sin(a) * 17); g.lineTo(Math.cos(a) * 19, -16 + Math.sin(a) * 21); g.stroke(); }
+    g.strokeStyle = '#4c9a5a'; g.beginPath(); g.moveTo(-6, -33); g.quadraticCurveTo(-12, -48, -16, -46); g.moveTo(6, -33); g.quadraticCurveTo(12, -48, 16, -46); g.stroke(); g.fillStyle = '#ff4d8d'; g.beginPath(); g.arc(-16, -46, 3.5, 0, 7); g.arc(16, -46, 3.5, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(-6, -20, 5, 0, 7); g.arc(6, -20, 5, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(-5, -20, 2.5, 0, 7); g.arc(7, -20, 2.5, 0, 7); g.fill();
+    g.fillStyle = '#2b2b2b'; g.beginPath(); g.arc(0, -9, 5, 0, Math.PI); g.fill(); const lg = G?.anim ? Math.sin((performance.now() - G.at) / 60) * 5 : 0; g.fillStyle = '#4c9a5a'; g.fillRect(-9 + lg, 0, 6, 6); g.fillRect(3 - lg, 0, 6, 6); g.restore(); }
+  // HUD
+  const cur = G ? lbMult(G.lv, G.k) * G.bonus : 1; g.fillStyle = '#000a'; crRR(g, W / 2 - 64, 8, 128, 36, 12); g.fill(); g.fillStyle = red ? '#ff1744' : '#ffd60a'; g.font = '900 22px Barlow,sans-serif'; g.textAlign = 'center'; g.fillText(red ? 'CZERWONE!' : '×' + cur.toFixed(2), W / 2, 34);
+  if (G?.candyMsg && performance.now() - G.candyT < 2200) { g.fillStyle = '#000b'; crRR(g, W / 2 - 110, 52, 220, 28, 10); g.fill(); g.fillStyle = '#fff'; g.font = '800 14px Barlow,sans-serif'; g.fillText(G.candyMsg, W / 2, 71); }
+  if (L.hist.length) { g.textAlign = 'left'; g.font = '800 11px Barlow,sans-serif'; L.hist.slice(0, 6).forEach((m, i) => { g.fillStyle = m ? '#06d6a0' : '#ff1744'; crRR(g, 8 + i * 46, H - 22, 42, 16, 6); g.fill(); g.fillStyle = '#fff'; g.fillText(m ? '×' + m.toFixed(1) : '✖', 14 + i * 46, H - 10); }); }
+}
+// klawiatura PC w kasynie: spacja = postaw / krok, Enter = wypłać
+addEventListener('keydown', e => {
+  if (e.repeat || !$('casBox') || !$('casBox').offsetParent || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
+  const click = id => { const b = $(id); if (b && !b.disabled) { e.preventDefault(); e.stopPropagation(); b.click(); return true; } return false; };
+  if (e.code === 'Space') { click('crNew') || click('crGo') || click('lbNew') || click('lbGo') || click('avGo') || click('plGo') || click('grGo'); }
+  else if (e.code === 'Enter') { click('crOut') || click('lbOut'); }
+}, true);
+(() => { const st = document.createElement('style'); st.textContent = `.grhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 0}.grlogo{font:900 22px Impact,Barlow,sans-serif;letter-spacing:1px;color:#ff006e;text-shadow:2px 2px 0 #000,-1px -1px 0 #3a86ff}.grlogo b{color:#ffbe0b;margin-left:4px}
+.grfs{font:700 11px Barlow,sans-serif;color:#ddd;text-align:right}.lbh .grlogo{color:#7bd389}.lbh .grlogo b{color:#ff4d8d}.lbc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.lbc .btn{font-size:30px;min-height:56px;background:#ff8fab}`; document.head.appendChild(st); })();
 
 // =================== NOWE RZADKIE WYDARZENIA (dokładane do systemu z j5) ===================
 const EVX_DEF = [
@@ -9330,8 +9683,9 @@ function studioSplash(next) {
 }
 
 // =================== CHANGELOG ===================
-const GAME_VER = '13.5.1';
+const GAME_VER = '13.6';
 const CHANGELOG = [
+  { v: '13.6', t: 'Graffiti Rush, Labu Run i TP/SL', e: '🎨', items: ['🎨 Nowy slot Graffiti Rush: 4×4, 256 sposobów, kaskady, Ziomek z puszką jako WILD. Wygrane pola dostają tagi ×2 → ×4 → … → ×100', '🎨 3–4 puszki sprayu = 8–12 darmowych spinów, w których tagi zostają do końca bonusu', '🏃 Labu Run: biegnij po kaflach z rosnącym mnożnikiem i wypłać, zanim zapali się czerwone. 4 poziomy trudności, Złota Świnka ×5000 na końcu i cukierkowy bonus', '✈️ Aviamaster od nowa: zachód słońca, lotniskowce, ładniejszy samolot, smuga dymu, kamera leci za samolotem', '✈️ Aviamaster wypłaca częściej (ląduje ok. 3× częściej) i trochę więcej', '🔷 Nowa moneta na giełdzie krypto: Shatter Coin (SHTR) – szklane rajdy i nagłe pęknięcia', '🎯 Take Profit / Stop Loss w krypto: dla zakupów i pozycji z dźwignią, poziomy widać na wykresie', '🎒 Nowy ekwipunek: siatka przedmiotów z ikonami, kategorie, paski jedzenia i picia, szczegóły po stuknięciu', '⌨️ PC: spacja stawia zakład w Chicken Road, Labu Run, Plinko, Aviamasterze i Graffiti Rush (w trakcie gry = kolejny krok), Enter = wypłata', '🔧 Dziupla: za kradzione auto Szczur płaci dużo mniej, drogie fury mają limit, a każde kolejne auto tego samego dnia jest tańsze'] },
   { v: '13.5', t: 'Jack Blick', e: '🦇', items: ['🦇 Nowa postać: Jack Blick – wysoki, chudy typ w ciemnych ciuchach, z długimi włosami. Głos: Jakubik', '🎬 Scena z głosem: przy pierwszym wejściu do piwniczki Jack już tam na ciebie czeka', '🎙️ Dialogi mogą mieć teraz nagrany głos – napisy idą równo z nagraniem, kamera pokazuje tego, kto mówi', '📞 Nowa aplikacja Kontakty (Półświatek): dzwonisz do Jacka i zamawiasz Exotic Papayę taniej niż na mieście', '🤝 Jack umawia się w losowym miejscu w mieście – masz 4 godziny, żeby przyjść z gotówką. Jak go wystawisz, będzie zły do końca dnia', '⭐ Im więcej kupujesz, tym bardziej ci ufa: niższa cena i większe paczki. Wieczorem i w nocy odbiera najchętniej, rano śpi', '🗣️ v13.5.1: gracz (postać męska) też ma głos w scenie z Jackiem – cała rozmowa leci sama'] },
   { v: '13.4', t: 'Wędkarz, TikTak i nowe gry w kasynie', e: '🎣', items: ['🎣 Nowa praca: wędkarstwo – 3 łowiska (jezioro, bulwar, port), pomosty, zarzucanie z siłą, spławik, skubnięcia vs branie, zacięcie i hol z napięciem żyłki', '🐟 22 gatunki ryb + 3 legendy (Złoty Karp, Sum Bolek, Królewski Łosoś) oraz śmieci z dna; rekordy, atlas, wypuszczanie za XP', '🏪 Sklep i skup „U Mietka”: wędki, żyłki, kołowrotki, 8 przynęt, zanęta, karta wędkarska (bez niej mandat od strażnika PSR), ceny skupu zmieniają się codziennie', '🏆 Zlecenia z restauracji i zawody wędkarskie co 3 dni o 10:00 nad jeziorem; aplikacja Wędkarz w telefonie', '📱 TikTak – działająca podróbka TikToka: konto, feed Dla Ciebie / Obserwowani, przewijanie, lajki (podwójny tap), komentarze, obserwowanie', '🎬 Nagrywanie filmików prosto z gry, edytor (filtry, opis, hashtagi, dźwięk), publikacja, algorytm wyświetleń, viral i fundusz twórców od 10 tys. obserwujących', '🃏 Makao w kasynie: 2/3 dobieranie, 4 czekanie, walet żąda, króle ♥/♠ +5, dama ♠ anuluje, as zmienia kolor, przycisk MAKAO!', '🔴 Plinko (8/12/16 rzędów, 3 poziomy ryzyka) i ✈️ Aviamaster (zbieranie mnożników, rakiety, lądowanie na lotniskowcu)', '🪴 Piwniczka: postać nie przechodzi już przez doniczki', '⏩ v13.4.1: zioło rośnie, schnie i jest trymowane także podczas przewijania czasu i snu (rośliny piją wtedy wolniej i nie usychają na śmierć)'] },
   { v: '13.3', t: 'Garderoba i poprawki', e: '🧢', items: ['🧢 Nowe dodatki w edytorze: czapki (fullcap, beanie, kubełek, kapelusz, bandana, słuchawki) w 16 kolorach, 5 rodzajów okularów, 6 łańcuchów, kolczyki, zegarki, bransoletki, plecaki, szaliki, 10 nadruków na koszulkę, zarost i brody', '🎨 Drugi kolor (detale) dla góry i spodni', '🚶 Przechodnie też noszą czapki, okulary, brody i nadruki', '♀️ Gdy grasz kobietą, gra zwraca się do ciebie w formie żeńskiej (zostałaś, wygrałaś, jesteś gotowa…)', '⛽ Kradzione auta mają ograniczone paliwo – zatankujesz na stacji albo z kanistra', '🌿 Klienci na umówionym miejscu są widoczni i machają do ciebie', '🛑 Mocniejsze hamulce we wszystkich autach', '🏷️ Pełne imię Eresa nad głową, bez podwójnych opcji przy barze', '📻 Każda piosenka w radiu brzmi inaczej (tempo, tonacja, rytm, intro, przerwy, refren), usunięta stacja rockowa']},
@@ -9469,7 +9823,7 @@ function goIn(icon, name, fn) {
 }
 
 // =================== WERSJA TESTOWA: zgłaszanie błędów i uwag ===================
-const TEST_VER = 'v13.5.1-test', TESTER_DEF = 'Michał';
+const TEST_VER = 'v13.6-test', TESTER_DEF = 'Michał';
 const FEEDBACK_HOOK = 'https://discord.com/api/webhooks/1581322021139259419/4NFwy1kmqJ-GPCOqThUkEZaDvCuQmgBu2AwnkhwmRWWHywhPtbY0MW0FRyu0dv_eJwIC'; // adres webhooka Discorda (kanał na zgłoszenia)
 const TQ_KEY = 'dreamtest.queue', TN_KEY = 'dreamtest.name';
 const testErrs = []; let autoSent = 0; const autoSeen = new Set();
