@@ -2268,7 +2268,7 @@ function humBuild(cfg) {
     const cy = F.mouth[1] + 0.04, bk = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.3, 9, 1, true, Math.PI * 0.42, Math.PI * 1.16), hm); bk.material.side = THREE.DoubleSide; bk.position.set(0, cy - 0.08, F.mouth[2] - 0.12); holder.add(bk);
     for (const sx2 of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.22, 0.05), hm); st.position.set(sx2 * 0.085, cy - 0.06, F.mouth[2] - 0.075); st.rotation.z = sx2 * 0.06; holder.add(st); }
     head.add(holder); }
-  root.scale.setScalar(HUM_SC * (cfg.h || 1)); humPlay(H, 'Idle', 0); H.mix.update(Math.random());
+  root.scale.setScalar(HUM_SC * (cfg.h || 1)); if (cfg.thin) { root.scale.x *= cfg.thin; root.scale.z *= cfg.thin; } humPlay(H, 'Idle', 0); H.mix.update(Math.random());
   return H;
 }
 function humPlay(H, name, fade = 0.25, ts = 1) {
@@ -2334,6 +2334,7 @@ function humTalker() {
   if (!cut || !(performance.now() < cut.talkUntil)) return null; const who = cut.who || '';
   if (/^(Ty|Ja)$/.test(who)) return person;
   if (who === 'Hugo' && HUGO?.p) return HUGO.p;
+  if (CUT_NPC?.g?.parent && who === CUT_NPC.who) return CUT_NPC;
   if (/^Eres/.test(who) && ERES?.p) return ERES.p;
   let best = null, bd = 30; for (const p of HUM.all) { if (p === person || !p.g.parent || !p.g.visible) continue; const d = p.g.getWorldPosition(_hv).distanceToSquared(camera.position); if (d < bd) { bd = d; best = p; } } return best;
 }
@@ -2734,8 +2735,8 @@ function shopHouse(p) {
 function markHouses() { for (const p of POIS) if (p.sale) p.sale.visible = !S.houses.includes(p.id); }
 
 // =================== TELEFON ===================
-const PH_APPS = { 'Wędkarz': ['#3a86ff', '🎣', () => phoneFish()], TikTak: ['#111', '🎵', () => phoneTT()], Policja: ['#1c7ed6', '👮', () => phonePolice()], LiveHub: ['#9147ff', '🟣', () => phoneStream()], TechDream: ['#ff6b00', '🛒', () => phoneTech()], 'Dźwięk': ['#1db954', '🎵', () => phoneMusic()], Czas: ['#4361ee', '⏩', () => phoneTime()], Kariera: ['#c1121f', '🥊', () => phoneFight()], 'Wygląd': ['#ff6ad5', '💇', () => { closePanels(); setTimeout(() => crtOpen(false), 50); }], Zlecenia: ['#f5a623', '📋', () => phoneMissions()], Taxi: ['#f2c94c', '🚕', () => phoneTaxi()], Kurier: ['#ff8a3d', '📦', () => phoneCourier()], GPS: ['#27ae60', '🧭', () => phoneGPS()], 'Garaż': ['#2f80ed', '🚗', () => phoneGarage()], Plecak: ['#e67e22', '🎒', () => phoneBag()], Paliwo: ['#2ecc71', '⛽', () => phoneFuel()], Laweta: ['#eb5757', '🚚', () => phoneTow()], Dom: ['#6fcf97', '🏠', () => phoneHomeApp()], Statystyki: ['#9b51e0', '📊', () => phoneStats()], Ustawienia: ['#8e95a3', '⚙️', () => phoneSettings()], Krypto: ['#f7931a', '📈', () => phoneCrypto()], Ja: ['#7c5cff', '💪', () => phoneMe()], Gry: ['#00a8e8', '🎮', () => phoneGames()], Napady: ['#c0392b', '🦹', () => phoneHeists()], 'Czarny rynek': ['#2d3139', '🕶️', () => phoneBlack()], Plantacja: ['#2f9e55', '🌿', () => phoneGrow()], Warsztat: ['#5c636e', '🔩', () => phoneArms()], Biznesy: ['#11998e', '💼', () => phoneBiz()], Poczta: ['#3b82f6', '✉️', () => phoneMail()], Finanse: ['#34495e', '🏛️', () => phoneFin()], Turnieje: ['#8e0e2f', '🏆', () => phoneTour()], 'Nieruchomości': ['#3d7a4a', '🏘️', () => phoneRE()], 'Eksport aut': ['#1f5fd1', '🚢', () => phoneExport()], 'Side Hustle': ['#7c3aed', '💡', () => phoneHustle()], 'Wojny magazynów': ['#b45309', '🔨', () => phoneAuctionInfo()], 'DreamBet': ['#0b8f55', '⚽', () => phoneBet()] };
-const PH_FOLD = [['Praca', ['Kariera', 'Dźwięk', 'LiveHub', 'Policja', 'Wędkarz', 'Zlecenia', 'Side Hustle', 'Taxi', 'Kurier', 'Biznesy']], ['Pojazdy', ['Garaż', 'Paliwo', 'Laweta', 'Eksport aut']], ['Pieniądze', ['Krypto', 'Finanse', 'Nieruchomości', 'Poczta']], ['Półświatek', ['Napady', 'Czarny rynek', 'Plantacja', 'Warsztat']], ['Rozrywka', ['TikTak', 'DreamBet', 'TechDream', 'Gry', 'Turnieje']], ['Dom i inne', ['Czas', 'Wygląd', 'Dom', 'Wojny magazynów', 'Ustawienia']]];
+const PH_APPS = { Kontakty: ['#2ecc71', '📞', () => phoneContacts()], 'Wędkarz': ['#3a86ff', '🎣', () => phoneFish()], TikTak: ['#111', '🎵', () => phoneTT()], Policja: ['#1c7ed6', '👮', () => phonePolice()], LiveHub: ['#9147ff', '🟣', () => phoneStream()], TechDream: ['#ff6b00', '🛒', () => phoneTech()], 'Dźwięk': ['#1db954', '🎵', () => phoneMusic()], Czas: ['#4361ee', '⏩', () => phoneTime()], Kariera: ['#c1121f', '🥊', () => phoneFight()], 'Wygląd': ['#ff6ad5', '💇', () => { closePanels(); setTimeout(() => crtOpen(false), 50); }], Zlecenia: ['#f5a623', '📋', () => phoneMissions()], Taxi: ['#f2c94c', '🚕', () => phoneTaxi()], Kurier: ['#ff8a3d', '📦', () => phoneCourier()], GPS: ['#27ae60', '🧭', () => phoneGPS()], 'Garaż': ['#2f80ed', '🚗', () => phoneGarage()], Plecak: ['#e67e22', '🎒', () => phoneBag()], Paliwo: ['#2ecc71', '⛽', () => phoneFuel()], Laweta: ['#eb5757', '🚚', () => phoneTow()], Dom: ['#6fcf97', '🏠', () => phoneHomeApp()], Statystyki: ['#9b51e0', '📊', () => phoneStats()], Ustawienia: ['#8e95a3', '⚙️', () => phoneSettings()], Krypto: ['#f7931a', '📈', () => phoneCrypto()], Ja: ['#7c5cff', '💪', () => phoneMe()], Gry: ['#00a8e8', '🎮', () => phoneGames()], Napady: ['#c0392b', '🦹', () => phoneHeists()], 'Czarny rynek': ['#2d3139', '🕶️', () => phoneBlack()], Plantacja: ['#2f9e55', '🌿', () => phoneGrow()], Warsztat: ['#5c636e', '🔩', () => phoneArms()], Biznesy: ['#11998e', '💼', () => phoneBiz()], Poczta: ['#3b82f6', '✉️', () => phoneMail()], Finanse: ['#34495e', '🏛️', () => phoneFin()], Turnieje: ['#8e0e2f', '🏆', () => phoneTour()], 'Nieruchomości': ['#3d7a4a', '🏘️', () => phoneRE()], 'Eksport aut': ['#1f5fd1', '🚢', () => phoneExport()], 'Side Hustle': ['#7c3aed', '💡', () => phoneHustle()], 'Wojny magazynów': ['#b45309', '🔨', () => phoneAuctionInfo()], 'DreamBet': ['#0b8f55', '⚽', () => phoneBet()] };
+const PH_FOLD = [['Praca', ['Kariera', 'Dźwięk', 'LiveHub', 'Policja', 'Wędkarz', 'Zlecenia', 'Side Hustle', 'Taxi', 'Kurier', 'Biznesy']], ['Pojazdy', ['Garaż', 'Paliwo', 'Laweta', 'Eksport aut']], ['Pieniądze', ['Krypto', 'Finanse', 'Nieruchomości', 'Poczta']], ['Półświatek', ['Kontakty', 'Napady', 'Czarny rynek', 'Plantacja', 'Warsztat']], ['Rozrywka', ['TikTak', 'DreamBet', 'TechDream', 'Gry', 'Turnieje']], ['Dom i inne', ['Czas', 'Wygląd', 'Dom', 'Wojny magazynów', 'Ustawienia']]];
 const PH_DOCK = ['Zlecenia', 'GPS', 'Poczta', 'Garaż'];
 let phFold = null;
 const phBadge = n => n === 'Poczta' ? unreadMail() : n === 'Krypto' ? Math.min(cryUnread || 0, 99) : n === 'Side Hustle' ? (S.hus?.ev?.length || 0) : n === 'DreamBet' ? (S.bk?.promo?.day !== S.day ? 1 : 0) : 0;
@@ -5140,6 +5141,16 @@ const DLG = (() => {
 })();
 let cut = null; const dlgQ = [];
 // lines: [[kto, tekst, emoji?], ...]; opt: { cam: {x,z,y?,r?} | 'me', block: true, choices: [[tekst, fn], ...] }
+// głos w dialogach: 4. element linii = adres pliku audio
+let DLG_VO = null, CUT_NPC = null;
+function dlgVoStop() { if (DLG_VO) { try { DLG_VO.onended = null; DLG_VO.pause(); } catch (e) { } DLG_VO = null; } }
+function dlgVoPlay(src, c) {
+  dlgVoStop(); try { const a = new Audio(src), idx = c.i; a.volume = 1; DLG_VO = a; c.talkUntil = performance.now() + 6000;
+    a.onloadedmetadata = () => { if (cut === c && c.i === idx) c.talkUntil = performance.now() + (a.duration - a.currentTime) * 1000; };
+    a.onended = () => { if (cut !== c || c.i !== idx) return; c.talkUntil = 0; setTimeout(() => { if (cut === c && c.i === idx && !(idx === c.job.lines.length - 1 && c.job.opt.choices)) { if (c.typing) { clearInterval(c.timer); c.typing = false; } dlgLine(); } }, 650); };
+    a.onerror = () => { if (DLG_VO === a) DLG_VO = null; };
+    const pr = a.play(); if (pr) pr.catch(() => { }); } catch (e) { }
+}
 function dialog(lines, opt = {}) {
   return new Promise(res => { dlgQ.push({ lines, opt, res }); if (!cut) dlgNext(); });
 }
@@ -5156,11 +5167,11 @@ function dlgLine() {
   const [who, text, emo] = L[c.i], last = c.i === L.length - 1, ch = last && c.job.opt.choices;
   DLG.querySelector('.pf').textContent = emo || '🗨️'; DLG.querySelector('.wn').textContent = who; const tx = DLG.querySelector('.tx'); tx.textContent = '';
   DLG.querySelector('.ch').innerHTML = ''; DLG.querySelector('.nx').style.display = ch ? 'none' : ''; DLG.querySelector('.sk').style.display = c.block && !ch ? '' : 'none';
-  c.who = who; c.talkUntil = performance.now() + Math.min(4500, 400 + text.length * 45); let k = 0; c.typing = true; c.timer = setInterval(() => { k += 2; tx.textContent = text.slice(0, k); if (k >= text.length) { clearInterval(c.timer); c.typing = false; if (ch) showChoices(ch); else if (!c.block) c.auto = setTimeout(dlgLine, 2200 + text.length * 25); } }, 22);
+  c.who = who; c.talkUntil = performance.now() + Math.min(4500, 400 + text.length * 45); dlgVoStop(); if (L[c.i][3]) dlgVoPlay(L[c.i][3], c); let k = 0; c.typing = true; c.timer = setInterval(() => { k += 2; tx.textContent = text.slice(0, k); if (k >= text.length) { clearInterval(c.timer); c.typing = false; if (ch) showChoices(ch); else if (!c.block) c.auto = setTimeout(dlgLine, 2200 + text.length * 25); } }, 22);
   sfxTone(520 + (c.i % 3) * 60, 0.04, 'triangle', 0.03);
 }
 function showChoices(ch) { const box = DLG.querySelector('.ch'); box.innerHTML = ch.map(([t], i) => `<button data-c="${i}">${esc(t)}</button>`).join(''); box.querySelectorAll('[data-c]').forEach(b => b.onclick = e => { e.stopPropagation(); const fn = ch[+b.dataset.c][1]; const r = cut.job.res; dlgEnd(); r(); fn && fn(); }); }
-function dlgEnd() { const c = cut; clearInterval(c?.timer); clearTimeout(c?.auto); cut = null; if (dlgQ.length) dlgNext(); else dlgClose(); }
+function dlgEnd() { dlgVoStop(); const c = cut; clearInterval(c?.timer); clearTimeout(c?.auto); cut = null; if (dlgQ.length) dlgNext(); else dlgClose(); }
 function dlgClose() { DLG.style.display = 'none'; DLG.classList.remove('on'); document.body.classList.remove('cut'); $('lbT').style.height = $('lbB').style.height = '0'; }
 DLG.addEventListener('pointerdown', e => { if (!cut || e.target.closest('.ch')) return; e.preventDefault(); if (e.target.classList.contains('sk')) { const r = cut.job.res, ch = cut.job.opt.choices; if (ch) return; dlgEnd(); r(); return; } if (cut.typing) { clearInterval(cut.timer); cut.typing = false; DLG.querySelector('.tx').textContent = cut.job.lines[cut.i][1]; const ch = cut.i === cut.job.lines.length - 1 && cut.job.opt.choices; if (ch) showChoices(ch); else if (!cut.block) cut.auto = setTimeout(dlgLine, 2500); return; } if (!(cut.i === cut.job.lines.length - 1 && cut.job.opt.choices)) dlgLine(); });
 const cutBlocking = () => !!(cut && cut.block);
@@ -5170,11 +5181,14 @@ function updCut(dt) {
   const T = cut.cam === 'me' ? { x: px(), z: pz(), y: mode === 'car' ? 1.0 : 1.5, r: mode === 'car' ? 7.5 : 4.2 } : cut.cam;
   if (interior?.R && cut.cam === 'me') { // we wnętrzach: kamera zostaje w pokoju, lekko się kołysze
     const R = interior.R; cut.t += dt; if (cut.ia === undefined) cut.ia = Math.atan2(camera.position.x - T.x, camera.position.z - T.z);
-    if (HUGO?.talk && HUGO.p && interior.casino) { // rozmowa z Hugo: ujęcie zza ramienia gracza na Hugo
-      const hx = R.x0 + HUGO.p.g.position.x, hz = R.z0 + HUGO.p.g.position.z, dx = T.x - hx, dz = T.z - hz, dl = Math.hypot(dx, dz) || 1, m = 0.5, sw = Math.sin(cut.t * 0.3) * 0.25;
-      let x = T.x + dx / dl * 2.3 - dz / dl * (0.8 + sw), z = T.z + dz / dl * 2.3 + dx / dl * (0.8 + sw);
+    const FN = (HUGO?.talk && HUGO.p && interior.casino) ? HUGO.p : (CUT_NPC?.g?.parent ? CUT_NPC : null);
+    if (FN) { // rozmowa z postacią: ujęcie zza ramienia gracza (albo zza postaci, gdy mówi gracz)
+      const wp = FN.g.getWorldPosition(new THREE.Vector3()), me = /^(Ty|Ja)$/.test(cut.who || '') && FN !== HUGO.p;
+      const ax = me ? wp.x : T.x, az = me ? wp.z : T.z, bx = me ? T.x : wp.x, bz = me ? T.z : wp.z;
+      const dx = ax - bx, dz = az - bz, dl = Math.hypot(dx, dz) || 1, m = 0.5, sw = Math.sin(cut.t * 0.3) * 0.25;
+      let x = ax + dx / dl * 2.3 - dz / dl * (0.8 + sw), z = az + dz / dl * 2.3 + dx / dl * (0.8 + sw);
       x = Math.min(R.x0 + R.w / 2 - m, Math.max(R.x0 - R.w / 2 + m, x)); z = Math.min(R.z0 + R.d / 2 - m, Math.max(R.z0 - R.d / 2 + m, z));
-      camera.position.set(x, 2.1, z); camera.lookAt(hx, 1.5, hz); if (HUGO.bub) HUGO.bub.visible = false; return;
+      camera.position.set(x, Math.min((R.H || 3) - 0.35, 2.1), z); camera.lookAt(bx, 1.5, bz); if (HUGO.bub) HUGO.bub.visible = false; return;
     }
     const a = cut.ia + Math.sin(cut.t * 0.35) * 0.18, r = 3.1, m = 0.5;
     let x = T.x + Math.sin(a) * r, z = T.z + Math.cos(a) * r;
@@ -8912,7 +8926,7 @@ function cellarEntryPrompts(L) {
 let CELR = null;
 function enterCellar(ret) {
   if (interior) leaveInterior(); const L = CEL_LV[CEL.lvl], R2 = buildRoom('cel' + CEL.lvl, L.w, L.d, 'cellar');
-  CELR = R2; enterRoom(R2, ret, { cellar: true }); celBuildVis(); closePanels(); showAlert(L.nm, `${live().length}/${potCap()} roślin · laptop na biurku: sklep i ekipa`, 2500);
+  CELR = R2; enterRoom(R2, ret, { cellar: true }); celBuildVis(); closePanels(); if (!S.jack?.met) setTimeout(() => jackIntro(), 1400); showAlert(L.nm, `${live().length}/${potCap()} roślin · laptop na biurku: sklep i ekipa`, 2500);
 }
 // ---------- wygląd piwnicy ----------
 let leafTex = null;
@@ -9034,6 +9048,152 @@ function bindGrowCrew(R) { const C = CR, q = s => $('phBody').querySelectorAll(s
 
 // przewijanie czasu: 1 h gry = 60 s symulacji piwniczki (w krokach po 10 s)
 function celSkipHour(h = 1) { if (!CEL.lvl) return; const n = Math.max(1, Math.round(6 * h)); for (let i = 0; i < n; i++) updCellar(10, true); }
+// =================== JACK BLICK: scena w piwniczce (głos: Jakubik) + kontakt telefoniczny, tańsze zioło Exotic Papaya ===================
+S.jack ??= { met: false, rel: 0, day: -1, today: 0, bought: 0, deal: null, ban: -1, calls: 0 };
+const JK = S.jack;
+const JACK_VO = /github\.io$|^localhost$|^127\./.test(location.hostname) ? 'audio/jack/' : 'https://wideostudyjko.github.io/tik-city/audio/jack/';
+const JACK_N = 'Jack Blick', JACK_E = '🦇';
+const JACK_HUM = () => ({ sx: 'm', head: 'Casual_2', body: 'Punk', legs: 'Punk', feet: 'Punk', long: true, thin: 0.84, h: 1.1,
+  c: { skin: '#f3d6c2', hair: '#14100d', top: '#141416', top2: '#2b2b31', bottom: '#1a1a1e', bottom2: '#101012', shoes: '#0c0c0c' }, acc: { chain: 'silver', ear: 'silver', brace: '#222222', print: 'skull' } });
+const JS = { p: null, where: null, mode: 'idle', bub: null, t: 0, leave: null };
+function jackMake() { const p = makePerson({ shirt: '#141416', pants: '#1a1a1e', skin: '#f3d6c2', hair: '#14100d', longHair: true, hum: JACK_HUM() }, true); p.who = JACK_N; return p; }
+function jackRemove() { if (JS.p) { JS.p.g.parent?.remove(JS.p.g); } if (CUT_NPC === JS.p) CUT_NPC = null; JS.p = null; JS.where = null; JS.bub = null; JS.leave = null; }
+function jackSay(txt, dur = 4) { const p = JS.p; if (!p) return; if (JS.bub) p.g.remove(JS.bub); const s = labelSprite(txt, '#fff', 'rgba(20,20,26,.9)', 0.5); s.position.y = 2.6; p.g.add(s); JS.bub = s; setTimeout(() => { if (JS.bub === s) { p.g.remove(s); JS.bub = null; } }, dur * 1000); }
+const jackAbsH = () => S.day * 24 + gameH;
+const jackPrice = () => Math.round(19 * (1 - Math.min(0.2, JK.rel * 0.02)));
+const jackLimit = () => JK.rel >= 8 ? 100 : JK.rel >= 4 ? 75 : 50;
+
+// ---------- scena: pierwsza wizyta w piwniczce ----------
+async function jackIntro() {
+  if (JK.met || JS.p || !interior?.cellar || cut) return;
+  const R = interior.R, dx = R.door[0] - R.x0, dz = R.door[1] - R.z0, p = jackMake();
+  const x = clamp(dx + 1.1, -R.w / 2 + 0.8, R.w / 2 - 0.8), z = clamp(dz - 4.3, -R.d / 2 + 0.8, R.d / 2 - 0.8);
+  p.g.position.set(x, 0, z); p.g.rotation.y = Math.atan2(foot.x - R.x0 - x, foot.z - R.z0 - z); R.g.add(p.g); JS.p = p; JS.where = 'cel'; JS.mode = 'talk'; CUT_NPC = p;
+  foot.h = Math.atan2(R.x0 + x - foot.x, R.z0 + z - foot.z); sfxTone(180, 0.25, 'sawtooth', 0.06);
+  const V = n => JACK_VO + `jack_piwnica_0${n}.mp3`, J = JACK_N, E = JACK_E, G = n => S.look?.sx === 'f' ? undefined : JACK_VO + `gracz_piwnica${n}.mp3`;
+  await dialog([
+    [J, 'Spokojnie, spokojnie… Nie bój się, nie jestem z policji.', E, V(1)],
+    ['Ty', 'Kim ty jesteś i co robisz w mojej piwnicy?', '😠', G(1)],
+    [J, 'Hehe… Taki zapach to ja wyczuję z kilometra. Od razu wiedziałem, że ktoś tu robi interesy.', E, V(3)],
+    [J, 'Swoją drogą, przydałyby ci się jakieś porządne wentylatory. Bo jak tak dalej pójdzie, to zaraz wpadną tu gliniarze.', E, V(4)],
+    ['Ty', 'Dobra, nie rób mi tu remontu i mów, czego chcesz.', '😒', G(2)],
+    [J, 'Aaa, no właśnie! Mam dla ciebie małą propozycję. Zioło… Tanie, konkretne… Exotic Papaya!', E, V(6)],
+    [J, 'Jakby twoje kwiatki zawiodły albo potrzebowałbyś na szybko jakiejś taniej paki, to wiesz, gdzie mnie szukać. Jack Blick, zapamiętaj to nazwisko.', E, V(7)]]);
+  // Jack powoli idzie do wyjścia
+  JS.mode = 'leave'; JS.leave = [dx, dz - 0.4]; CUT_NPC = null;
+  await new Promise(r => setTimeout(r, 2600));
+  await dialog([['Ty', 'Co za typ…', '😑', G(3)]]);
+  jackRemove(); JK.met = true; save();
+  showAlert('📞 NOWY KONTAKT', 'Jack Blick · zadzwonisz z telefonu: Półświatek → Kontakty', 4000);
+  setTimeout(() => toast(CEL.up?.vent ? '🌬️ Wentylację już masz – Jack się czepia' : '🌬️ Tip: wentylacja w laptopie piwniczki zmniejsza ryzyko szkodników i nalotów'), 4300);
+}
+
+// ---------- aktualizacja ----------
+function updJack(dt) {
+  if (JS.where === 'cel' && !interior?.cellar) jackRemove();
+  if (!JS.p) { if (JK.deal) jackDealTick(); return; }
+  const p = JS.p;
+  if (JS.mode === 'leave' && JS.leave) {
+    const [tx, tz] = JS.leave, ddx = tx - p.g.position.x, ddz = tz - p.g.position.z, d = Math.hypot(ddx, ddz), sp = JS.where === 'cel' ? 1.05 : 1.4;
+    if (d < 0.3) { if (JS.where === 'cel') { p.g.visible = false; animPerson(p, 0, dt); } else jackRemove(); return; }
+    p.g.position.x += ddx / d * sp * dt; p.g.position.z += ddz / d * sp * dt; p.g.rotation.y = Math.atan2(ddx, ddz); animPerson(p, sp, dt); return;
+  }
+  // stoi i czeka / rozmawia – patrzy na gracza, gdy jest blisko
+  const wp = p.g.getWorldPosition(new THREE.Vector3()), dp = Math.hypot(px() - wp.x, pz() - wp.z);
+  if (dp < 9) { const a = Math.atan2(px() - wp.x, pz() - wp.z); p.g.rotation.y += Math.atan2(Math.sin(a - p.g.rotation.y), Math.cos(a - p.g.rotation.y)) * Math.min(1, dt * 4); }
+  animPerson(p, 0, dt, JS.mode === 'wave' ? 'wave' : 'walk');
+  if (JS.where === 'deal') { JS.t -= dt; if (JS.t <= 0 && dp < 25) { JS.t = rand(8, 14); jackSay(pick(JACK_WAIT)); } }
+  if (JK.deal) jackDealTick();
+}
+const JACK_WAIT = ['Ej, tutaj!', 'Psst… tu jestem.', 'Nie stój jak słup, podejdź.', 'Szybko, zanim ktoś zobaczy.', 'Papaya czeka…'];
+
+// ---------- spotkanie po towar ----------
+function jackSpots() { return POIS.filter(q => (q.type === 'place' || q.type === 'food') && Math.hypot(q.x - px(), q.z - pz()) > 120 && Math.hypot(q.x - px(), q.z - pz()) < 900); }
+function jackDealTick() {
+  const D = JK.deal; if (!D) return;
+  if (jackAbsH() > D.until) { // nie przyjechał
+    JK.deal = null; JK.rel = Math.max(0, JK.rel - 2); JK.ban = S.day; if (JS.where === 'deal') jackRemove(); if (gps?.jack) setGPS(null);
+    mail(`${JACK_E} ${JACK_N}`, 'Wystawiłeś mnie', 'Stałem tam jak debil kilka godzin. Dzisiaj już nie dzwoń. Jutro pogadamy. – J.B.'); toast('🦇 Jack się wkurzył – nie odebrałeś towaru'); save(); return;
+  }
+  if (!JS.p && !interior && Math.hypot(D.x - px(), D.z - pz()) < 180) { // pojawia się, gdy gracz jest w okolicy
+    const p = jackMake(); p.g.position.set(D.x, 0, D.z); scene.add(p.g); JS.p = p; JS.where = 'deal'; JS.mode = 'wait'; JS.t = 2;
+  }
+  if (JS.where === 'deal' && JS.p && Math.hypot(D.x - px(), D.z - pz()) > 260) { JS.p.g.parent?.remove(JS.p.g); JS.p = null; JS.where = null; }
+}
+function jackPrompts(L) {
+  const D = JK.deal; if (!D || JS.where !== 'deal' || !JS.p || JS.mode === 'leave') return;
+  const d = Math.hypot(D.x - px(), D.z - pz()); if (d > (mode === 'car' ? 4.5 : 2.6)) return;
+  L.unshift({ t: `🤝 Odbierz od Jacka ${D.g} g Papayi · ${fmtMoney(D.cost)}`, fn: jackHandover });
+}
+async function jackHandover() {
+  const D = JK.deal; if (!D) return; CUT_NPC = JS.p;
+  if (S.money < D.cost) { await dialog([[JACK_N, pick(['Ej, a gdzie kasa? Bez kasy nie ma papai.', 'Na krechę to ja nie robię. Wróć z gotówką.', 'Hehe… dobre. A teraz na serio – kasa.']), JACK_E]]); CUT_NPC = null; return; }
+  const weak = Math.random() < 0.07, q = weak ? 1.3 : rand(2.1, 2.5), G = S.grow;
+  S.money -= D.cost; G.q = ((G.q || 0) * (G.g || 0) + q * D.g) / ((G.g || 0) + D.g); G.g = Math.round(((G.g || 0) + D.g) * 10) / 10; G.heat = (G.heat || 0) + 2;
+  JK.rel++; JK.bought += D.g; JK.today = (JK.day === S.day ? JK.today : 0) + D.g; JK.day = S.day; JK.deal = null; if (gps?.jack) setGPS(null);
+  sfxCash?.(); try { finIncome(-D.cost, 'Jack Blick – towar'); } catch (e) { }
+  await dialog([[JACK_N, weak ? 'Tym razem trochę… mniej egzotyczna. Ale cena dobra, nie marudź.' : pick(['Exotic Papaya, prosto z tropików. No… prawie. Smacznego.', 'Jak zawsze konkretnie. Miło robić z tobą interesy.', 'Hehe… pachnie, co? Tylko schowaj to szybko.', 'Dzwoń jak coś. Ja zawsze mam.']), JACK_E]]);
+  CUT_NPC = null; showAlert('🍑 EXOTIC PAPAYA', `+${D.g} g w torbie · jakość ${weak ? 'słabsza' : 'dobra'} · relacja z Jackiem ${JK.rel}`, 3000);
+  if (JK.rel === 4 || JK.rel === 8) setTimeout(() => toast(`🦇 Jack ci ufa: większe paczki (do ${jackLimit()} g dziennie) i niższa cena`), 3200);
+  JS.mode = 'leave'; const a = JS.p.g.rotation.y + Math.PI; JS.leave = [JS.p.g.position.x + Math.sin(a) * 25, JS.p.g.position.z + Math.cos(a) * 25]; save();
+}
+
+// ---------- telefon: Kontakty ----------
+function phoneContacts() {
+  const D = JK.deal, today = JK.day === S.day ? JK.today : 0;
+  const jack = JK.met ? `<div class="it"><div class="row"><div><div class="n">${JACK_E} Jack Blick</div><div class="d">Exotic Papaya · ${jackPrice()} zł/g · relacja ${'★'.repeat(Math.min(5, Math.ceil(JK.rel / 2)))}${'☆'.repeat(5 - Math.min(5, Math.ceil(JK.rel / 2)))}<br>Dziś kupione ${today}/${jackLimit()} g${D ? ` · <b>czeka: ${D.where}</b>` : ''}</div></div><button class="btn" data-jc="1">📞</button></div>${D ? `<div class="row" style="margin-top:6px"><button class="btn" data-jg="1">📍 GPS do Jacka</button></div>` : ''}</div>` : '';
+  $('phBody').innerHTML = `${back}<div class="hs"><div class="hero" style="background:radial-gradient(120% 120% at 100% 0%,#2ecc71aa,transparent 60%),linear-gradient(135deg,#0d2a1a,#0a0d18)"><div class="ttl">📞 Kontakty</div><div class="sub">Ludzie, do których możesz zadzwonić</div></div>
+  <div class="hb">${jack || '<p class="muted">Na razie pusto. Ludzi poznasz w mieście… niektórzy sami cię znajdą.</p>'}<p class="muted">Jack odbiera najchętniej wieczorem i w nocy. Rano zwykle śpi.</p></div></div>`;
+  bindBack(); $('phBody').querySelector('[data-jc]')?.addEventListener('click', jackCall); $('phBody').querySelector('[data-jg]')?.addEventListener('click', () => { const D2 = JK.deal; if (!D2) return; setGPS({ x: D2.x, z: D2.z, name: '🦇 Jack Blick – ' + D2.where, jack: 1 }); closePanels(); });
+}
+function jackCallUI(st, body = '') {
+  $('phBody').innerHTML = `<div class="jkcall"><div class="jkav">🦇</div><div class="jkn">Jack Blick</div><div class="jks">${st}</div><div class="jkb">${body}</div></div>`;
+}
+function jackCall() {
+  if (!JK.met) return; JK.calls++; let rings = 0; jackCallUI('Łączenie…');
+  const h = Math.floor(gameH), night = h >= 21 || h < 4, morning = h >= 6 && h < 12;
+  const ans = JK.ban === S.day ? 0 : night ? 0.97 : morning ? 0.4 : 0.8;
+  const ring = setInterval(() => {
+    if (!$('phBody').querySelector('.jkcall')) return clearInterval(ring);
+    rings++; sfxTone(425, 0.45, 'sine', 0.06); jackCallUI(`Dzwonię${'.'.repeat(rings % 4)}`);
+    if (rings < 3) return; clearInterval(ring);
+    if (Math.random() > ans) { jackCallUI('Nie odbiera', `<p>${JK.ban === S.day ? 'Odrzucił połączenie. Dziś jest na ciebie zły.' : morning ? 'Abonent… chyba śpi. Spróbuj wieczorem.' : 'Nie odebrał. Może później.'}</p><button class="btn" data-jx>Rozłącz</button>`); $('phBody').querySelector('[data-jx]').onclick = phoneContacts; return; }
+    jackTalk(pick(['No siema. Czego potrzebujesz?', 'Jack przy telefonie. Mów szybko.', 'Hehe… wiedziałem, że zadzwonisz.', 'Halo? A, to ty. Dawaj.']));
+  }, 900);
+}
+function jackTalk(line) {
+  const D = JK.deal, today = JK.day === S.day ? JK.today : 0, left = jackLimit() - today, pr = jackPrice();
+  const packs = [10, 25, 50, 100].filter(g => g <= left);
+  let b = `<p class="jkl">„${esc(line)}”</p>`;
+  if (D) b += `<p class="muted">Masz już umówione spotkanie: ${D.g} g · ${D.where}</p><button class="btn" data-jg>📍 Pokaż na GPS</button>`;
+  else if (!packs.length) b += `<p class="muted">Na dziś koniec – Jack nie ma już więcej towaru dla ciebie.</p>`;
+  else b += `<div class="jkp">${packs.map(g => `<button class="btn" data-jb="${g}">🍑 ${g} g · ${fmtMoney(g * pr)}</button>`).join('')}</div>`;
+  b += `<div class="row" style="gap:6px;margin-top:8px"><button class="btn" data-jq>❓ Co słychać?</button><button class="btn red" data-jx>📵 Rozłącz</button></div>`;
+  jackCallUI('Połączenie trwa', b); const B = $('phBody');
+  B.querySelectorAll('[data-jb]').forEach(x => x.onclick = () => jackOrder(+x.dataset.jb));
+  B.querySelector('[data-jg]')?.addEventListener('click', () => { setGPS({ x: D.x, z: D.z, name: '🦇 Jack Blick – ' + D.where, jack: 1 }); closePanels(); });
+  B.querySelector('[data-jq]').onclick = () => jackTalk(pick(JACK_GOSSIP()));
+  B.querySelector('[data-jx]').onclick = () => { sfxTone(300, 0.2, 'square', 0.04); phoneContacts(); };
+}
+const JACK_GOSSIP = () => [
+  CEL.up?.vent ? 'Widzę, że wentylatory jednak kupiłeś. Mądrze.' : 'Kupiłeś już te wentylatory? Mówię ci, gliny mają nosa.',
+  `Ludzie na mieście płacą teraz koło ${STRAINS[1].price} za gram. Ode mnie masz za ${jackPrice()}. Licz sam.`,
+  'Słyszałem, że w Velvecie znowu była obława. Uważaj, gdzie sprzedajesz.',
+  'Ja? Ja tylko pośredniczę. Papaya sama przychodzi.',
+  'Nie dzwoń do mnie z komisariatu, dobra? Tak tylko mówię.',
+  S.grow.heat > 40 ? 'Słuchaj, robi się o tobie głośno. Przyhamuj trochę ze sprzedażą.' : 'Na razie cisza na mieście. Dobry czas na interesy.'];
+function jackOrder(g) {
+  const sp = jackSpots(); if (!sp.length) return toast('Jack: nie ma gdzie się spotkać, przejdź się gdzieś');
+  const s = pick(sp), a = Math.random() * Math.PI * 2, x = s.x + Math.cos(a) * 4, z = s.z + Math.sin(a) * 4;
+  JK.deal = { g, cost: g * jackPrice(), x, z, where: s.name, until: jackAbsH() + 4 }; save();
+  jackCallUI('Połączenie zakończone', `<p class="jkl">„Dobra. ${g} gram. Będę pod ${esc(s.name)}. Masz cztery godziny, potem znikam. Gotówka, nie karta.”</p><button class="btn" data-jg>📍 Ustaw GPS</button>`);
+  $('phBody').querySelector('[data-jg]').onclick = () => { setGPS({ x, z, name: '🦇 Jack Blick – ' + s.name, jack: 1 }); closePanels(); };
+}
+(() => { const st = document.createElement('style'); st.textContent = `.jkcall{min-height:440px;display:flex;flex-direction:column;align-items:center;padding:34px 14px 14px;border-radius:18px;background:radial-gradient(130% 80% at 50% 0%,#2a2a35,#0b0b10);text-align:center}
+.jkav{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:52px;background:#16161c;border:2px solid #3a3a46;box-shadow:0 0 0 8px #ffffff08,0 0 40px #8a5cff33;animation:jkp 1.6s infinite}
+@keyframes jkp{0%,100%{box-shadow:0 0 0 8px #ffffff08,0 0 40px #8a5cff33}50%{box-shadow:0 0 0 16px #ffffff05,0 0 60px #8a5cff55}}
+.jkn{font-size:24px;font-weight:800;margin-top:14px}.jks{color:#9aa0aa;margin:4px 0 14px}.jkb{width:100%}.jkl{font-style:italic;font-size:15px;line-height:1.4;margin:6px 0 12px}
+.jkp{display:grid;grid-template-columns:1fr 1fr;gap:6px}.jkb .btn.red{background:#c1121f}`; document.head.appendChild(st); })();
 
 // =================== INTRO, MENU GŁÓWNE, PAUZA, USTAWIENIA, ZAPISY, JAK GRAĆ ===================
 const SLOT_KEY = n => 'tikcity.slot.' + n;
@@ -9170,8 +9330,9 @@ function studioSplash(next) {
 }
 
 // =================== CHANGELOG ===================
-const GAME_VER = '13.4.1';
+const GAME_VER = '13.5.1';
 const CHANGELOG = [
+  { v: '13.5', t: 'Jack Blick', e: '🦇', items: ['🦇 Nowa postać: Jack Blick – wysoki, chudy typ w ciemnych ciuchach, z długimi włosami. Głos: Jakubik', '🎬 Scena z głosem: przy pierwszym wejściu do piwniczki Jack już tam na ciebie czeka', '🎙️ Dialogi mogą mieć teraz nagrany głos – napisy idą równo z nagraniem, kamera pokazuje tego, kto mówi', '📞 Nowa aplikacja Kontakty (Półświatek): dzwonisz do Jacka i zamawiasz Exotic Papayę taniej niż na mieście', '🤝 Jack umawia się w losowym miejscu w mieście – masz 4 godziny, żeby przyjść z gotówką. Jak go wystawisz, będzie zły do końca dnia', '⭐ Im więcej kupujesz, tym bardziej ci ufa: niższa cena i większe paczki. Wieczorem i w nocy odbiera najchętniej, rano śpi', '🗣️ v13.5.1: gracz (postać męska) też ma głos w scenie z Jackiem – cała rozmowa leci sama'] },
   { v: '13.4', t: 'Wędkarz, TikTak i nowe gry w kasynie', e: '🎣', items: ['🎣 Nowa praca: wędkarstwo – 3 łowiska (jezioro, bulwar, port), pomosty, zarzucanie z siłą, spławik, skubnięcia vs branie, zacięcie i hol z napięciem żyłki', '🐟 22 gatunki ryb + 3 legendy (Złoty Karp, Sum Bolek, Królewski Łosoś) oraz śmieci z dna; rekordy, atlas, wypuszczanie za XP', '🏪 Sklep i skup „U Mietka”: wędki, żyłki, kołowrotki, 8 przynęt, zanęta, karta wędkarska (bez niej mandat od strażnika PSR), ceny skupu zmieniają się codziennie', '🏆 Zlecenia z restauracji i zawody wędkarskie co 3 dni o 10:00 nad jeziorem; aplikacja Wędkarz w telefonie', '📱 TikTak – działająca podróbka TikToka: konto, feed Dla Ciebie / Obserwowani, przewijanie, lajki (podwójny tap), komentarze, obserwowanie', '🎬 Nagrywanie filmików prosto z gry, edytor (filtry, opis, hashtagi, dźwięk), publikacja, algorytm wyświetleń, viral i fundusz twórców od 10 tys. obserwujących', '🃏 Makao w kasynie: 2/3 dobieranie, 4 czekanie, walet żąda, króle ♥/♠ +5, dama ♠ anuluje, as zmienia kolor, przycisk MAKAO!', '🔴 Plinko (8/12/16 rzędów, 3 poziomy ryzyka) i ✈️ Aviamaster (zbieranie mnożników, rakiety, lądowanie na lotniskowcu)', '🪴 Piwniczka: postać nie przechodzi już przez doniczki', '⏩ v13.4.1: zioło rośnie, schnie i jest trymowane także podczas przewijania czasu i snu (rośliny piją wtedy wolniej i nie usychają na śmierć)'] },
   { v: '13.3', t: 'Garderoba i poprawki', e: '🧢', items: ['🧢 Nowe dodatki w edytorze: czapki (fullcap, beanie, kubełek, kapelusz, bandana, słuchawki) w 16 kolorach, 5 rodzajów okularów, 6 łańcuchów, kolczyki, zegarki, bransoletki, plecaki, szaliki, 10 nadruków na koszulkę, zarost i brody', '🎨 Drugi kolor (detale) dla góry i spodni', '🚶 Przechodnie też noszą czapki, okulary, brody i nadruki', '♀️ Gdy grasz kobietą, gra zwraca się do ciebie w formie żeńskiej (zostałaś, wygrałaś, jesteś gotowa…)', '⛽ Kradzione auta mają ograniczone paliwo – zatankujesz na stacji albo z kanistra', '🌿 Klienci na umówionym miejscu są widoczni i machają do ciebie', '🛑 Mocniejsze hamulce we wszystkich autach', '🏷️ Pełne imię Eresa nad głową, bez podwójnych opcji przy barze', '📻 Każda piosenka w radiu brzmi inaczej (tempo, tonacja, rytm, intro, przerwy, refren), usunięta stacja rockowa']},
   { v: '13.2', t: 'Rekrutacja do Policji', e: '👮', items: ['👮 Kariera policjanta (demo): aplikacja Policja, 12 etapów rekrutacji i szkolenia', '📄 Dokumenty i niekaralność, 📝 test wiedzy (16 pytań z prawa i przepisów), 🧠 test psychologiczny, 🗣️ rozmowa z komisją, 🩺 komisja lekarska', '🏫 Szkoła Policji na mapie: tor przeszkód 3D na czas (koperta, przewrót, skrzynia, rzut piłką lekarską, płotki – limit 1:41)', '🎯 Strzelnica sytuacyjna (napastnicy vs cywile), 🚓 jazda szkoleniowa po mieście, 🪪 legitymowanie i 🚦 kontrola drogowa (procedury), ❤️ RKO w prawidłowym rytmie', '🎖️ Ślubowanie i list z Komendy – komisariat w remoncie, służba wkrótce', '🎵 Kariera muzyczna: każdy etap ma własną minigrę – zeszyt z rymami, beatmaker 4×16, flow karaoke (rap), śpiewanie melodii (pop/R&B/rock), memory z rymów, mikser, czytanie tłumu na koncercie']},
@@ -9517,7 +9678,7 @@ function updSky(dt) {
 function updPrompts() {
   if (jail || FCF || CINF || MUC || TG || RG || SML || MG || FSH) { setPrompts([]); return; } const L = []; fsPrompts(L); fcGymPrompts(L); smPrompts(L); polPrompts(L); polSchoolPrompts(L);
   if (!interior && (S.thirst < 25 || S.hunger < 25)) { const need = S.thirst <= S.hunger ? 't' : 'h', id = Object.keys(S.bag).filter(k => S.bag[k] > 0 && FOOD[k] && FOOD[k][need] > 0).sort((a, b) => FOOD[b][need] - FOOD[a][need])[0]; if (id) L.push({ t: (need === 't' ? '🥤 Wypij: ' : '🍫 Zjedz: ') + FOOD[id].name, fn: () => { S.bag[id]--; consume(id); } }); }
-  cellarEntryPrompts(L); cellarPrompts(L); hugoPrompts(L); gogoPrompts(L); prisonPrompts(L); theftPrompts(L); chopPrompts(L);
+  cellarEntryPrompts(L); cellarPrompts(L); jackPrompts(L); hugoPrompts(L); gogoPrompts(L); prisonPrompts(L); theftPrompts(L); chopPrompts(L);
   missionPrompts(L); eventPrompts(L); zulPrompts(L); chasePrompts(L); hustlePrompts(L); if (typeof auctionPrompts === 'function') auctionPrompts(L); courierPrompts(L); armsPrompts(L); growPrompts(L);
   if (interior && !interior.mission) {
     casinoPrompts(L);
@@ -9552,7 +9713,7 @@ function loop() {
   if (frameN % 15 === 0) for (const p of POIS) if (p.label) p.label.visible = !interior && Math.hypot(p.x - px(), p.z - pz()) < 140;
   if (beacon.visible) beacon.material.opacity = 0.16 + Math.sin(now / 300) * 0.06; gpsMark.visible = !!gps && !interior && gps.name !== 'Cel' && gps.name !== 'Punkt kontrolny'; if (gpsMark.visible) { if (gpsMark.position.x !== gps.x && !gps.raw) gpsMark.position.set(gps.x, 0, gps.z); const near = Math.hypot(px() - gpsMark.position.x, pz() - gpsMark.position.z); gpsMark.ring.scale.setScalar(1 + 0.12 * Math.sin(now / 250)); gpsMark.arrow.position.y = 2.6 + Math.sin(now / 300) * 0.3; gpsMark.arrow.rotation.y += 0.03; gpsMark.arrow.visible = near < 120; } if (cpRing.visible) cpRing.rotation.z += dt;
   if (gps && !interior && (gps.rt -= dt) < 0 && gps.name !== 'Cel' && gps.name !== 'Punkt kontrolny') { gps.rt = 3; gps.route = routeBetween(px(), pz(), gps.x, gps.z); }
-  updNav(dt); updAuc(); updBet(dt); updCellar(dt); updHugo(dt); updBarman(dt); updGogo(dt); updTheft(dt); if (FCF) fcTick(dt); if (CINF) cinTick(dt); if (MUC) muTickC(dt); fcGymTick(dt); if (SML) smTick(dt); smTickHouse(dt); polDriveTick(dt); weedOrderNPC(dt); if (FSH) { fsTick(dt); fsCompTick(); } if (typeof updHustle === 'function') updHustle(dt);
+  updNav(dt); updAuc(); updBet(dt); updCellar(dt); updJack(dt); updHugo(dt); updBarman(dt); updGogo(dt); updTheft(dt); if (FCF) fcTick(dt); if (CINF) cinTick(dt); if (MUC) muTickC(dt); fcGymTick(dt); if (SML) smTick(dt); smTickHouse(dt); polDriveTick(dt); weedOrderNPC(dt); if (FSH) { fsTick(dt); fsCompTick(); } if (typeof updHustle === 'function') updHustle(dt);
   for (let g = 0; g < 2; g++) { const ls = lightState(g); TLM[g][0].emissiveIntensity = ls === 'r' ? 4 : 0.05; TLM[g][1].emissiveIntensity = ls === 'y' ? 4 : 0.05; TLM[g][2].emissiveIntensity = ls === 'g' ? 4 : 0.05; }
   for (const P of peds) if (P.danceT > 0) { P.danceT -= dt; animPerson(P.p, 0, dt, 'dance'); }
   if (SHOP_P && !interior && $('shop')?.classList.contains('open') && (Math.hypot(px() - SHOP_P.x, pz() - SHOP_P.z) > (SHOP_P.r || 8) + 7 || (mode === 'car' && Math.abs(car.sp) > 5))) { closePanels(); toast('🚪 Odjechałeś od sklepu'); }
@@ -9587,7 +9748,7 @@ async function boot() {
   setLoad(1, 'Gotowe!'); $('startBtn').style.display = 'block'; $('ldbar').style.display = 'none';
 }
 $('startBtn').onclick = () => { audioInit(); try { applyVol(); } catch (e) { } try { const de = document.documentElement, rf = de.requestFullscreen || de.webkitRequestFullscreen; if (rf && !IN_CLAUDE && !navigator.standalone) { const r = rf.call(de, { navigationUI: 'hide' }); r && r.catch && r.catch(() => {}); } } catch (e) {} $('loading').style.display = 'none'; last = performance.now(); let auto = null; try { auto = sessionStorage.getItem('tc.auto'); sessionStorage.removeItem('tc.auto'); } catch (e) { } if (!S.showChat) $('chat').style.display = 'none'; if (auto === 'new') startPlay(true); else if (auto === 'load') startPlay(false); else if (auto === 'menu') showMenu(); else studioSplash(introStart); };
-window.__g = () => ({ get person() { return person; }, ttRecord, get TTED() { return TTED; }, fsStart, fsEnd, fsCast, fsStrike, fsShop, phoneFish, phoneTT, get FSH() { return FSH; }, casPlinko, casAvia, casMakao, phonePolice, polRun, polTrain, polSchool, polPass, muNotebook, muBeatmaker, muFlow, muPitch, muPairs, muMixer, muShow, get MG() { return MG; }, get POLR() { return POLR; }, smNew, smStats, smGoLive, smStart, smAct, smEnd, smDeliver, smDay, phoneStream, phoneTech, enterHouse, SM_GAMES, get SML() { return SML; }, crtOpen, buildPerson, muNew, muRelease, muDay, muBook, muConcert, muGigEnter, muStudio, muFinish, phoneMusic, phoneTime, skipTime, cinEnter, cinWatch, CIN_F, tgStart, fcGymEnter, triggerEvent, casChicken, shopCasino, crStep, crOut, get ev() { return ev; }, get TG() { return TG; }, get RG() { return RG; }, get MUC() { return MUC; }, get CINF() { return CINF; }, get FGYM() { return FGYM; }, hourTick, startPrison, fcEnd, carjack, startChase, get chase() { return chase; }, get running() { return running; }, get cut() { return cut; }, closePanels, prisonPrompts, get PRIS() { return PRIS; }, jailDay, fcNew, fcOffers, fcSign, fcHall, fcAct, fcTrain, fcEnter, phoneFight, fcDay, get FCF() { return FCF; }, get jail() { return jail; }, prisonTunnel, setPrompts, get gameH() { return gameH; }, enterGogo, buildGogo, ERES, eresTalk, gogoBar, casBar, casPerk, phoneGPS, openPanel, endEvent, HUGO, hugoTalk, get COINS() { return COINS; }, CEL, enterCellar, celPanel, celBuildVis, get celVis() { return celVis; }, cellarHourly, startTaxi, get taxi() { return taxi; }, get customer() { return customer; }, phoneBet, BK, bkGen, get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
+window.__g = () => ({ enterCellar, jackIntro, phoneContacts, jackCall, jackOrder, get JS() { return JS; }, JK, get person() { return person; }, ttRecord, get TTED() { return TTED; }, fsStart, fsEnd, fsCast, fsStrike, fsShop, phoneFish, phoneTT, get FSH() { return FSH; }, casPlinko, casAvia, casMakao, phonePolice, polRun, polTrain, polSchool, polPass, muNotebook, muBeatmaker, muFlow, muPitch, muPairs, muMixer, muShow, get MG() { return MG; }, get POLR() { return POLR; }, smNew, smStats, smGoLive, smStart, smAct, smEnd, smDeliver, smDay, phoneStream, phoneTech, enterHouse, SM_GAMES, get SML() { return SML; }, crtOpen, buildPerson, muNew, muRelease, muDay, muBook, muConcert, muGigEnter, muStudio, muFinish, phoneMusic, phoneTime, skipTime, cinEnter, cinWatch, CIN_F, tgStart, fcGymEnter, triggerEvent, casChicken, shopCasino, crStep, crOut, get ev() { return ev; }, get TG() { return TG; }, get RG() { return RG; }, get MUC() { return MUC; }, get CINF() { return CINF; }, get FGYM() { return FGYM; }, hourTick, startPrison, fcEnd, carjack, startChase, get chase() { return chase; }, get running() { return running; }, get cut() { return cut; }, closePanels, prisonPrompts, get PRIS() { return PRIS; }, jailDay, fcNew, fcOffers, fcSign, fcHall, fcAct, fcTrain, fcEnter, phoneFight, fcDay, get FCF() { return FCF; }, get jail() { return jail; }, prisonTunnel, setPrompts, get gameH() { return gameH; }, enterGogo, buildGogo, ERES, eresTalk, gogoBar, casBar, casPerk, phoneGPS, openPanel, endEvent, HUGO, hugoTalk, get COINS() { return COINS; }, CEL, enterCellar, celPanel, celBuildVis, get celVis() { return celVis; }, cellarHourly, startTaxi, get taxi() { return taxi; }, get customer() { return customer; }, phoneBet, BK, bkGen, get police() { return police; }, get peds() { return peds; }, closePanels, startChase, endChase, addRoadblock, navMesh, aucLobby, aucRun, aucToday, phoneHustle, vmBuy, postVideo, H, openChar, setGPS, setH: h => { gameH = h; }, get gameH() { return gameH; }, engProf, get AU() { return AU; }, TUTS, get gps() { return gps; }, tankCap, bagSum, scene, THREE, renderer, camera, makePerson, S, get car() { return car; }, ownCar, foot, POIS, startMission, MISSIONS, enterHouse, startPrison, triggerEvent, setWeather, get mode() { return mode; }, set mode(v) { mode = v; }, toggleCar, enterCar, get interior() { return interior; }, get jail() { return jail; }, get mission() { return mission; }, nodes, edges, missionPrompts, nextStep, endChase, get chase() { return chase; }, pickups, get ev() { return ev; }, eventPrompts, courierOpen, courierPrompts, get courier() { return courier; }, leaveInterior, cryPump, CX, openShop, phoneHome, openPanel, handleEvt, collideCircle, edgeAt, roadNear, get traffic() { return traffic; }, get peds() { return peds; }, startNpcChase, HEISTS, startHeist, failMission, dialog, get cut() { return cut; }, shopCasino, phoneBiz, shopBiz, phoneGrow, phoneArms, BIZ, bizHourly, bizDaily, streetDeal, meet, switchCar, phoneGarage, slSpin2, phoneRE, phoneExport, reHourly, expHourly, growCrewHourly, cryRenderX: () => cryRender(), phoneCrypto, enterCasino, phoneTour, cashier, sitTour, tourList, tourNow, rank7, equity, get CAS() { return CAS; }, audit, phoneFin, phoneMail, F, newOffer, invTick, suspicion, luxury, mailOpen, musicOnExit, musicOnEnter, get musicSrc() { return musicSrc; }, get slotSt() { return slotSt; }, setSlot(m) { slotM = m; }, S_st: () => S.st, phoneGames, phoneHeists, phoneMe, phoneBlack, shopGym, ATMS, useInv, sim(n, dt = 0.033) { for (let i = 0; i < n; i++) { const obst = [car, ...police.filter(p => !p.heli).map(p => p.c), ...npcPol.map(p => p.c)]; if (ownCar !== car) obst.push(ownCar); updTraffic(dt, px(), pz(), obst); updNpcChase(dt); } }, get npcChase() { return npcChase; }, npcPol, hornDown, hornUp, hornAt, get AMB() { return AMB; }, cryNewsL, phoneSettings, phoneCrypto });
 loop();
 boot().catch(e => { $('ldtxt').textContent = 'Błąd ładowania: ' + e.message; console.error(e); });
 
